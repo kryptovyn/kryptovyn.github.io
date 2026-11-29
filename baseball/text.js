@@ -9,7 +9,7 @@ export const TEXT = {
     hand: '투수 손', handR: '우투', handL: '좌투', lefty: '좌', tLefty: '좌완',
     // grip card tips for beginners: which pitches keep the fastball arm
     gt_fb: '검지 · 중지로 실밥 가로질러 · 뒤를 아래로 긁기', gt_si: '직구 팔 그대로 · 실밥 따라 잡기', gt_ct: '직구 팔 그대로 · 손가락 살짝 바깥쪽', gt_ch: '직구 팔 그대로 · 손바닥 깊이, OK 모양',
-    gt_fk: '직구 팔 그대로 · 손가락 벌려 끼우기', gt_cv: '손을 옆으로 세워 앞으로 덮어 누르기', gt_sl: '문고리 돌리듯 옆으로', gt_kn: '손목 고정 · 손끝으로 밀어 회전 없이',
+    gt_fk: '직구 팔 그대로 · 손가락 벌려 끼우기', gt_cv: '손 옆으로 세워 · 앞으로 덮어 누르기', gt_sl: '문고리 돌리듯 옆으로', gt_kn: '손목 고정 · 손끝으로 밀어 회전 없이',
     br_fb: '거의 직선 · 살짝 떠 보임', br_si: '아래 · {a}', br_ct: '짧게 {g}', br_sl: '옆으로 크게 {g}', br_cv: '위에서 아래로 크게', br_ch: '아래 · 살짝 {a}', br_fk: '뚝 아래로', br_kn: '어디로 갈지 모름', sideL: '왼쪽', sideR: '오른쪽', vsL: '좌타', vsR: '우타', zSmall: '작은 타자 · 존 낮고 좁음', zTall: '큰 타자 · 존 높고 넓음', zCrouch: '웅크린 타자 · 존 낮음', notes: '투구 · 타격 노트', open: '열기', nZone: '스트라이크 존', nMatch: '좌우 상대', nBat: '타격', noteClose: '탭해서 닫기',
     fb: '직구', cv: '커브', sl: '슬라이더', ch: '체인지업', si: '싱커', ct: '커터', fk: '포크', kn: '너클',
     hintBat: '링이 공에 닿을 때 탭!', hintPitch: '끌어서 조준 → 손 떼기', hintGauge: '바늘이 금색에 올 때 탭!', miss: '빗나감!', hot: '강한 곳', cold: '약한 곳',

@@ -1,8 +1,8 @@
 // Mochi Baseball: the kids. Round chibi players about 2.5 heads tall, toon shading (three light steps) + a dark outline shell + a rim light.
 // A kid faces +z in its own space (its left hand is +x). Everything is built from a few shared shapes; a team only brings colours.
-import * as THREE from './vendor/three.module.min.js?v=cb8a024'
+import * as THREE from './vendor/three.module.min.js?v=77711f4'
 export { THREE }
-import { seamPoint } from './grip.js?v=cb8a024'
+import { seamPoint } from './grip.js?v=77711f4'
 const TOON_STEPS = new THREE.DataTexture(new Uint8Array([165, 218, 255]), 3, 1, THREE.RedFormat)
 TOON_STEPS.minFilter = TOON_STEPS.magFilter = THREE.NearestFilter; TOON_STEPS.needsUpdate = true
 const rimLight = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);\noutgoingLight += vec3(1.0, 0.97, 0.9) * smoothstep(0.62, 0.95, rimK) * 0.28;\n#include <opaque_fragment>') }
