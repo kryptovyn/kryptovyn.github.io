@@ -1,13 +1,13 @@
 // Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
-import { makeVoxelKid } from './voxel.js?v=cdf4144'
-import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=cdf4144'
-import { buildStadium } from './stadium.js?v=cdf4144'
-import { K, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=cdf4144'
-import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=cdf4144'
-import { TEXT, LANGS } from './text.js?v=cdf4144'
-import { audio } from './sound.js?v=cdf4144'
+import { makeVoxelKid } from './voxel.js?v=051a574'
+import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=051a574'
+import { buildStadium } from './stadium.js?v=051a574'
+import { K, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=051a574'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=051a574'
+import { TEXT, LANGS } from './text.js?v=051a574'
+import { audio } from './sound.js?v=051a574'
 
-const BUILD = 'cdf4144'
+const BUILD = '051a574'
 const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
 // the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
 const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
@@ -417,7 +417,7 @@ function callPitch(what, swung) {
   } else if (what === 'strike') {
     banner(t('strike'), mine ? 'good' : 'bad', !mine && swung ? t(fl.e < 0 ? 'early' : 'late') : mine && fl.q >= 1 && !swung ? t('nice') : '', 0.75); audio.play('strike'); ump.call = 0.4
     if (!mine && !swung && save.tutBat < 3) hint('hintBat')
-  } else if (what === 'ball') { banner(t('ball'), mine ? 'bad' : 'cool', '', 0.7); audio.play('ball'); if (!mine && save.tutBat < 6) { hint('hintTake'); save.tutBat++ } }
+  } else if (what === 'ball') { banner(t('ball'), mine ? 'bad' : 'cool', '', 0.7); audio.play('ball'); }
   else { banner(t('foul'), '', !mine ? t(fl.e < 0 ? 'early' : 'late') : '', 0.7); audio.play('foul') }
   updateHud(); if (before !== M.strikes || res) void 0
   setPhase('call')
