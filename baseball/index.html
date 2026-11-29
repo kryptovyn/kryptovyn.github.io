@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="build" content="cdf4144">
+<title>Mochi Baseball</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css?v=cdf4144">
+<link rel="modulepreload" href="vendor/three.module.min.js?v=cdf4144">
+<link rel="modulepreload" href="game.js?v=cdf4144">
+<link rel="modulepreload" href="kid.js?v=cdf4144">
+<link rel="modulepreload" href="voxel.js?v=cdf4144">
+<link rel="modulepreload" href="stadium.js?v=cdf4144">
+<link rel="modulepreload" href="sim.js?v=cdf4144">
+<link rel="modulepreload" href="teams.js?v=cdf4144">
+<link rel="modulepreload" href="text.js?v=cdf4144">
+<link rel="modulepreload" href="sound.js?v=cdf4144">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="flash"></div>
+<div id="loading"><div class="brand">MOCHI<br><span>BASEBALL</span></div><div class="bar"><i></i></div></div>
+
+<div id="hud" class="hide">
+  <div class="top">
+    <button class="round" id="pauseBtn" aria-label="Pause"><span class="ico-pause"></span></button>
+    <div class="score"><span class="tm" id="tmA"></span><b id="scA">0</b><i>:</i><b id="scB">0</b><span class="tm" id="tmB"></span></div>
+    <div class="inn"><i id="innArrow"></i><b id="innNo">1</b></div>
+  </div>
+  <div class="count">
+    <div class="bso" id="bso"><span>B</span><i></i><i></i><i></i><span>S</span><i></i><i></i><span>O</span><i></i><i></i></div>
+    <div class="diamond"><i id="b2"></i><i id="b3"></i><i id="b1"></i></div>
+    <div class="who" id="who"></div>
+  </div>
+  <div class="legend hide" id="legend"><i class="hot"></i><span id="hotT"></span><i class="cold"></i><span id="coldT"></span></div>
+  <div class="speed" id="speed"></div>
+  <div class="hint hide" id="hint"><span id="hintText"></span></div>
+  <div class="pitches hide" id="pitches"></div>
+  <div class="gauge hide" id="gauge"><div class="gbar"><i id="gaugeGreen"></i><i id="gaugeGold"></i></div><b id="needle"></b></div>
+</div>
+<div id="banner"><b id="bannerText"></b><small id="bannerSub"></small></div>
+<div id="card" class="hide"><b id="cardTitle"></b><small id="cardSub"></small></div>
+
+<section id="title" class="screen hide">
+  <div class="mapTop"><div class="logo">MOCHI<br><span>BASEBALL</span></div><div class="starBox"><i class="starIco"></i><b id="starTotal">0</b><i class="starIco gold"></i><b id="goldTotal">0</b></div><button class="round" id="setBtn" aria-label="Settings"><span class="ico-gear"></span></button></div>
+  <div id="mapScroll"><div id="map"></div></div>
+  <div class="mapBar"><div class="sel" id="sel"></div><button class="go" id="playBtn"></button></div>
+</section>
+
+<section id="result" class="screen clear hide">
+  <div class="resBox">
+    <h2 id="resTitle"></h2>
+    <div class="resNote hide" id="resNote"></div>
+    <div class="resScore"><span class="tm" id="resA"></span><b id="resSA"></b><i>:</i><b id="resSB"></b><span class="tm" id="resB"></span></div>
+    <div class="table" id="resTable"></div>
+    <div class="stars" id="resStars"></div>
+    <div class="golds" id="resGold"></div>
+    <button class="go" id="nextBtn"></button>
+    <button class="sub ad hide" id="moreBtn"></button>
+    <div class="row"><button class="sub" id="retryBtn"></button><button class="sub" id="mapBtn"></button></div>
+  </div>
+</section>
+
+<section id="panel" class="screen hide">
+  <h2 id="panelTitle"></h2>
+  <div id="panelBody"></div>
+  <button class="go" id="panelClose"></button>
+</section>
+
+<section id="pause" class="screen hide">
+  <h2 id="pauseTitle"></h2>
+  <div id="pauseOpts"></div>
+  <button class="go" id="resumeBtn"></button>
+  <button class="sub" id="quitBtn"></button>
+</section>
+<div id="toast"></div>
+
+<script>
+(function () {
+  var started = false
+  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=cdf4144'; document.body.appendChild(s) }
+  // The portal bridge is only loaded inside a portal (an iframe) or with ?bridge: a plain web address never reaches Playgama.
+  var want = /[?&]bridge/.test(location.search) || (window.self !== window.top && !/[?&]nobridge/.test(location.search))
+  if (!want) { window.__noBridge = true; go(); return }
+  function local() { var s = document.createElement('script'); s.src = 'playgama-bridge.js'; s.onload = go; s.onerror = go; document.head.appendChild(s) }
+  var cdn = document.createElement('script'), done = false
+  var timer = setTimeout(function () { if (!done) { done = true; local() } }, 2000)
+  cdn.src = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js'
+  cdn.onload = function () { if (!done) { done = true; clearTimeout(timer); go() } }
+  cdn.onerror = function () { if (!done) { done = true; clearTimeout(timer); local() } }
+  document.head.appendChild(cdn)
+})()
+</script>
+</body>
+</html>

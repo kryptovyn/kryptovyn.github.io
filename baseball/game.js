@@ -1,0 +1,745 @@
+// Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
+import { makeVoxelKid } from './voxel.js?v=cdf4144'
+import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=cdf4144'
+import { buildStadium } from './stadium.js?v=cdf4144'
+import { K, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=cdf4144'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=cdf4144'
+import { TEXT, LANGS } from './text.js?v=cdf4144'
+import { audio } from './sound.js?v=cdf4144'
+
+const BUILD = 'cdf4144'
+const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
+// the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
+const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
+const $ = (id) => document.getElementById(id)
+const rnd = (a = 1, b) => b === undefined ? Math.random() * a : a + Math.random() * (b - a)
+const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => Math.max(0, Math.min(1, x)), hex = (c) => '#' + c.toString(16).padStart(6, '0')
+
+// ---------------------------------------------------------------- save + words
+const SAVE_KEY = 'mochi-baseball-1'
+const save = { stars: {}, gold: {}, music: 0.6, sfx: 0.8, lang: '', shake: true, vib: true, runs: 0, sel: 0, tutBat: 0, tutPitch: 0, type: 'fb' }
+try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')) } catch {}
+const writeSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)) } catch {} }
+let lang = TEXT[Q.get('lang')] ? Q.get('lang') : TEXT[save.lang] ? save.lang : String(navigator.language || 'en').startsWith('ko') ? 'ko' : 'en'
+const t = (key, vars) => { let s = TEXT[lang][key] ?? TEXT.en[key] ?? key; if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]); return s }
+const teamName = (i) => t('tm_' + TEAMS[i].id)
+const isOpen = (i) => i === 0 || (save.stars[TEAMS[i - 1].id] || 0) >= 1 || Q.has('all')
+
+// ---------------------------------------------------------------- portal (Playgama bridge)
+const game = { state: 'load', time: 0, team: 0, phase: '', pt: 0, adHold: false, hitstop: 0, shake: 0, slow: 1, slowT: 0, auto: false, skill: 0.7, turbo: TURBO, skip: false, frameDt: 0, freeMore: true }
+let last = performance.now()
+const platform = {
+  ready: false, audioOn: true, paused: false, adOpen: false, adPending: false,
+  message(name) { try { if (this.ready) window.bridge?.platform?.sendMessage(name) } catch {} },
+  track(name, data = {}) { if (this.ready) try { window.bridge.analytics?.send(name, { build_version: BUILD, ...data }) } catch {} },
+  async init() {
+    const bridge = window.bridge
+    if (!bridge || window.__noBridge) return
+    try {
+      bridge.engine = 'javascript'
+      await bridge.initialize()
+      this.ready = true
+      this.audioOn = bridge.platform.isAudioEnabled !== false
+      const E = bridge.EVENT_NAME
+      bridge.platform.on(E.AUDIO_STATE_CHANGED, (on) => { this.audioOn = on; applyVolume() })
+      // a pause that comes with our own ad only holds the game (the ad closing ends it); any other pause opens the pause screen
+      bridge.platform.on(E.PAUSE_STATE_CHANGED, (on) => { this.paused = on; applyVolume(); if (on && !this.adPending && !this.adOpen) pauseRun() })
+      bridge.advertisement.on(E.INTERSTITIAL_STATE_CHANGED, (s) => this.onAd(s))
+      bridge.advertisement.on(E.REWARDED_STATE_CHANGED, (s) => this.onReward(s))
+      if (!Q.get('lang') && !save.lang) { const l = String(bridge.platform.language || '').slice(0, 2); if (TEXT[l]) lang = l }
+    } catch (error) { console.warn('bridge', error) }
+  },
+  // the portal may pause the game when an ad opens and never send the resume: the ad closing (or failing) always ends that pause
+  clearAd() { this.adOpen = false; this.adPending = false; this.paused = false; applyVolume(); last = performance.now() },
+  onAd(state) {
+    if (state === 'opened') { this.adOpen = true; applyVolume() }
+    if (state === 'closed' || state === 'failed') { this.clearAd(); this.afterAd() }
+  },
+  rewardDone: null, rewarded: false,
+  onReward(state) {
+    if (state === 'opened') { this.adOpen = true; applyVolume() }
+    if (state === 'rewarded') this.rewarded = true
+    if (state === 'closed' || state === 'failed') {
+      this.clearAd(); clearTimeout(this.rewWait)
+      const done = this.rewardDone; this.rewardDone = null
+      const end = () => { const ok = this.rewarded; this.rewarded = false; done?.(ok) }
+      if (state === 'closed' && !this.rewarded && done) setTimeout(end, 500); else end()
+    }
+  },
+  lastAd: 0, adNext: null,
+  afterAd() { const next = this.adNext; this.adNext = null; clearTimeout(this.adWait); next?.() },
+  // between matches only; never closer than 2.5 minutes; never before the second match
+  interstitial(next) {
+    if (!this.ready || Date.now() - this.lastAd < 150000 || save.runs < 2) { next(); return }
+    this.lastAd = Date.now(); next(); game.adHold = true; this.adPending = true
+    this.adNext = () => { game.adHold = false }
+    this.adWait = setTimeout(() => { if (!this.adOpen) { this.clearAd(); this.afterAd() } }, 2500) // no ad came: go on
+    try { window.bridge.advertisement.showInterstitial() } catch { this.clearAd(); this.afterAd() }
+  },
+  rewardedAd(done) {
+    if (!this.ready || this.rewardDone) { done(false); return }
+    this.rewardDone = done; this.rewarded = false; this.lastAd = Date.now(); this.adPending = true
+    this.rewWait = setTimeout(() => { if (!this.adOpen && this.rewardDone) { const d = this.rewardDone; this.rewardDone = null; this.clearAd(); d(false) } }, 4000) // no ad came
+    try { window.bridge.advertisement.showRewarded() } catch { clearTimeout(this.rewWait); this.rewardDone = null; this.clearAd(); done(false) }
+  },
+}
+function applyVolume() {
+  audio.vol.music = save.music; audio.vol.sfx = save.sfx
+  audio.vol.live = platform.audioOn && !platform.adOpen && !platform.paused && !document.hidden && !Q.has('mute')
+  audio.quiet = game.state === 'run'
+  audio.apply()
+}
+document.addEventListener('visibilitychange', () => { applyVolume(); if (document.hidden) pauseRun(); last = performance.now() })
+const buzz = (ms) => { if (save.vib) try { navigator.vibrate?.(ms) } catch {} }
+
+// ---------------------------------------------------------------- renderer, park, kids
+const renderer = new THREE.WebGLRenderer({ canvas: $('view'), antialias: true, powerPreference: 'high-performance' })
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2))
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(55, 1, 0.2, 900)
+let portrait = true
+function resize() { const w = innerWidth, h = innerHeight; renderer.setSize(w, h, false); camera.aspect = w / h; portrait = w / h < 0.9; camera.updateProjectionMatrix() }
+addEventListener('resize', resize); resize()
+const stadium = buildStadium(scene)
+
+const kids = [] // every kid in the scene; each has a job the pose loop reads
+function addKid(M, role) { const k = (CHARS === 'voxel' ? makeVoxelKid : makeKid)(M, role); k.job = 'idle'; k.root.visible = false; scene.add(k.root); kids.push(k); return k }
+function makeSet(look, side) {
+  const M = teamMats(look), set = { M, field: {}, run: [], side }
+  Object.keys(FIELDERS).forEach((key, i) => { const k = set.field[key] = addKid(M, key === 'C' ? 'catcher' : 'field'); k.key = key; setVariant(k, side.lineup[i].v, side.lineup[i].no) })
+  set.bat = addKid(M, 'bat'); for (let i = 0; i < 4; i++) set.run.push(addKid(M, 'run'))
+  set.all = [...Object.values(set.field), set.bat, ...set.run]
+  return set
+}
+function dropSet(set) { for (const k of set.all) { scene.remove(k.root); kids.splice(kids.indexOf(k), 1) } for (const n of ['cap', 'jersey', 'trim', 'pants']) set.M[n].dispose() }
+const me = mySide(), mySet = makeSet(MINE.look, me)
+let rv = null, rvSet = null, M = null, defSet = null, offSet = null
+const ump = addKid(teamMats(UMP_LOOK), 'ump'); ump.root.position.set(1.0, 0, 1.9); ump.root.rotation.y = Math.PI; ump.job = 'ump'; ump.call = 0
+
+const ballG = makeBall(); ballG.visible = false; scene.add(ballG)
+const ballShadow = new THREE.Mesh(DISC, SHADOW_MAT); ballShadow.visible = false; scene.add(ballShadow)
+const ball = new THREE.Vector3()
+
+// the strike zone: a frame both sides see, heat cells for the player's pitching, the timing ring, the aim reticle
+const zone = new THREE.Group(); scene.add(zone)
+const zMat = (color, opacity) => basic(color, { transparent: true, opacity, depthTest: false, depthWrite: false, side: THREE.DoubleSide, fog: false })
+{ const m = zMat(0xffffff, 0.85), w = K.ZW, h = K.ZH, th = 0.022
+  for (const [x, y, sx, sy] of [[0, h / 2, w + th, th], [0, -h / 2, w + th, th], [-w / 2, 0, th, h], [w / 2, 0, th, h]]) { const b = new THREE.Mesh(BOX, m); b.scale.set(sx, sy, 0.004); b.position.set(x, K.ZY + y, 0); b.renderOrder = 5; zone.add(b) } }
+const heat = []
+for (let i = 0; i < 9; i++) { const c = new THREE.Mesh(new THREE.PlaneGeometry(K.ZW / 3 - 0.012, K.ZH / 3 - 0.012), zMat(0xffffff, 0.1)); c.position.set(-K.ZW / 2 + K.ZW / 3 * (i % 3 + 0.5), K.ZY + K.ZH / 2 - K.ZH / 3 * (Math.floor(i / 3) + 0.5), 0); c.renderOrder = 4; zone.add(c); heat.push(c) }
+const RINGG = new THREE.RingGeometry(0.86, 1, 40)
+const ring = new THREE.Mesh(RINGG, zMat(0xffe14a, 0.95)); ring.renderOrder = 7; ring.visible = false; scene.add(ring)
+const reticle = new THREE.Group(); reticle.visible = false; scene.add(reticle)
+const retIn = new THREE.Mesh(RINGG, zMat(0xffffff, 0.95)); retIn.scale.setScalar(0.085); retIn.renderOrder = 7
+const retDot = new THREE.Mesh(new THREE.CircleGeometry(0.02, 16), zMat(0xff4a6a, 1)); retDot.renderOrder = 8
+const retOut = new THREE.Mesh(RINGG, zMat(0xffe14a, 0.9)); retOut.renderOrder = 7
+reticle.add(retIn, retDot, retOut)
+const landMark = new THREE.Group(); landMark.visible = false; scene.add(landMark) // where my pitch really goes
+const landRing = new THREE.Mesh(RINGG, zMat(0xffd84a, 1)); landRing.scale.setScalar(0.06); landRing.renderOrder = 8; landMark.add(landRing, new THREE.Mesh(new THREE.CircleGeometry(0.03, 16), zMat(0xffffff, 0.9)))
+const impact = new THREE.Mesh(RINGG, zMat(0xffffff, 0)); impact.renderOrder = 9; scene.add(impact); let impactT = 9
+
+// sparks: one pool for dust, bat sparks, the ball's tail, confetti and fireworks
+const PN = 520, pMesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 0), basic(0xffffff, { fog: false }), PN), parts = [], pd = new THREE.Object3D(), pc = new THREE.Color()
+for (let i = 0; i < PN; i++) { parts.push({ life: 0 }); pd.scale.setScalar(0); pd.updateMatrix(); pMesh.setMatrixAt(i, pd.matrix); pMesh.setColorAt(i, pc.set(0xffffff)) }
+pMesh.frustumCulled = false; scene.add(pMesh); let pNext = 0
+function spark(x, y, z, vx, vy, vz, life, size, color, grav = 9, drag = 0) { const i = pNext; pNext = (pNext + 1) % PN; Object.assign(parts[i], { x, y, z, vx, vy, vz, life, max: life, size, grav, drag }); pMesh.setColorAt(i, pc.set(color)); pMesh.instanceColor.needsUpdate = true }
+function burst(x, y, z, n, colors, speed, up, size, life, grav = 9) { for (let i = 0; i < n; i++) { const a = rnd(6.283), e = rnd(-0.4, 1.2), s = speed * rnd(0.4, 1); spark(x, y, z, Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s + up, Math.sin(a) * Math.cos(e) * s, life * rnd(0.6, 1), size * rnd(0.6, 1.2), colors[i % colors.length], grav) } }
+function stepParts(dt) {
+  for (let i = 0; i < PN; i++) {
+    const p = parts[i]; if (p.life <= 0) continue
+    p.life -= dt; p.vy -= p.grav * dt; if (p.drag) { const k = Math.exp(-p.drag * dt); p.vx *= k; p.vy *= k; p.vz *= k }
+    p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt
+    pd.position.set(p.x, Math.max(0.02, p.y), p.z); pd.scale.setScalar(p.life > 0 ? p.size * Math.min(1, p.life / p.max * 2) : 0); pd.rotation.set(p.life * 5, p.life * 7, 0); pd.updateMatrix(); pMesh.setMatrixAt(i, pd.matrix)
+  }
+  pMesh.instanceMatrix.needsUpdate = true
+}
+const FW = [[0xff5b6e, 0xffd23a], [0x6be0ff, 0xffffff], [0xffd23a, 0xff9a2a], [0xb48cff, 0xff8fd0], [0x7dff8a, 0xffffff]]
+function firework(x, y, z) { const c = FW[Math.floor(rnd(FW.length))]; for (let i = 0; i < 46; i++) { const a = rnd(6.283), e = Math.asin(rnd(-1, 1)), s = rnd(9, 13); spark(x, y, z, Math.cos(a) * Math.cos(e) * s, Math.sin(e) * s, Math.sin(a) * Math.cos(e) * s, rnd(0.8, 1.3), rnd(0.28, 0.5), c[i % 2], 4, 1.6) } audio.play('boom', 0.7) }
+const timers = [] // things that happen later on the game clock (so a pause holds them too)
+const later = (delay, fn) => timers.push({ at: game.time + delay, fn })
+function fireworks(n, at) { for (let i = 0; i < n; i++) later(0.05 + i * 0.26, () => { const a = rnd(-0.6, 0.6); if (i % 2 === 0) audio.play('whistle', 0.6); if (at) firework(at.x + rnd(-9, 9), at.y + rnd(2, 9), at.z - rnd(1, 7)); else firework(Math.sin(a) * 52, rnd(20, 30), -Math.cos(a) * 52) }) }
+function confetti(x, y, z, n = 40) { burst(x, y, z, n, [0xff5b6e, 0xffd23a, 0x6be0ff, 0x7dff8a, 0xffffff, 0xb48cff], 4, 3, 0.07, 1.6, 5) }
+
+// ---------------------------------------------------------------- camera
+const cam = { mode: 'bat', pos: new THREE.Vector3(0.3, 1.8, 5.4), look: new THREE.Vector3(0, 1, -6), fov: 58, n: 1, tp: new THREE.Vector3(), tl: new THREE.Vector3(), tf: 58, snap: true, rate: 5, focus: new THREE.Vector3() }
+function camMode(mode, snap = true) { cam.mode = mode; cam.snap = snap }
+function stepCamera(dt) {
+  const P = portrait
+  switch (cam.mode) {
+    // portrait looks a little up in 'bat' and 'cele' (the park's scoreboard stays below the score boxes); 'cele' never backs up past the backstop
+    case 'bat': cam.tp.set(0.14, 1.95, 5.4); cam.tl.set(0.1, P ? 1.9 : 1.0, -6); cam.tf = P ? 58 : 34; cam.rate = 6; break
+    case 'pov': cam.tp.set(-0.3, 1.55, -5.6); cam.tl.set(-0.3, 0.95, 0.5); cam.tf = P ? 52 : 33; cam.rate = 6; break
+    case 'mound': cam.tp.set(1.9, 1.3, -4.6); cam.tl.set(0, P ? 1.25 : 0.8, -9.2); cam.tf = P ? 50 : 44; cam.rate = 6; break // my pitcher throws: seen from the front, face and all
+    case 'play': { const d = Math.hypot(ball.x, ball.z); cam.tp.set(ball.x * 0.55, 3.6 + ball.y * 0.5 + d * 0.13, ball.z * 0.55 + 8.5); cam.tl.set(ball.x, Math.max(0.6, ball.y), ball.z); cam.tf = P ? 62 : 40; cam.rate = 4.5; break }
+    case 'cele': { const d = P ? 3.2 + cam.n * 0.85 : 4.6; cam.tp.set(cam.focus.x + d * 0.5, 1.3, cam.focus.z + d * 0.9) } cam.tl.set(cam.focus.x, P ? 2.0 : 1.5, cam.focus.z); cam.tf = P ? 50 + cam.n * 3.5 : 34; cam.rate = 5; break
+    case 'intro': { const k = sat(game.pt / 2.2), e = k * k * (3 - 2 * k); cam.tp.set(lerp(-5, 0.14, e), lerp(7.5, 1.95, e), lerp(6.5, 5.4, e)); cam.tl.set(0, 1.05, lerp(-14, -6, e)); cam.tf = P ? 60 : 38; cam.rate = 30; break }
+  }
+  if (cam.snap) { cam.pos.copy(cam.tp); cam.look.copy(cam.tl); cam.fov = cam.tf; cam.snap = false }
+  else { const k = 1 - Math.exp(-cam.rate * dt); cam.pos.lerp(cam.tp, k); cam.look.lerp(cam.tl, 1 - Math.exp(-cam.rate * 1.6 * dt)); cam.fov = lerp(cam.fov, cam.tf, k) }
+  const s = save.shake ? game.shake : 0
+  camera.position.set(cam.pos.x + rnd(-s, s), cam.pos.y + rnd(-s, s), cam.pos.z + rnd(-s, s) * 0.5); camera.lookAt(cam.look)
+  if (Math.abs(camera.fov - cam.fov) > 0.01) { camera.fov = cam.fov; camera.updateProjectionMatrix() }
+}
+
+// ---------------------------------------------------------------- HUD helpers
+// the stadium scoreboard hides while it would sit behind a HUD box (letters on letters)
+const sbV = new THREE.Vector3(); let hudRects = [], hudAt = -1e9
+function boardClear(pad) {
+  const now = performance.now(), W = innerWidth, H = innerHeight
+  if (now - hudAt > 250) { hudAt = now; hudRects = [...document.querySelectorAll('#hud .top > *, #hud .count > *, #legend')].map(e => e.getBoundingClientRect()).filter(r => r.width > 0) }
+  camera.updateMatrixWorld(); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9
+  for (let i = 0; i < 4; i++) {
+    sbV.set(i & 1 ? 9.8 : -9.8, i & 2 ? 4.2 : -4.2, 0.6); stadium.sb.localToWorld(sbV)
+    if (sbV.clone().applyMatrix4(camera.matrixWorldInverse).z > -0.1) return true
+    sbV.project(camera); const x = (sbV.x + 1) / 2 * W, y = (1 - sbV.y) / 2 * H
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y)
+  }
+  for (const r of hudRects) if (x0 < r.right + pad && x1 > r.left - pad && y0 < r.bottom + pad && y1 > r.top - pad) return false
+  return true
+}
+function banner(text, cls = '', sub = '', dur = 0.9) { const b = $('banner'); $('bannerText').textContent = text; $('bannerSub').textContent = sub; b.className = ''; void b.offsetWidth; b.style.setProperty('--dur', dur + 's'); b.className = 'show ' + cls }
+function card(title, sub, off) { const c = $('card'); $('cardTitle').textContent = title; $('cardSub').textContent = sub; c.className = off ? 'off' : ''; void c.offsetWidth }
+const hideCard = () => $('card').classList.add('hide')
+let toastT = 0
+function toast(s) { const e = $('toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600) }
+function flash() { const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = 'on' }
+let speedT = 0
+function speedTag(p) { const e = $('speed'); e.textContent = `${p.kmh} ${t('kmh')} · ${t(p.type)}`; e.classList.add('on'); clearTimeout(speedT); speedT = setTimeout(() => e.classList.remove('on'), 1500) }
+function hint(key) { $('hint').classList.toggle('hide', !key); if (key) $('hintText').textContent = t(key) }
+function updateHud(bump) {
+  $('scA').textContent = M.score[0]; $('scB').textContent = M.score[1]
+  if (bump !== undefined) { const e = $(bump ? 'scB' : 'scA'); e.classList.remove('bump'); void e.offsetWidth; e.classList.add('bump') }
+  $('innNo').textContent = M.inning; $('innArrow').className = M.half ? 'bot' : ''
+  const dots = $('bso').querySelectorAll('i')
+  dots.forEach((d, i) => { d.className = i < 3 ? (i < M.balls ? 'b' : '') : i < 5 ? (i - 3 < M.strikes ? 's' : '') : (i - 5 < M.outs ? 'o' : '') })
+  for (let i = 0; i < 3; i++) $('b' + (i + 1)).className = M.bases[i] ? 'on' : ''
+  stadium.board(M, [rv.abbr, MINE.abbr], [hex(rv.look.cap), hex(MINE.look.cap)])
+}
+function setupHud() {
+  $('tmA').textContent = rv.abbr; $('tmA').style.background = hex(rv.look.cap); $('tmB').textContent = MINE.abbr; $('tmB').style.background = hex(MINE.look.cap)
+  $('hotT').textContent = t('hot'); $('coldT').textContent = t('cold')
+  $('pitches').innerHTML = TYPES.map((ty) => `<button class="${ty}" data-type="${ty}"><i></i>${t(ty)}</button>`).join('')
+  selectType(save.type)
+}
+function selectType(ty) { aim.type = ty; save.type = ty; $('pitches').querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.type === ty)) }
+
+// ---------------------------------------------------------------- a match
+const aim = { on: false, x: 0, y: K.ZY, t: 0, type: 'fb', last: '', rep: 0 }
+let fl = null, pl = null, runners = [], foul = null
+const PITCH_UI = { up: 1, aim: 1, flight: 1, call: 1 }
+function setPhase(p) {
+  game.phase = p; game.pt = 0; game.skip = false
+  const mine = !!M && M.half === 0 && !!PITCH_UI[p] // the pitch buttons and the hot/cold key only while the player is on the mound
+  $('pitches').classList.toggle('hide', !mine); $('gauge').classList.toggle('hide', p !== 'gauge' && p !== 'mywind'); $('legend').classList.toggle('hide', !mine); $('who').classList.toggle('hide', p === 'intro' || p === 'end')
+}
+const faceTo = (k, x, z) => { const dx = x - k.root.position.x, dz = z - k.root.position.z; if (dx * dx + dz * dz > 0.0004) k.root.rotation.y = Math.atan2(dx, dz) }
+
+function startRun(idx = save.sel) {
+  idx = Math.max(0, Math.min(TEAMS.length - 1, idx | 0)); game.team = idx
+  if (rvSet) dropSet(rvSet)
+  rv = rivalSide(idx); rvSet = makeSet(rv.look, rv); M = newMatch(rv, me)
+  stadium.setTheme(rv.theme, rv.look)
+  hideAll(); $('hud').classList.remove('hide'); setupHud(); updateHud(); hint('')
+  game.state = 'run'; game.freeMore = true; game.np = [0, 0]; game.no = [0, 0]; game.gs = { perfect: 0, good: 0, miss: 0 }; game.prevOuts = 0; game.t0 = game.time; aim.last = ''; aim.rep = 0; timers.length = 0; fl = pl = foul = null
+  setSides(); camMode('intro'); setPhase('intro')
+  card(`${MINE.abbr}  ${t('vs')}  ${rv.abbr}`, teamName(idx)); audio.play('intro'); stadium.cheer = 0.6
+  audio.unlock(); applyVolume(); last = performance.now()
+  platform.message('gameplay_started'); platform.track('match_start', { team: rv.id, runs: save.runs })
+}
+// who fields, who bats; everyone to their spot
+function setSides() {
+  defSet = M.half === 0 ? mySet : rvSet; offSet = M.half === 0 ? rvSet : mySet
+  for (const k of offSet.all) k.root.visible = false
+  for (const k of defSet.all) k.root.visible = false
+  resetField()
+  const mine = M.half === 0
+  ump.root.visible = mine
+  for (const h of heat) h.visible = mine
+}
+function resetField() {
+  for (const key in FIELDERS) { const k = defSet.field[key], [x, z] = FIELDERS[key]; k.root.position.set(x, 0, z); k.root.rotation.y = Math.atan2(-x, -z); k.root.visible = true; k.job = key === 'C' ? 'crouch' : key === 'P' ? 'pitch' : 'ready'; k.w = -1; k.mx = k.my = k.pop = 0; setMood(k, 'idle') }
+  // from the mound camera the pitcher would fill the screen: he is behind the lens, so he stays hidden while the player pitches
+  defSet.field.P.root.visible = M.half === 1; defSet.field.C.root.visible = M.half === 0 // and the catcher would hide the ball from the batter's camera
+}
+function beginHalf() {
+  setSides(); hideCard(); hint('')
+  const mine = M.half === 0, ex = M.inning > K.INNINGS
+  card(t(mine ? 'defTitle' : 'offTitle', { n: M.inning }), ex ? t('extra') : t(mine ? 'defSub' : 'offSub'), !mine)
+  camMode(mine ? 'pov' : 'bat'); audio.play(mine ? 'intro' : 'charge'); if (!mine) stadium.cheer = 0.7
+  updateHud(); batterIn(); setPhase('half')
+}
+function batterIn() {
+  const b = batterOf(M), k = offSet.bat
+  setVariant(k, b.v, b.no); k.root.visible = true; k.root.position.set(-1.12, 0, 0.05); k.root.rotation.y = Math.PI / 2; k.job = 'bat'; k.sw = -1; setMood(k, 'focus')
+  runners = []; for (const r of offSet.run) r.root.visible = false
+  M.bases.forEach((rb, i) => { if (rb) addRunner(rb, i + 1) })
+  resetField(); ballG.visible = false; ballShadow.visible = false; ring.visible = false; reticle.visible = false; landMark.visible = false
+  if (M.half === 0) b.heat.forEach((h, i) => { heat[i].material.color.set(h > 0 ? 0xff4a3a : h < 0 ? 0x3a9bff : 0xffffff); heat[i].material.opacity = h ? 0.6 : 0.08 })
+  $('who').textContent = t('batter', { n: b.i + 1 })
+  ump.call = 0; aim.on = false
+}
+function batterUp() { hideCard(); batterIn(); updateHud(); camMode(M.half === 0 ? 'pov' : 'bat', false); setPhase('up') }
+function addRunner(b, s) { const kid = offSet.run[runners.length]; if (!kid) return null; setVariant(kid, b.v, b.no); kid.root.visible = true; kid.job = 'idle'; setMood(kid, 'idle'); const r = { kid, b, s, to: s, out: false, wait: 0, scored: false }; runners.push(r); placeRunner(r); return r }
+function placeRunner(r) {
+  const s = Math.min(r.s, 3.9999), i = Math.floor(s), f = s - i, a = BASES[i], b = BASES[i + 1]
+  r.kid.root.position.set(lerp(a[0], b[0], f), 0, lerp(a[1], b[1], f))
+  if (r.s < r.to) { r.kid.root.rotation.y = Math.atan2(b[0] - a[0], b[1] - a[1]); r.kid.job = 'run' } else if (r.kid.job === 'run') { r.kid.job = 'idle'; r.kid.root.rotation.y = Math.atan2(-r.kid.root.position.x, -r.kid.root.position.z) }
+}
+function stepRunners(dt, boost = 1) {
+  for (const r of runners) {
+    if (r.scored || (!r.kid.root.visible && !r.hidden)) continue
+    if (r.wait > 0) { r.wait -= dt; continue }
+    if (r.hidden) { r.hidden = false; r.kid.root.visible = true; offSet.bat.root.visible = false }
+    if (r.s < r.to) {
+      r.s = Math.min(r.to, r.s + K.RUN * r.b.spd / K.BASE * dt * boost); placeRunner(r)
+      if (r.s >= 4) { r.scored = true; r.kid.root.visible = false; const p = r.kid.root.position; burst(p.x, 0.8, p.z, 14, [0xffd23a, 0xffffff], 3, 2, 0.07, 0.6); audio.play('score') }
+    }
+  }
+}
+// the moves the rules decided: send every runner on his way
+function applyMoves(moves) {
+  for (const mv of moves) {
+    let r = runners.find((x) => x.b === mv.r && !x.scored)
+    if (!r && mv.from === 0) { r = addRunner(mv.r, 0); if (r) { r.wait = K.LEAD; r.kid.root.visible = false; r.hidden = true } }
+    if (!r) continue
+    r.out = mv.to === -1; r.to = r.out ? mv.from + 1 : mv.to
+  }
+}
+
+// ---- the player pitches
+const AIM_LIFT = 64
+function aimAt(clientX, clientY, touch) {
+  if (touch) clientY -= AIM_LIFT // the marker sits above the finger, so the finger never hides where it aims
+  const v = new THREE.Vector3(clientX / innerWidth * 2 - 1, -(clientY / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position), s = -camera.position.z / v.z
+  aim.x = Math.max(-K.ZW / 2 - 0.3, Math.min(K.ZW / 2 + 0.3, camera.position.x + v.x * s))
+  aim.y = Math.max(K.ZY - K.ZH / 2 - 0.3, Math.min(K.ZY + K.ZH / 2 + 0.3, camera.position.y + v.y * s))
+}
+function stepAim(dt) {
+  if (game.auto) { if (game.pt > 0.25) { const p = botPitch(batterOf(M), aim.last, M.strikes, game.skill, Math.random, gaugeSweep(rv.lg, M.inning)); aim.type = p.type; aim.x = p.tx; aim.y = p.ty; aim.botU = p.u; startGauge() } return }
+  reticle.visible = aim.on; landMark.visible = false
+  if (aim.on) { aim.t += dt; reticle.position.set(aim.x, aim.y, -0.02); retOut.scale.setScalar(0.11); retOut.material.color.set(0xffe14a); retIn.material.color.set(0xffffff) }
+}
+// let go of the aim -> the needle sweeps the bar until a tap stops it (or it stops by itself after a while)
+function startGauge() {
+  aim.on = false; aim.g = { t: 0, sweep: gaugeSweep(rv.lg, M.inning), u: 0, prev: 0 }
+  reticle.visible = true; reticle.position.set(aim.x, aim.y, -0.02); retOut.scale.setScalar(0.11)
+  const g = GAUGE.gold[aim.type]; $('gaugeGold').style.left = (50 - g * 100) + '%'; $('gaugeGold').style.width = (g * 200) + '%'
+  $('gaugeGreen').style.left = (50 - GAUGE.green * 100) + '%'; $('gaugeGreen').style.width = (GAUGE.green * 200) + '%'
+  $('gauge').className = 'gauge'; $('needle').style.left = '0%'
+  setPhase('gauge'); hint(save.tutPitch < 2 ? 'hintGauge' : '')
+  const P = defSet.field.P; P.w = -1
+}
+function stepGauge(dt) {
+  const g = aim.g; g.t += dt; g.prev = g.u; g.u = needleAt(g.t, g.sweep); $('needle').style.left = (g.u * 100) + '%'
+  if (game.auto && aim.botU !== undefined && g.t > 0.15 && (g.prev - aim.botU) * (g.u - aim.botU) <= 0) return stopGauge(aim.botU)
+  if (g.t > g.sweep * 4) stopGauge(g.u) // nobody tapped
+}
+function stopGauge(u = aim.g.u) {
+  if (game.phase !== 'gauge') return
+  aim.botU = undefined; $('needle').style.left = (u * 100) + '%'
+  const r = gaugeResult(u, aim.type); $('gauge').className = 'gauge ' + r.cls
+  if (game.gs) game.gs[r.cls]++
+  throwPitch(aim.x, aim.y, r)
+}
+function throwPitch(tx, ty, r) {
+  if (typeof r === 'number') r = { cls: r <= 0 ? 'perfect' : r < 0.5 ? 'good' : 'miss', m: r } // old callers (__dbg)
+  const b = batterOf(M), gold = r.cls === 'perfect'; aim.on = false; hint(''); reticle.visible = false; landMark.visible = false
+  aim.rep = aim.type === aim.last ? aim.rep + 1 : 0; aim.last = aim.type
+  const [cx, cy] = throwAt(tx, ty, r.m, MINE.pit.ctrl), p = makePitch(aim.type, MINE.pit.v * rnd(0.98, 1.03) * (gold ? GAUGE.bonus.v : 1), cx, cy, MINE.pit.brk * (gold ? GAUGE.bonus.brk : 1), 0.2), q = qualityOf(r.m)
+  fl = { pitch: p, t: 0, mine: true, ai: aiSwing(b, p, q, aim.rep, M.strikes), q, done: false, tx, ty, cls: r.cls, gold }
+  landMark.position.set(cx, cy, -0.015); landRing.material.color.set(gold ? 0xffd84a : r.cls === 'good' ? 0x7dff8a : 0xff5a5a)
+  banner(t(gold ? 'perfect' : r.cls === 'good' ? 'good' : 'miss'), (gold ? 'good' : r.cls === 'good' ? 'cool' : 'bad') + ' gw', '', 0.7) // under the gauge, away from the thumb
+  if (gold) { audio.play('lock'); if (save.tutPitch < 9) { save.tutPitch++; writeSave() } }
+  // wind-up: a short cut to my pitcher throwing, then back behind the ball
+  const P = defSet.field.P; P.root.visible = true; P.w = 0.3; setMood(P, 'focus'); camMode('mound'); audio.play('whoosh', 0.5); game.np[0]++; setPhase('mywind')
+}
+function myRelease() { defSet.field.P.root.visible = false; reticle.visible = true; landMark.visible = true; camMode('pov'); audio.play('throw'); ballG.visible = true; setPhase('flight') }
+// ---- the rival pitches
+function startWindup() { fl = { pitch: aiPitch(rv.pit, M.balls, M.strikes), t: 0, mine: false, swung: false, done: false }; defSet.field.P.w = 0; setPhase('windup'); if (save.tutBat < 3) hint('hintBat') }
+function release() {
+  setPhase('flight'); audio.play('throw'); ballG.visible = true; game.np[1]++
+  if (game.auto) { const e = botSwing(fl.pitch, M.strikes, game.skill); fl.autoAt = e === null ? -1 : fl.pitch.T + e }
+}
+function swing() {
+  if (!fl || fl.mine || fl.swung || game.phase !== 'flight') return
+  fl.swung = true; fl.e = fl.t - fl.pitch.T; fl.contactAt = fl.t + 0.05; offSet.bat.sw = 0; audio.play('whoosh'); hint('')
+  if (save.tutBat < 3) { save.tutBat++; writeSave() }
+}
+const U_END = 1 + K.MITT_Z / -K.REL_Z, bp = [0, 0, 0]
+function stepFlight(dt) {
+  const p = fl.pitch; fl.t += dt
+  const u = fl.t / p.T; pitchPos(p, Math.min(u, U_END), bp); ball.set(bp[0], bp[1], bp[2])
+  const C = defSet.field.C; C.mx = lerp(C.mx, p.cx, 0.2); C.my = lerp(C.my, p.cy - K.ZY, 0.2)
+  if (fl.t < p.T + 0.02 && Math.random() < 0.7) spark(ball.x, ball.y, ball.z, 0, 0, 0, 0.16, 0.035, 0xffffff, 0)
+  if (fl.mine) {
+    const ai = fl.ai
+    if (ai.swing && !fl.swung && fl.t >= p.T - 0.05) { fl.swung = true; offSet.bat.sw = 0; audio.play('whoosh', 0.7) }
+    if (ai.swing && !fl.done && fl.t >= p.T) {
+      fl.done = true
+      if (ai.cls === 'foul') return foulBall()
+      if (ai.cls !== 'miss') return startPlay(ai.L, ai.cls)
+    }
+  } else {
+    // the timing ring: closes on the ball as it reaches the plate
+    const left = p.T - fl.t, show = left > 0 && left <= rv.ring && !fl.swung
+    ring.visible = show
+    if (show) { const c = crossNow(p, u); ring.position.set(c[0], c[1], 0.02); ring.scale.setScalar(0.07 + 0.5 * (1 - u)); ring.material.color.set(left < 0.06 ? 0x7dff8a : 0xffe14a) }
+    if (game.auto && fl.autoAt > 0 && fl.t >= fl.autoAt) swing()
+    if (fl.swung && !fl.done && fl.t >= fl.contactAt) {
+      fl.done = true
+      const res = playerSwing(fl.e, p, batterOf(M), rv.win)
+      fl.cls = res.cls
+      if (res.cls === 'foul') return foulBall()
+      if (res.cls !== 'miss') return startPlay(res.L, res.cls)
+    }
+  }
+  if (u >= U_END) { // in the mitt
+    ring.visible = false; C.pop = fl.gold && !fl.swung ? 1.6 : 1; audio.play('pop', fl.swung ? 1 : 0.85); if (fl.gold && !fl.swung) { flash(); burst(ball.x, ball.y, ball.z, 14, [0xffd84a, 0xffffff], 2.4, 0.8, 0.04, 0.4, 3); game.shake = 0.05 } burst(ball.x, ball.y, ball.z, 6, [0xffffff, 0xf0e0c0], 1.5, 0.5, 0.035, 0.3, 3); ballG.visible = false
+    const strike = fl.swung || inZone(p.cx, p.cy)
+    callPitch(strike ? 'strike' : 'ball', fl.swung)
+  }
+}
+function foulBall() {
+  const s = Math.random() < 0.5 ? -1 : 1
+  foul = { vx: s * rnd(9, 16), vy: rnd(5, 13), vz: rnd(-6, 5) }
+  audio.play('tip'); burst(ball.x, ball.y, ball.z, 8, [0xffffff, 0xffe14a], 3, 1, 0.04, 0.3); game.shake = 0.03; ring.visible = false
+  callPitch('foul', true)
+}
+function callPitch(what, swung) {
+  const p = fl.pitch, before = M.strikes, res = countPitch(M, what), mine = M.half === 0
+  speedTag(p); game.callRes = res; game.callDur = 0.75
+  if (res && res.ev === 'k') {
+    banner(t('k'), mine ? 'good' : 'bad', '', 1.4); audio.play('k'); game.callDur = 1.5; game.shake = 0.06; buzz(60)
+    ump.call = 0.001; setMood(offSet.bat, 'sad'); offSet.bat.job = 'sad'
+    if (mine) { stadium.cheer = 0.9; audio.play('cheer'); if (M.halfK >= 3) later(0.5, () => banner(t('kside'), 'hr', '', 1.2)) } else { audio.play('aw'); setMood(defSet.field.P, 'happy') }
+  } else if (res && res.ev === 'walk') {
+    banner(t('walk'), mine ? 'bad' : 'cool', '', 1.1); audio.play(mine ? 'aw' : 'safe'); game.callDur = 1.3; applyMoves(res.moves); offSet.bat.root.visible = false
+    if (res.runs) later(0.5, () => runsBanner(res.runs))
+  } else if (what === 'strike') {
+    banner(t('strike'), mine ? 'good' : 'bad', !mine && swung ? t(fl.e < 0 ? 'early' : 'late') : mine && fl.q >= 1 && !swung ? t('nice') : '', 0.75); audio.play('strike'); ump.call = 0.4
+    if (!mine && !swung && save.tutBat < 3) hint('hintBat')
+  } else if (what === 'ball') { banner(t('ball'), mine ? 'bad' : 'cool', '', 0.7); audio.play('ball'); if (!mine && save.tutBat < 6) { hint('hintTake'); save.tutBat++ } }
+  else { banner(t('foul'), '', !mine ? t(fl.e < 0 ? 'early' : 'late') : '', 0.7); audio.play('foul') }
+  updateHud(); if (before !== M.strikes || res) void 0
+  setPhase('call')
+}
+function runsBanner(n) { updateHud(M.half); stadium.cheer = Math.max(stadium.cheer, M.half ? 0.9 : 0.3); if (M.half === 1) audio.play('cheer', 0.8) }
+function afterCall() {
+  foul = null; ballG.visible = false; landMark.visible = false
+  if (game.callRes) return endPA()
+  offSet.bat.sw = -1
+  if (M.half === 1) startWindup(); else { setPhase('aim'); if (save.tutPitch < 2) hint('hintPitch') }
+}
+
+// ---- the ball is in play
+function startPlay(L, cls) {
+  const b = batterOf(M), mineBat = M.half === 1
+  const play = resolvePlay(L, { def: (mineBat ? rv : me).def, run: b.spd, first: !!M.bases[0], outs: M.outs, wet: rv.theme === 'rain' })
+  const full = M.bases[0] && M.bases[1] && M.bases[2], halfWas = M.half, res = advance(M, play)
+  let land = play.pts.length / 3 - 1
+  for (let i = 3; i < play.pts.length / 3; i++) if (play.pts[i * 3 + 1] <= 0.06) { land = i; break }
+  const F = play.fielder ? defSet.field[play.fielder] : null
+  const coverKey = play.to ? ({ 1: 'B1', 2: 'B2', 3: 'B3' }[play.to] === play.fielder ? { 1: 'B2', 2: 'SS', 3: 'SS' }[play.to] : { 1: 'B1', 2: 'B2', 3: 'B3' }[play.to]) : null
+  const tB = play.kind === 'hr' ? play.hrIdx / 60 : play.kind === 'out' ? (play.to ? play.tThrow : play.tField) : play.sub === 'infield' ? play.tThrow : Math.min(play.tField, land / 60 + 0.12)
+  pl = { play, res, t: 0, cls, tB, shown: false, F, f0: F ? [F.root.position.x, F.root.position.z] : null, cover: coverKey ? defSet.field[coverKey] : null, c0: null, caught: false, slam: full && play.kind === 'hr', mineBat, last: 1, half: halfWas }
+  if (pl.cover) pl.c0 = [pl.cover.root.position.x, pl.cover.root.position.z]
+  applyMoves(res.moves)
+  // contact: stop, flash, shake, sparks, the crack
+  const big = cls === 'perfect' || play.kind === 'hr'
+  ring.visible = false; reticle.visible = false; landMark.visible = false; hint('')
+  if (game.turbo === 1 && !game.auto) { game.hitstop = big ? 0.1 : cls === 'good' ? 0.06 : 0.03; if (big) { game.slow = 0.3; game.slowT = 0.5 } }
+  game.shake = big ? 0.16 : cls === 'good' ? 0.08 : 0.035; if (big) flash(); buzz(big ? 90 : 30)
+  audio.play(big ? 'crackBig' : 'crack', cls === 'weak' ? 0.6 : 1, cls === 'weak' ? 0.8 : 1)
+  burst(ball.x, ball.y, ball.z, big ? 26 : 12, big ? [0xffffff, 0xffe14a, 0xff9a2a] : [0xffffff, 0xffe9a0], big ? 7 : 4, 1.5, 0.05, 0.4)
+  impact.position.copy(ball); impactT = 0; impact.material.color.set(big ? 0xffe14a : 0xffffff)
+  if (mineBat) { banner(t(cls === 'perfect' ? 'perfect' : cls === 'good' ? 'good' : fl.e < 0 ? 'early' : 'late'), cls === 'weak' ? '' : 'good', '', 0.6); setMood(offSet.bat, big ? 'happy' : 'idle') }
+  else { camMode('play'); cam.tp.set(0, 3, 7.5); cam.pos.set(0, 3, 7.5); cam.look.set(0, 1, 0); cam.snap = false; ump.root.visible = false; for (const h of heat) h.visible = false; defSet.field.P.root.visible = true; defSet.field.P.job = 'ready' }
+  camMode('play', false); ballG.visible = true
+  setPhase('play')
+}
+function ballFrom(pts, f) { const n = pts.length / 3 - 1, i = Math.min(n - 1, Math.floor(f)), k = Math.min(1, f - i), a = i * 3; ball.set(lerp(pts[a], pts[a + 3], k), lerp(pts[a + 1], pts[a + 4], k), lerp(pts[a + 2], pts[a + 5], k)) }
+function stepPlay(dt) {
+  const p = pl.play; pl.t += dt; const tt = pl.t, hr = p.kind === 'hr', prevY = ball.y
+  if (hr || tt <= p.tField) {
+    ballFrom(p.pts, tt * 60)
+    if (prevY > 0.25 && ball.y <= 0.12 && !hr) { audio.play('thud', 0.6); burst(ball.x, 0.05, ball.z, 5, [0xe6c79a, 0xffffff], 2, 1, 0.05, 0.3) }
+    const fast = pl.cls === 'perfect' || hr
+    spark(ball.x, ball.y, ball.z, rnd(-0.3, 0.3), rnd(-0.3, 0.3), rnd(-0.3, 0.3), fast ? 0.5 : 0.28, fast ? 0.16 : 0.09, fast ? (Math.random() < 0.5 ? 0xffd23a : 0xff7a2a) : 0xffffff, 0)
+  } else if (p.to) {
+    const t0 = p.tField + 0.22, u = sat((tt - t0) / Math.max(0.1, p.tThrow - t0)), b = BASES[p.to], d = Math.hypot(b[0] - p.P[0], b[1] - p.P[1])
+    ball.set(lerp(p.P[0], b[0], u), 1 + Math.sin(u * Math.PI) * d * 0.05, lerp(p.P[1], b[1], u))
+    if (u > 0 && u < 1 && Math.random() < 0.6) spark(ball.x, ball.y, ball.z, 0, 0, 0, 0.14, 0.06, 0xffffff, 0)
+    if (u >= 1 && !pl.popped) { pl.popped = true; audio.play('pop', 0.6) }
+  } else ball.set(p.P[0], 1.25, p.P[1])
+  // the fielder who gets it, and the one who covers the bag
+  if (pl.F) {
+    const F = pl.F, u = sat((tt - 0.2) / Math.max(0.25, p.tField - 0.2))
+    if (tt < p.tField) { F.root.position.set(lerp(pl.f0[0], p.P[0], u), 0, lerp(pl.f0[1], p.P[1], u)); faceTo(F, p.P[0], p.P[1]); F.job = u > 0 && u < 0.92 ? 'run' : 'reach' }
+    else if (!pl.caught) {
+      pl.caught = true; F.root.position.set(p.P[0], 0, p.P[1]); audio.play(p.kind === 'out' && !p.to ? 'pop' : 'thud', 0.8); burst(p.P[0], 0.3, p.P[1], 6, [0xe6c79a, 0xffffff], 2, 1, 0.05, 0.3)
+      if (p.to) { faceTo(F, BASES[p.to][0], BASES[p.to][1]); F.job = 'throw'; F.w = 0 } else { F.job = 'reach' }
+    } else if (F.job === 'throw') { F.w = Math.min(1, F.w + dt / 0.4); if (F.w >= 1) F.job = 'ready' }
+  }
+  if (pl.cover) { const c = pl.cover, b = BASES[p.to], u = sat(tt / Math.max(0.4, p.tField)); c.root.position.set(lerp(pl.c0[0], b[0], u), 0, lerp(pl.c0[1], b[1], u)); if (u < 1) { faceTo(c, b[0], b[1]); c.job = 'run' } else { faceTo(c, p.P[0], p.P[1]); c.job = 'reach' } }
+  stepRunners(dt)
+  if (hr && !pl.over && tt >= p.hrIdx / 60) { pl.over = true; fireworks(pl.slam ? 9 : 6, ball.clone()); confetti(ball.x, ball.y + 3, ball.z + 2, 50); audio.play('roar'); audio.play('homer'); stadium.cheer = 1.3; game.shake = 0.1; buzz(200) }
+  if (!pl.shown && tt >= pl.tB) { pl.shown = true; playBanner() }
+  if (tt >= Math.max(p.tEnd, pl.tB + 0.25)) { game.postDur = hr ? 2.5 : 0.95 + (pl.res.runs ? 0.35 : 0); if (hr) celebrate(); setPhase('post') }
+}
+function playBanner() {
+  const p = pl.play, r = pl.res, mine = pl.mineBat, sub = r.runs ? t('runs', { n: r.runs }) : ''
+  if (p.kind === 'hr') { banner(t(pl.slam ? 'slam' : 'hr'), 'hr', sub, 1.3); if (!mine) { audio.play('aw') } }
+  else if (p.kind === 'hit') { banner(t(p.sub === 'infield' ? 'safe' : ['single', 'double', 'triple'][p.n - 1]), mine ? 'good' : 'bad', sub, 1); audio.play(mine ? 'hit' : 'aw'); if (mine) { stadium.cheer = 0.7 + p.n * 0.15; audio.play('cheer', 0.7) } }
+  else {
+    const sac = r.runs > 0 && p.sub === 'fly'
+    banner(t(p.sub === 'dp' ? 'dp' : sac ? 'sac' : p.sub === 'ground' ? 'groundout' : p.sub === 'liner' ? 'lineout' : 'flyout'), mine ? 'bad' : 'good', sub, 1); audio.play('out')
+    if (!mine) { stadium.cheer = p.sub === 'dp' ? 0.9 : 0.5; audio.play('cheer', 0.5) }
+    for (const x of runners) if (x.out) { x.kid.job = 'sad'; setMood(x.kid, 'sad') }
+    if (pl.F) setMood(pl.F, 'happy')
+  }
+  updateHud(r.runs ? pl.half : undefined)
+  if (M.over && M.gold.walkoff && pl.half === 1) later(0.9, () => { banner(t('walkoff'), 'hr', '', 1.6); fireworks(6); stadium.cheer = 1.3; audio.play('roar') })
+}
+// home run: everyone who scored jumps at the plate, right in front of the camera
+function celebrate() {
+  const mine = pl.mineBat; let i = 0
+  const who = runners.filter((r) => !r.out), n = who.length
+  for (const r of who) { const k = r.kid; k.root.visible = true; r.scored = true; r.s = r.to; k.root.position.set((i - (n - 1) / 2) * 0.78, 0, 0.9 + (i % 2) * 0.35); k.root.rotation.y = -(i - (n - 1) / 2) * 0.12; k.job = 'cheer'; k.t = i * 0.7; setMood(k, 'happy'); i++ }
+  cam.focus.set(0, 0, 1); cam.n = n; camMode('cele'); confetti(0, 3.2, 1.5, 60); ballG.visible = false
+  if (!mine) { audio.play('aw') }
+}
+function endPA() {
+  const half = M.half; game.no[half] += M.outs - game.prevOuts
+  const r = nextBatter(M); game.prevOuts = r === '' ? M.outs : 0
+  pl = null; fl = null; foul = null; game.slow = 1
+  for (const x of runners) if (x.out) x.kid.root.visible = false
+  if (r === 'over') { endMatch(); return }
+  if (r === 'half') { beginHalf(); return }
+  batterUp()
+}
+function endMatch() {
+  setPhase('end'); hint(''); $('speed').classList.remove('on'); updateHud(); hideCard(); ring.visible = false; reticle.visible = false; landMark.visible = false; ballG.visible = false; ballShadow.visible = false
+  for (const s of [mySet, rvSet]) for (const k of s.all) k.root.visible = false
+  ump.root.visible = false; for (const h of heat) h.visible = false
+  const win = M.result === 'win', show = [mySet.bat, ...mySet.run.slice(0, 3)]
+  show.forEach((k, i) => { setVariant(k, me.lineup[[3, 0, 2, 4][i]].v, me.lineup[[3, 0, 2, 4][i]].no); k.root.visible = true; k.root.position.set((i - 1.5) * 0.7, 0, 0.9 + (i % 2) * 0.4); k.root.rotation.y = -(i - 1.5) * 0.12; k.job = win ? 'cheer' : 'sad'; k.t = i * 0.6; setMood(k, win ? 'happy' : 'sad'); if (k.bat) k.bat.visible = false })
+  cam.focus.set(0, 0, 1); cam.n = 4; camMode('cele')
+  if (win) { fireworks(7); confetti(0, 3.4, 1.5, 70); stadium.cheer = 1.4; audio.play('roar'); audio.play('win') } else audio.play('lose')
+  if (M.mercy) banner(t('mercy'), win ? 'hr top' : 'bad top', '', 1.6)
+}
+function endRun(done = true) {
+  if (game.state !== 'run' && game.state !== 'pause') return
+  platform.message('gameplay_stopped'); hideAll(); $('banner').className = ''; hideCard(); mySet.bat.bat.visible = true
+  if (!done) { toMap(); return }
+  game.state = 'over'; save.runs++
+  const s = starsOf(M), id = rv.id, old = save.stars[id] || 0, g = save.gold[id] || []
+  save.stars[id] = Math.max(old, s.stars); save.gold[id] = [...new Set([...g, ...s.gold])]
+  if (M.result === 'win' && game.team + 1 < TEAMS.length && save.sel === game.team) save.sel = game.team + 1
+  writeSave(); applyVolume(); showResult(s, old)
+  platform.track('match_done', { team: id, result: M.result, us: M.score[1], them: M.score[0], stars: s.stars })
+}
+function toMap() { platform.message('gameplay_stopped'); hideAll(); $('banner').className = ''; hideCard(); game.state = 'title'; applyVolume(); showTitle() }
+function pauseRun() { if (game.state !== 'run') return; game.state = 'pause'; aim.on = false; renderPause(); $('pause').classList.remove('hide'); platform.message('gameplay_stopped') }
+function resumeRun() { if (game.state !== 'pause') return; platform.paused = false; audio.unlock(); $('pause').classList.add('hide'); game.state = 'run'; applyVolume(); last = performance.now(); platform.message('gameplay_started') }
+// "one more inning" after a loss or a draw: a rewarded ad on a portal, free once per match on the web
+function oneMore() {
+  const give = () => { extend(M); hideAll(); $('hud').classList.remove('hide'); game.state = 'run'; mySet.bat.bat.visible = true; applyVolume(); beginHalf(); platform.message('gameplay_started'); platform.track('one_more', { team: rv.id }) }
+  if (!platform.ready) { if (!game.freeMore) return; game.freeMore = false; give(); return }
+  $('moreBtn').disabled = true
+  platform.rewardedAd((ok) => { $('moreBtn').disabled = false; if (ok) give(); else toast(t('noAd')) })
+}
+
+function simulate(dt) {
+  game.time += dt; game.pt += dt; game.frameDt += dt
+  for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= game.time) { const f = timers[i].fn; timers.splice(i, 1); f() }
+  const skip = game.skip
+  switch (game.phase) {
+    case 'intro': if (game.pt > 2.3 || (skip && game.pt > 0.4)) beginHalf(); break
+    case 'half': if (game.pt > 1.5 || (skip && game.pt > 0.3)) { hideCard(); setPhase('up') } break
+    case 'up': if (game.pt > 0.45) { if (M.half === 1) startWindup(); else { setPhase('aim'); if (save.tutPitch < 2) hint('hintPitch') } } break
+    case 'aim': stepAim(dt); break
+    case 'gauge': stepGauge(dt); break
+    case 'mywind': defSet.field.P.w = 0.3 + game.pt / 0.3 * 0.42; if (game.pt >= 0.3) myRelease(); break
+    case 'windup': defSet.field.P.w = game.pt / 0.78 * 0.7; if (game.pt >= 0.78) release(); break
+    case 'flight': stepFlight(dt); break
+    case 'call': if (foul) { foul.vy -= K.G * dt; ball.x += foul.vx * dt; ball.y = Math.max(0.05, ball.y + foul.vy * dt); ball.z += foul.vz * dt } stepRunners(dt, 1.6); if (game.pt > game.callDur || (skip && game.pt > 0.3)) afterCall(); break
+    case 'play': stepPlay(dt); break
+    case 'post': stepRunners(dt, 3); if (game.pt > game.postDur || (skip && game.pt > 0.45)) endPA(); break
+    case 'end': if (game.pt > 2.2 || (skip && game.pt > 0.6)) endRun(true); break
+  }
+  game.skip = false
+}
+
+// ---------------------------------------------------------------- every frame: poses, ball, effects
+function animate(dt, raw) {
+  for (const k of kids) {
+    if (!k.root.visible) continue
+    switch (k.job) {
+      case 'ready': POSE.ready(k, dt); break
+      case 'run': POSE.run(k, dt); break
+      case 'cheer': POSE.cheer(k, dt); break
+      case 'sad': POSE.sad(k, dt); break
+      case 'reach': POSE.reach(k, dt, 1); break
+      case 'throw': POSE.throw(k, dt, k.w); break
+      case 'bat': { if (k.sw >= 0) k.sw += dt; const s = k.sw < 0 ? -1 : k.sw < 0.05 ? k.sw / 0.05 * 0.42 : Math.min(1, 0.42 + (k.sw - 0.05) / 0.26 * 0.58); POSE.bat(k, dt, s); break }
+      case 'pitch': { let w = k.w; if (game.phase === 'flight' && fl && !fl.mine) w = Math.min(1, 0.7 + fl.t / 0.3 * 0.3); else if (game.phase !== 'windup' && game.phase !== 'mywind') w = -1; POSE.pitch(k, dt, w); break }
+      case 'crouch': k.pop = Math.max(0, k.pop - dt * 5); POSE.crouch(k, dt, -k.mx, k.my, k.pop); break
+      case 'ump': if (k.call > 0) k.call = Math.min(1.2, k.call + dt / 0.9); if (k.call >= 1.2) k.call = 0; POSE.ump(k, dt, Math.min(1, k.call)); break
+      default: POSE.idle(k, dt)
+    }
+  }
+  // ball: bigger when far so it reads, a soft shadow under it
+  if (ballG.visible) {
+    ballG.position.copy(ball); const d = ball.distanceTo(camera.position); ballG.scale.setScalar(Math.max(1, Math.min(3.4, d / 8))); ballG.rotation.x += dt * 20; ballG.rotation.z += dt * 9
+    ballShadow.visible = true; ballShadow.position.set(ball.x, 0.025, ball.z); const s = Math.max(0.06, 0.16 - ball.y * 0.004) * ballG.scale.x; ballShadow.scale.set(s, 1, s)
+  } else ballShadow.visible = false
+  impactT += raw; if (impactT < 0.3) { impact.visible = true; impact.scale.setScalar(0.1 + impactT * 5); impact.material.opacity = 0.9 * (1 - impactT / 0.3); impact.lookAt(camera.position) } else impact.visible = false
+  zone.visible = game.state === 'run' && (game.phase === 'up' || game.phase === 'aim' || game.phase === 'gauge' || game.phase === 'windup' || game.phase === 'flight' || game.phase === 'call' || game.phase === 'half')
+  if (ring.visible) ring.lookAt(camera.position.x, ring.position.y, camera.position.z)
+  if (game.slowT > 0) { game.slowT -= raw; if (game.slowT <= 0) game.slow = 1 }
+  game.shake *= Math.exp(-9 * raw)
+  stepParts(dt); stadium.update(dt, camera.position); stepCamera(raw); stadium.sb.visible = boardClear(stadium.sb.visible ? 3 : 14)
+}
+
+// ---------------------------------------------------------------- input
+const view = $('view')
+view.addEventListener('pointerdown', (e) => {
+  audio.unlock(); if (game.state !== 'run' || game.auto) return
+  if (game.phase === 'flight' && fl && !fl.mine) swing()
+  else if (game.phase === 'gauge') { if (aim.g.t > 0.12) stopGauge() }
+  else if (game.phase === 'aim') { aim.on = true; aim.t = 0; aim.id = e.pointerId; aimAt(e.clientX, e.clientY, e.pointerType === 'touch'); try { view.setPointerCapture(e.pointerId) } catch {} }
+  else if (game.phase !== 'windup' && game.phase !== 'play' && game.phase !== 'up') game.skip = true
+  else if (game.phase === 'play' && pl && pl.t > 1.2) { pl.t = Math.max(pl.t, Math.max(pl.play.tEnd, pl.tB + 0.25) - 0.05); for (const r of runners) if (!r.out) r.s = Math.max(r.s, r.to - 0.05) }
+})
+view.addEventListener('pointermove', (e) => { if (aim.on && game.phase === 'aim' && e.pointerId === aim.id) aimAt(e.clientX, e.clientY, e.pointerType === 'touch') })
+const letGo = (e) => { if (!aim.on || game.phase !== 'aim' || game.state !== 'run' || e.pointerId !== aim.id) return; startGauge() }
+view.addEventListener('pointerup', letGo); view.addEventListener('pointercancel', () => { aim.on = false })
+$('pitches').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { audio.unlock(); audio.play('click'); selectType(b.dataset.type); writeSave() } })
+addEventListener('keydown', (e) => {
+  if (game.state !== 'run') { if (e.code === 'Escape' && game.state === 'pause') resumeRun(); return }
+  if (e.code === 'Space') { e.preventDefault(); if (game.phase === 'flight') swing(); else if (game.phase === 'gauge') stopGauge(); else game.skip = true }
+  else if (e.code === 'Escape' || e.code === 'KeyP') pauseRun()
+  else if (/^Digit[1-8]$/.test(e.code)) selectType(TYPES[+e.code.slice(5) - 1])
+})
+
+// ---------------------------------------------------------------- screens
+function hideAll() { for (const id of ['title', 'result', 'panel', 'pause', 'hud']) $(id).classList.add('hide') }
+const totalStars = () => TEAMS.reduce((s, tm) => s + (save.stars[tm.id] || 0), 0), totalGold = () => TEAMS.reduce((s, tm) => s + (save.gold[tm.id] || []).length, 0)
+const badgeStyle = (tm) => `background:linear-gradient(135deg, ${hex(tm.look.cap)} 0 52%, ${hex(tm.look.trim === tm.look.cap ? tm.look.jersey : tm.look.trim)} 52%)`
+function showTitle() {
+  hideAll(); $('title').classList.remove('hide'); game.state = 'title'
+  $('starTotal').textContent = totalStars(); $('goldTotal').textContent = totalGold()
+  while (save.sel > 0 && !isOpen(save.sel)) save.sel--
+  const map = $('map'), W = map.clientWidth || 360, STEP = 112, HEAD = 56
+  let y = 14, html = '', pts = []
+  TEAMS.forEach((tm, i) => {
+    if (i === 0 || tm.lg !== TEAMS[i - 1].lg) { html += `<div class="lgHead l${tm.lg + 1}" style="top:${y}px">${t(LEAGUES[tm.lg])}</div>`; y += HEAD }
+    const x = W / 2 + Math.sin(i * 1.15 + 0.4) * Math.min(120, W * 0.3), open = isOpen(i), st = save.stars[tm.id] || 0, gd = (save.gold[tm.id] || []).length
+    const now = open && !st && (i === 0 || save.stars[TEAMS[i - 1].id])
+    pts.push([x, y + 36])
+    html += `<button class="node${open ? '' : ' lock'}${tm.boss ? ' boss' : ''}${i === save.sel ? ' sel' : ''}${now ? ' now' : ''}" data-i="${i}" style="left:${x}px;top:${y}px"><span class="badge" style="${badgeStyle(tm)}">${open ? tm.abbr : '<i></i>'}</span><small>${teamName(i)}</small><span class="st">${[0, 1, 2].map((k) => `<i class="${k < st ? 'on' : ''}"></i>`).join('')}${'<i class="g"></i>'.repeat(gd)}</span></button>`
+    y += STEP + (tm.boss ? 14 : 0)
+  })
+  map.style.height = y + 10 + 'px'
+  const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(0) + ' ' + p[1].toFixed(0)).join(' ')
+  map.innerHTML = `<svg viewBox="0 0 ${W} ${y + 10}" preserveAspectRatio="none"><path d="${d}" fill="none" stroke="#2b2438" stroke-width="16" stroke-linecap="round" stroke-linejoin="round" opacity=".35"/><path d="${d}" fill="none" stroke="#fff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="2 16"/></svg>` + html
+  renderSel()
+  const cur = map.querySelector('.node.sel'); if (cur) $('mapScroll').scrollTop = Math.max(0, cur.offsetTop - 150)
+  audio.music(true); applyVolume()
+}
+function renderSel() {
+  const i = save.sel, tm = TEAMS[i], st = save.stars[tm.id] || 0
+  $('sel').innerHTML = `<b>${teamName(i)}</b><div class="chips">${tm.traits.map((x) => `<span class="${x === 'tBoss' || x === 'tNight' || x === 'tRain' ? 'warn' : ''}">${t(x)}</span>`).join('')}<span>${tm.pit.v * 10 | 0} ${t('kmh')}</span></div>`
+  $('playBtn').textContent = t('play')
+  $('map').querySelectorAll('.node').forEach((n) => n.classList.toggle('sel', +n.dataset.i === i))
+}
+$('map').addEventListener('click', (e) => {
+  const n = e.target.closest('.node'); if (!n) return
+  audio.unlock(); const i = +n.dataset.i
+  if (!isOpen(i)) { audio.play('deny'); toast(t('locked')); return }
+  audio.play('click'); save.sel = i; writeSave(); renderSel()
+})
+$('playBtn').addEventListener('click', () => { audio.unlock(); audio.play('click'); const i = save.sel; platform.interstitial(() => startRun(i)) })
+
+function showResult(s, old) {
+  hideAll(); $('result').classList.remove('hide')
+  const win = M.result === 'win', n = M.line[0].length
+  $('resTitle').textContent = t(M.result); $('resTitle').className = win ? '' : 'lose'
+  const note = M.mercy ? t('mercy') : M.gold.walkoff && win ? t('walkoff') : win && s.stars > old ? t('newBest') : ''
+  $('resNote').textContent = note; $('resNote').classList.toggle('hide', !note)
+  $('resA').textContent = rv.abbr; $('resA').style.background = hex(rv.look.cap); $('resB').textContent = MINE.abbr; $('resB').style.background = hex(MINE.look.cap)
+  $('resSA').textContent = M.score[0]; $('resSB').textContent = M.score[1]
+  const row = (name, l, tot, cls) => `<div class="${cls}"><span class="n" style="${cls ? '' : 'background:' + name[1]}">${name[0]}</span>${Array.from({ length: n }, (_, i) => `<span>${cls ? i + 1 : l[i] ?? '-'}</span>`).join('')}<span class="${cls ? '' : 'r'}">${tot}</span></div>`
+  const tb = $('resTable'); tb.style.setProperty('--n', n)
+  tb.innerHTML = row(['', ''], [], 'R', 'h') + row([rv.abbr, hex(rv.look.cap)], M.line[0], M.score[0], '') + row([MINE.abbr, hex(MINE.look.cap)], M.line[1], M.score[1], '')
+  $('resStars').innerHTML = ['starWin', 'star3', 'starShut'].map((k, i) => `<div class="${i < s.stars ? 'on' : ''}${i === s.stars - 1 ? ' cur' : ''}" style="--d:${0.25 + i * 0.25}s"><i class="s"></i><small>${t(k)}</small></div>`).join('')
+  $('resGold').innerHTML = [['slam', 'gSlam'], ['kside', 'gKside'], ['walkoff', 'gWalkoff']].map(([k, key]) => `<span class="${s.gold.includes(k) ? 'on' : ''}">${t(key)}</span>`).join('')
+  for (let i = 0; i < s.stars; i++) setTimeout(() => audio.play('star', 1, 1 + i * 0.12), 250 + i * 250)
+  if (s.gold.length) setTimeout(() => audio.play('gold'), 1100)
+  const hasNext = win && game.team + 1 < TEAMS.length
+  $('nextBtn').textContent = t(hasNext ? 'next' : win ? 'map' : 'retry'); $('nextBtn').dataset.act = hasNext ? 'next' : win ? 'map' : 'retry'
+  $('retryBtn').textContent = t('retry'); $('retryBtn').classList.toggle('hide', !win); $('mapBtn').textContent = t('map'); $('mapBtn').classList.toggle('hide', !hasNext && win)
+  const more = !win && M.inning < K.INNINGS + K.EXTRA + 2 && !M.mercy && (platform.ready || game.freeMore)
+  $('moreBtn').classList.toggle('hide', !more); $('moreBtn').textContent = t('oneMore')
+}
+$('nextBtn').addEventListener('click', () => { audio.play('click'); const a = $('nextBtn').dataset.act; if (a === 'map') toMap(); else { const i = a === 'next' ? game.team + 1 : game.team; save.sel = i; writeSave(); platform.interstitial(() => startRun(i)) } })
+$('retryBtn').addEventListener('click', () => { audio.play('click'); const i = game.team; platform.interstitial(() => startRun(i)) })
+$('mapBtn').addEventListener('click', () => { audio.play('click'); toMap() })
+$('moreBtn').addEventListener('click', () => { audio.play('click'); oneMore() })
+
+// settings: the same rows in the settings screen and in the pause screen
+function optRows(host, again) {
+  const seg = (label, opts, cur, on) => { const d = document.createElement('div'); d.className = 'opt'; d.innerHTML = `<span>${label}</span><div class="seg">${opts.map(([v, s]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-v="${v}">${s}</button>`).join('')}</div>`; d.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; audio.unlock(); audio.play('click'); on(b.dataset.v); writeSave(); again() }); host.appendChild(d) }
+  const slide = (label, key) => { const d = document.createElement('div'); d.className = 'opt'; d.innerHTML = `<span>${label}</span><input type="range" min="0" max="100" value="${Math.round(save[key] * 100)}">`; d.querySelector('input').addEventListener('input', (e) => { audio.unlock(); save[key] = e.target.value / 100; applyVolume(); writeSave(); if (key === 'sfx') audio.play('tick') }); host.appendChild(d) }
+  host.innerHTML = ''; const onoff = [[1, t('on')], [0, t('off')]]
+  slide(t('music'), 'music'); slide(t('sfx'), 'sfx')
+  seg(t('lang'), Object.entries(LANGS), lang, (v) => { lang = v; save.lang = v; if (M && rv) setupHud() })
+  seg(t('shake'), onoff, save.shake ? 1 : 0, (v) => { save.shake = v === '1' })
+  seg(t('vib'), onoff, save.vib ? 1 : 0, (v) => { save.vib = v === '1'; if (save.vib) buzz(40) })
+  if (document.documentElement.requestFullscreen) seg(t('full'), onoff, document.fullscreenElement ? 1 : 0, (v) => { try { if (v === '1') document.documentElement.requestFullscreen(); else document.exitFullscreen() } catch {} setTimeout(again, 300) })
+}
+function renderPanel() { $('panelTitle').textContent = t('settings'); $('panelClose').textContent = t('close'); optRows($('panelBody'), renderPanel) }
+function renderPause() { $('pauseTitle').textContent = t('paused'); $('resumeBtn').textContent = t('resume'); $('quitBtn').textContent = t('quit'); optRows($('pauseOpts'), renderPause) }
+$('setBtn').addEventListener('click', () => { audio.unlock(); audio.play('click'); renderPanel(); $('panel').classList.remove('hide') })
+$('panelClose').addEventListener('click', () => { audio.play('click'); $('panel').classList.add('hide'); showTitle() })
+$('pauseBtn').addEventListener('click', () => { audio.unlock(); audio.play('click'); pauseRun() })
+$('resumeBtn').addEventListener('click', () => { audio.play('click'); resumeRun() })
+$('quitBtn').addEventListener('click', () => { audio.play('click'); $('pause').classList.add('hide'); endRun(false) })
+
+// ---------------------------------------------------------------- loop
+function frame(now) {
+  requestAnimationFrame(frame)
+  const raw = Math.min(0.05, (now - last) / 1000); last = now
+  const frozen = platform.adOpen || platform.paused || game.adHold || document.hidden
+  game.frameDt = 0
+  if (game.state === 'run' && !frozen) {
+    for (let i = 0; i < game.turbo && game.state === 'run'; i++) {
+      let dt = raw * (game.turbo > 1 ? 1 : game.slow)
+      if (game.hitstop > 0) { game.hitstop -= raw; dt *= 0.04 }
+      simulate(dt)
+    }
+  }
+  const live = game.state === 'pause' || frozen ? 0 : raw
+  animate(game.state === 'run' ? Math.min(game.frameDt, 0.05) : game.state === 'over' ? live : 0, live)
+  if (game.state !== 'title') renderer.render(scene, camera)
+}
+async function boot() {
+  await platform.init()
+  document.documentElement.lang = lang
+  applyVolume(); audio.musicOn = true
+  // draw one frame of a match setup so the first match starts without a hitch (shaders compiled), then the map
+  rv = rivalSide(0); rvSet = makeSet(rv.look, rv); M = newMatch(rv, me); setSides(); batterIn(); camMode('bat'); stepCamera(0); renderer.render(scene, camera)
+  showTitle()
+  requestAnimationFrame((now) => { last = now; frame(now); $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 400); platform.message('game_ready'); console.log(`MOCHI READY ${Math.round(performance.now())}ms`) })
+}
+boot()
+
+if (DEBUG) window.__dbg = {
+  game, save, platform, audio, cam, stadium, K, TEAMS, kids, mySet, aim,
+  get M() { return M }, get fl() { return fl }, get pl() { return pl }, get rv() { return rv }, get rvSet() { return rvSet }, get runners() { return runners },
+  startRun, endRun, toMap, showTitle, swing, throwPitch, startGauge, stopGauge, aimAt, startPlay, beginHalf, batterUp, setPhase, camMode, fireworks, banner, selectType,
+  auto(on = true, skill = 0.7) { game.auto = on; game.skill = skill },
+  // put the game into the player's at-bat right now (pictures)
+  toBat() { M.half = 1; M.outs = 0; beginHalf() },
+  hit(v = 33, a = 28, th = 4, cls = 'perfect') { fl = fl || { pitch: makePitch('fb', 13, 0, K.ZY), e: 0 }; ball.set(0, 0.9, -0.3); startPlay({ v, a, th, cls }, cls) },
+  renders: () => renderer.info.render,
+}
