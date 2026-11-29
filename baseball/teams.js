@@ -48,12 +48,19 @@ function heatMap(r, pow, boss) {
   for (const c of cells) { if (h[c]) continue; if (nh < hot) { h[c] = 1; nh++ } else if (nc < cold) { h[c] = -1; nc++ } }
   return h
 }
+// height (cm, sets his strike zone and his size), stance (a crouch shrinks the zone) and side: upper leagues bring more lefties and taller kids.
+// Its own generator, so the old stats / looks of every kid stay the same.
+const LEFTY = [[2, 6], [1, 4, 7], [1, 3, 5, 8], [0, 2, 3, 5, 7]] // batting slots of the lefties: league 1, 2, 3, the boss
+function bodyOf(r2, team, i, pow) {
+  const hand = LEFTY[team.boss ? 3 : team.lg].includes((i + TEAMS.indexOf(team)) % 9) ? 'L' : 'R', cm = Math.round(clamp(129 + team.lg * 4 + (pow - 0.45) * 22 + (r2() - 0.5) * 20, 116, 156))
+  return { hand, cm, crouch: i === 0 || r2() < 0.12 }
+}
 export function lineupOf(team, idx) {
-  const r = seeded(1000 + idx * 77), b = team.bat
-  return ORDER.map((o, i) => ({ no: NUMS[i], i, con: clamp(b.con + o[0] + (r() - 0.5) * 0.06, 0.2, 0.95), pow: clamp(b.pow + o[1] + (r() - 0.5) * 0.08, 0.05, 1), eye: b.eye, spd: clamp(b.spd + o[2], 0.7, 1.45), heat: heatMap(r, b.pow + o[1], team.boss), v: Math.floor(r() * 1000) }))
+  const r = seeded(1000 + idx * 77), r2 = seeded(5000 + idx * 31), b = team.bat
+  return ORDER.map((o, i) => ({ no: NUMS[i], i, con: clamp(b.con + o[0] + (r() - 0.5) * 0.06, 0.2, 0.95), pow: clamp(b.pow + o[1] + (r() - 0.5) * 0.08, 0.05, 1), eye: b.eye, spd: clamp(b.spd + o[2], 0.7, 1.45), heat: heatMap(r, b.pow + o[1], team.boss), v: Math.floor(r() * 1000), ...bodyOf(r2, team, i, b.pow + o[1]) }))
 }
 // the player's nine: a fast lead-off, a slugger batting fourth
 const MY = [[0.62, 0.35, 1.25], [0.66, 0.42, 1.1], [0.62, 0.6, 1], [0.55, 0.92, 0.85], [0.58, 0.72, 0.9], [0.6, 0.5, 1], [0.56, 0.45, 1.05], [0.52, 0.4, 1], [0.5, 0.32, 1.1]]
-export const myLineup = () => MY.map((s, i) => ({ no: [2, 6, 9, 50, 33, 11, 5, 14, 27][i], i, con: s[0], pow: s[1], eye: 0.5, spd: s[2], heat: [0, 0, 0, 0, 0, 0, 0, 0, 0], v: i * 131 + 7 }))
+export const myLineup = () => MY.map((s, i) => ({ no: [2, 6, 9, 50, 33, 11, 5, 14, 27][i], i, con: s[0], pow: s[1], eye: 0.5, spd: s[2], heat: [0, 0, 0, 0, 0, 0, 0, 0, 0], v: i * 131 + 7, hand: 'R', cm: [124, 131, 137, 149, 143, 134, 128, 126, 121][i], crouch: i === 0 }))
 export const rivalSide = (idx) => ({ ...TEAMS[idx], lineup: lineupOf(TEAMS[idx], idx) })
 export const mySide = () => ({ ...MINE, lineup: myLineup() })

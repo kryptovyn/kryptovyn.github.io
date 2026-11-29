@@ -8,6 +8,15 @@ export const K = {
   REACT: 0.36, REACH: 0.75, FSPD: 4.6, CATCH_H: 2.1, XFER: 0.3, XFER_OF: 0.6, THROW: 20, RUN: 7.6, LEAD: 0.3, DRAG: 0.0025,
   MERCY: 7, INNINGS: 3, EXTRA: 2,
 }
+// the strike zone of the batter at the plate (official rule: top = halfway between the shoulders and the belt, bottom = under the knees,
+// in his stance): ZONE.y / ZONE.h are a 135 cm kid standing normally, a crouch takes 10 % off. Everything that asks 'strike?' reads ZONE.
+export const ZONE = { y: K.ZY, h: K.ZH, s: 1 }
+export const zoneScale = (b) => ((b && b.cm) || 135) / 135 * (b && b.crouch ? 0.9 : 1)
+export function useZone(b) { const s = zoneScale(b); ZONE.s = s; ZONE.y = K.ZY * s; ZONE.h = K.ZH * s; return ZONE }
+// platoon: a breaking ball that moves away from a same-side batter, a changeup / splitter / curve that fades away from an opposite-side one.
+// + = harder to hit (added to the pitch's stuff in aiSwing). The grip card shows the same table (◎ / △), so the advice is the rule.
+export const PLATOON = { same: { sl: 0.07, ct: 0.05, si: 0.05, cv: 0.02 }, opp: { ch: 0.07, fk: 0.06, cv: 0.04, sl: -0.05, si: -0.03 } }
+export const platoon = (type, pHand, bHand) => PLATOON[(pHand === 'L' ? 'L' : 'R') === (bHand === 'L' ? 'L' : 'R') ? 'same' : 'opp'][type] || 0
 const rad = (d) => d * Math.PI / 180
 const D = K.BASE / Math.SQRT2
 export const BASES = [[0, 0], [D, -D], [0, -2 * D], [-D, -D], [0, 0]] // home, 1st, 2nd, 3rd, home again
@@ -57,18 +66,18 @@ export function pitchPos(p, u, out = [0, 0, 0]) {
 }
 // where the ball looks like it will cross the plate right now (the timing ring sits here: it slides on a breaking ball)
 export const crossNow = (p, u) => { const e = Math.pow(Math.min(1, u), p.k || 2.4); return [p.cx - p.bx + p.bx * e, p.cy - p.by + p.by * e] }
-export const locOf = (cx, cy) => Math.max(Math.abs(cx) / (K.ZW / 2), Math.abs(cy - K.ZY) / (K.ZH / 2)) // 0 centre, 1 edge, more = outside
-export const inZone = (cx, cy) => Math.abs(cx) <= K.ZW / 2 + 0.037 && Math.abs(cy - K.ZY) <= K.ZH / 2 + 0.037
-export const cellOf = (cx, cy) => { const c = Math.min(2, Math.max(0, Math.floor((cx + K.ZW / 2) / (K.ZW / 3)))), r = Math.min(2, Math.max(0, Math.floor((K.ZY + K.ZH / 2 - cy) / (K.ZH / 3)))); return r * 3 + c }
+export const locOf = (cx, cy) => Math.max(Math.abs(cx) / (K.ZW / 2), Math.abs(cy - ZONE.y) / (ZONE.h / 2)) // 0 centre, 1 edge, more = outside
+export const inZone = (cx, cy) => Math.abs(cx) <= K.ZW / 2 + 0.037 && Math.abs(cy - ZONE.y) <= ZONE.h / 2 + 0.037
+export const cellOf = (cx, cy) => { const c = Math.min(2, Math.max(0, Math.floor((cx + K.ZW / 2) / (K.ZW / 3)))), r = Math.min(2, Math.max(0, Math.floor((ZONE.y + ZONE.h / 2 - cy) / (ZONE.h / 3)))); return r * 3 + c }
 const pick = (w, rnd) => { let s = 0; for (const x of w) s += x; let r = rnd() * s; for (let i = 0; i < w.length; i++) { r -= w[i]; if (r <= 0) return i } return 0 }
 
 // the rival pitcher picks a pitch
 export function aiPitch(pit, balls, strikes, rnd = Math.random) {
   const w = TYPES.map((_, i) => (pit.mix[i] || 0) * (i > 0 && strikes === 2 ? 1.5 : 1)), type = TYPES[pick(w, rnd)]
-  const strike = rnd() < 0.5 + 0.25 * pit.ctrl + (balls === 3 ? 0.2 : 0) - (strikes === 2 ? 0.1 : 0) - (PITCH[type].wild - 1) * 0.15, hw = K.ZW / 2, hh = K.ZH / 2
+  const strike = rnd() < 0.5 + 0.25 * pit.ctrl + (balls === 3 ? 0.2 : 0) - (strikes === 2 ? 0.1 : 0) - (PITCH[type].wild - 1) * 0.15, hw = K.ZW / 2, hh = ZONE.h / 2
   let cx, cy
-  if (strike) { cx = (rnd() * 2 - 1) * hw * 0.9; cy = K.ZY + (rnd() * 2 - 1) * hh * 0.9 }
-  else { const a = rnd() * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a), s = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh), d = 0.08 + rnd() * 0.2; cx = dx * (s + d); cy = Math.max(0.22, K.ZY + dy * (s + d)) }
+  if (strike) { cx = (rnd() * 2 - 1) * hw * 0.9; cy = ZONE.y + (rnd() * 2 - 1) * hh * 0.9 }
+  else { const a = rnd() * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a), s = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh), d = 0.08 + rnd() * 0.2; cx = dx * (s + d); cy = Math.max(0.22, ZONE.y + dy * (s + d)) }
   return makePitch(type, pit.v * (0.97 + 0.06 * rnd()), cx, cy, pit.brk, undefined, pit.hand)
 }
 
@@ -96,15 +105,15 @@ export function playerSwing(e, pitch, bat, winK, rnd = Math.random) {
 // a rival batter against the player's pitch. q = pitch quality from the release (1 perfect .. 0 bad), rep = same pitch type in a row
 export function aiSwing(bat, pitch, q, rep, strikes, rnd = Math.random) {
   const zone = inZone(pitch.cx, pitch.cy), loc = locOf(pitch.cx, pitch.cy), heat = zone ? bat.heat[cellOf(pitch.cx, pitch.cy)] : 0
-  const out = zone ? 0 : Math.max(Math.abs(pitch.cx) - K.ZW / 2, Math.abs(pitch.cy - K.ZY) - K.ZH / 2, 0)
+  const out = zone ? 0 : Math.max(Math.abs(pitch.cx) - K.ZW / 2, Math.abs(pitch.cy - ZONE.y) - ZONE.h / 2, 0)
   const pSwing = zone ? 0.7 + (strikes === 2 ? 0.22 : 0) + heat * 0.12
     : Math.max(0.02, Math.min(0.7, 0.55 - out * 2.2 - bat.eye * 0.35 + (strikes === 2 ? 0.15 : 0) + (PITCH[pitch.type] || PITCH.fb).chase))
   if (rnd() > pSwing) return { swing: false, zone }
-  const pt = PITCH[pitch.type] || PITCH.fb, stuff = q * 0.1 + pt.st + (rep === 0 ? 0.05 : rep >= 2 ? -0.08 : 0) + (loc > 0.7 && zone ? 0.04 : 0) + out * 1.2
+  const pt = PITCH[pitch.type] || PITCH.fb, stuff = q * 0.1 + pt.st + (rep === 0 ? 0.05 : rep >= 2 ? -0.08 : 0) + (loc > 0.7 && zone ? 0.04 : 0) + out * 1.2 + platoon(pitch.type, pitch.hand, bat.hand)
   const s = bat.con + heat * 0.18 - stuff + (rnd() - 0.5) * 0.9
   const cls = s < 0.12 ? 'miss' : s < 0.3 ? 'foul' : s < 0.55 ? 'weak' : s < 0.9 - bat.pow * 0.1 ? 'good' : 'perfect'
   if (cls === 'miss' || cls === 'foul') return { swing: true, zone, cls }
-  const L = launch(cls, (rnd() + rnd() - 1) * 1.1 - bat.pow * 0.25, bat.pow, loc, rnd); L.a += pt.gb
+  const L = launch(cls, ((rnd() + rnd() - 1) * 1.1 - bat.pow * 0.25) * (bat.hand === 'L' ? -1 : 1), bat.pow, loc, rnd); L.a += pt.gb
   return Math.abs(L.th) > 45 ? { swing: true, zone, cls: 'foul' } : { swing: true, zone, cls, L }
 }
 
@@ -179,8 +188,9 @@ export function resolvePlay(L, ctx, rnd = Math.random) {
 
 // ---------------------------------------------------------------- a match (the player is the home team: pitches the top half, bats the bottom half)
 export function newMatch(rival, mine) {
-  return { sides: [rival, mine], inning: 1, half: 0, outs: 0, balls: 0, strikes: 0, bases: [null, null, null], score: [0, 0], line: [[0], []], at: [0, 0],
+  const m = { sides: [rival, mine], inning: 1, half: 0, outs: 0, balls: 0, strikes: 0, bases: [null, null, null], score: [0, 0], line: [[0], []], at: [0, 0],
     last: K.INNINGS, over: false, result: '', mercy: false, hits: [0, 0], ks: [0, 0], hr: [0, 0], halfK: 0, halfOuts: 0, gold: { slam: false, kside: false, walkoff: false }, pitches: 0 }
+  useZone(batterOf(m)); return m
 }
 export const batterOf = (m) => m.sides[m.half].lineup[m.at[m.half] % 9]
 function score(m, runs) { if (!runs) return; m.score[m.half] += runs; const l = m.line[m.half]; l[m.inning - 1] = (l[m.inning - 1] || 0) + runs }
@@ -227,7 +237,7 @@ export function advance(m, play) {
 function finish(m) { m.over = true; m.result = m.score[1] > m.score[0] ? 'win' : m.score[1] < m.score[0] ? 'lose' : 'draw' }
 // after every batter: next batter, or the half is over -> '' | 'half' | 'over'
 export function nextBatter(m) {
-  m.at[m.half]++; m.balls = 0; m.strikes = 0
+  m.at[m.half]++; m.balls = 0; m.strikes = 0; useZone(batterOf(m))
   if (m.over) return 'over'
   if (m.outs < 3) return ''
   if (m.half === 0 && m.halfK >= 3) m.gold.kside = true
@@ -244,7 +254,7 @@ export function nextBatter(m) {
   if (m.line[m.half].length < m.inning) m.line[m.half][m.inning - 1] = 0
   // extra innings start with a runner on second
   if (m.inning > K.INNINGS) m.bases[1] = m.sides[m.half].lineup[(m.at[m.half] + 8) % 9]
-  return 'half'
+  useZone(batterOf(m)); return 'half'
 }
 // stars for a finished match: win 1, win by 3 or more 2, shutout or mercy win 3; gold = the spectacular things
 export function starsOf(m) {
@@ -273,8 +283,8 @@ export function gaugeResult(u, type) {
 export function throwAt(tx, ty, m, ctrl, rnd = Math.random) {
   if (m <= 0) return [tx, ty]
   if (m >= 0.5) {
-    if (rnd() < 0.5) return [tx + (0 - tx) * 0.75 + (rnd() - 0.5) * 0.12, Math.max(0.15, ty + (K.ZY - ty) * 0.75 + (rnd() - 0.5) * 0.12)]
-    let a = Math.atan2(ty - K.ZY, tx); if (Math.hypot(tx, ty - K.ZY) < 0.05) a = rnd() * Math.PI * 2
+    if (rnd() < 0.5) return [tx + (0 - tx) * 0.75 + (rnd() - 0.5) * 0.12, Math.max(0.15, ty + (ZONE.y - ty) * 0.75 + (rnd() - 0.5) * 0.12)]
+    let a = Math.atan2(ty - ZONE.y, tx); if (Math.hypot(tx, ty - ZONE.y) < 0.05) a = rnd() * Math.PI * 2
     a += (rnd() - 0.5) * 1.2; const r = (0.16 + m * 0.3) * (1.3 - 0.5 * ctrl)
     return [tx + Math.cos(a) * r, Math.max(0.15, ty + Math.sin(a) * r)]
   }
@@ -286,11 +296,11 @@ const gauss = (rnd) => (rnd() + rnd() + rnd() + rnd() - 2) * 1.73
 // skill 0..1: how well the stand-in plays (1 = a practised player). u = where it stops the gauge needle (a slower sweep is easier)
 export function botPitch(bat, lastType, strikes, skill, rnd = Math.random, sweep = GAUGE.sweep[0]) {
   const nT = TYPES.length; let type = TYPES[Math.floor(rnd() * nT)]; if (type === lastType && rnd() < 0.7) type = TYPES[(TYPES.indexOf(type) + 1 + Math.floor(rnd() * (nT - 1))) % nT]
-  const cold = [], cw = K.ZW / 3, chh = K.ZH / 3
+  const cold = [], cw = K.ZW / 3, chh = ZONE.h / 3
   bat.heat.forEach((h, i) => { if (h < 0) cold.push(i) })
   let c = cold.length && rnd() < 0.5 + skill * 0.4 ? cold[Math.floor(rnd() * cold.length)] : Math.floor(rnd() * 9)
-  let tx = -K.ZW / 2 + cw * (c % 3 + 0.5), ty = K.ZY + K.ZH / 2 - chh * (Math.floor(c / 3) + 0.5)
-  if (strikes === 2 && rnd() < 0.35) { ty = K.ZY - K.ZH / 2 - 0.1; tx = (rnd() - 0.5) * 0.5 } // waste pitch low
+  let tx = -K.ZW / 2 + cw * (c % 3 + 0.5), ty = ZONE.y + ZONE.h / 2 - chh * (Math.floor(c / 3) + 0.5)
+  if (strikes === 2 && rnd() < 0.35) { ty = ZONE.y - ZONE.h / 2 - 0.1; tx = (rnd() - 0.5) * 0.5 } // waste pitch low
   const err = gauss(rnd) * (0.11 - skill * 0.07) * (GAUGE.sweep[0] / sweep) * (rnd() < 0.08 ? 3 : 1) // now and then a sloppy tap
   return { type, tx, ty, u: Math.max(0, Math.min(1, 0.5 + err)) }
 }
@@ -306,5 +316,5 @@ export function botSwing(pitch, strikes, skill, rnd = Math.random) {
 // "one more inning" after a loss or draw: the match goes on for one inning
 export function extend(m) {
   m.over = false; m.result = ''; m.mercy = false; m.last = m.inning + 1; m.inning++; m.half = 0; m.outs = 0; m.halfK = 0; m.halfOuts = 0; m.balls = 0; m.strikes = 0
-  m.bases = [null, m.sides[0].lineup[(m.at[0] + 8) % 9], null]; m.line[0][m.inning - 1] = 0
+  m.bases = [null, m.sides[0].lineup[(m.at[0] + 8) % 9], null]; m.line[0][m.inning - 1] = 0; useZone(batterOf(m))
 }

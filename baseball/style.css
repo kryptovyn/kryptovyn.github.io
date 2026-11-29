@@ -65,11 +65,32 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 .pitches button.kn i::before { border-top-style: dashed }
 .pitches button.sel { background: var(--go); transform: translateY(-3px); box-shadow: 0 7px 0 var(--ink), inset 0 -6px 0 var(--c) }
 #hud:has(.pitches:not(.hide)) .hint { bottom: calc(128px + var(--sab)) }
-.grip { --c: var(--pink); position: absolute; left: 8px; top: calc(174px + var(--sat)); width: 104px; padding: 4px 4px 0; background: var(--panel); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink), inset 0 -6px 0 var(--c); text-align: center; pointer-events: none } /* left column under the key: never under the right thumb, the gauge is hidden while it shows */
+.grip { --c: var(--pink); position: absolute; left: 8px; top: calc(174px + var(--sat)); width: 200px; padding: 4px 4px 6px; background: var(--panel); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink), inset 0 -6px 0 var(--c); text-align: center; pointer-events: none } /* left column under the key: never under the right thumb, the gauge is hidden while it shows */
 .tm[data-l]:not([data-l='']) { white-space: nowrap }
 .tm[data-l]:not([data-l=''])::after { content: attr(data-l); display: inline-block; margin-left: 3px; padding: 0 4px; border-radius: 6px; background: #fff; color: var(--ink); font-size: 10px; line-height: 14px; vertical-align: 2px } /* a lefty rival pitcher */
-.grip canvas { width: 92px; height: 92px; display: block; margin: 0 auto }
-.grip b { display: block; font-size: 13px; line-height: 1; padding: 1px 0 11px; white-space: nowrap }
+.grip .gp { display: flex; justify-content: center; gap: 4px } /* the grip, and next to it the grip-then-throw loop */
+.grip canvas { width: 92px; height: 92px; display: block }
+.grip b { display: block; font-size: 13px; line-height: 1; padding: 1px 0 2px; white-space: nowrap }
+.grip i { display: block; font-style: normal; font-size: 11px; line-height: 13px; padding: 0 2px 4px; opacity: .8; word-break: keep-all }
+.grip .gn { display: flex; align-items: center; gap: 5px; padding: 3px 2px 3px 4px; text-align: left } /* break arrow, name + where it goes, the matchup badge */
+.grip #gripBr { width: 30px; height: 30px; flex: none }
+.grip .gnt { flex: 1; min-width: 0 } .grip .gnt b { padding: 0 0 1px }
+.grip s { display: block; text-decoration: none; font-size: 11px; line-height: 13px; opacity: .85; word-break: keep-all }
+.grip button { pointer-events: auto; font: inherit; color: var(--ink); cursor: pointer }
+.grip .vs { flex: none; font-size: 11px; font-weight: 700; line-height: 14px; padding: 3px 6px; border: 2px solid var(--ink); border-radius: 9px; background: #fff; white-space: nowrap }
+.grip .vs.good { background: var(--go) } .grip .vs.bad { background: #ffd0d0 }
+.grip .gz { display: block; width: calc(100% - 4px); margin: 0 2px 2px; padding: 2px 4px; font-size: 11px; font-weight: 700; line-height: 14px; border: 0; border-radius: 8px; background: #ffe9a8; word-break: keep-all }
+.ib, .grip .ib { position: absolute; top: 2px; right: 2px; width: 24px; height: 24px; padding: 0; border-radius: 50%; border: 2px solid var(--ink); background: #fff; color: var(--ink); font: italic 700 14px/20px Georgia, serif; pointer-events: auto; cursor: pointer } /* ⓘ: opens the notes */
+.count .ib { position: static; flex: none }
+.note { position: fixed; inset: 0; z-index: 60; display: flex; justify-content: center; align-items: flex-start; padding: calc(10px + var(--sat)) 10px 0; background: rgba(20, 16, 30, .55); pointer-events: auto }
+.nbox { width: min(520px, 100%); max-height: calc(100% - 150px - var(--sat)); overflow-y: auto; overscroll-behavior: contain; background: var(--panel); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; padding: 8px 12px 10px; text-align: left } /* the bottom stays free: thumbs */
+.ntabs { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 6px; scrollbar-width: none }
+.ntabs button { flex: none; font-size: 12px; line-height: 16px; padding: 3px 8px; border-radius: 10px; border: 2px solid var(--ink); background: #efe6d2; color: var(--ink); cursor: pointer }
+.ntabs button.on { background: var(--go) }
+#noteTitle { font-size: 17px; margin: 2px 0 2px } #noteBody h4 { font-size: 13px; margin: 8px 0 2px; color: #7a4dd8 }
+#noteBody p { position: relative; margin: 0 0 2px; padding-left: 11px; font-size: 13px; line-height: 18px; word-break: keep-all } #noteBody p::before { content: '·'; position: absolute; left: 2px }
+.nclose { margin: 8px 0 0; font-size: 12px; opacity: .6; text-align: center }
+@media (orientation: landscape) and (max-height: 500px) { .note { justify-content: flex-start; padding: 8px 0 0 calc(10px + env(safe-area-inset-left)) } .nbox { width: min(520px, 66%); max-height: calc(100% - 16px) } } /* one beginner tip, at most two lines */
 .grip.pop { animation: gpop .3s ease-out }
 .gauge { position: absolute; left: 18px; right: 18px; top: calc(178px + var(--sat)); height: 40px; pointer-events: none } /* top: a thumb never sits there; the stop tap works anywhere */
 #banner.gw { top: calc(226px + var(--sat)) } #banner.gw b { font-size: min(38px, 10vw) }
@@ -209,3 +230,4 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
   .mapTop .logo { font-size: 18px; -webkit-text-stroke: 5px var(--ink) }
   .mapBar { padding: 6px 10px } .mapBar .go { height: 42px }
 }
+@media (orientation: landscape) and (max-height: 500px) { #hud:has(.grip:not(.hide)) .hint { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; bottom: calc(118px + var(--sab)) } } /* the grip card takes the bottom left: the hint sits over the pitch buttons */

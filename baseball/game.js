@@ -1,14 +1,15 @@
 // Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
-import { makeVoxelKid } from './voxel.js?v=fa4cf93'
-import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=fa4cf93'
-import { buildStadium } from './stadium.js?v=fa4cf93'
-import { K, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=fa4cf93'
-import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=fa4cf93'
-import { TEXT, LANGS } from './text.js?v=fa4cf93'
-import { audio } from './sound.js?v=fa4cf93'
-import { drawGrip, SPIN, SEAM_AXIS } from './grip.js?v=fa4cf93'
+import { makeVoxelKid } from './voxel.js?v=cb8a024'
+import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=cb8a024'
+import { buildStadium } from './stadium.js?v=cb8a024'
+import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=cb8a024'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=cb8a024'
+import { TEXT, LANGS } from './text.js?v=cb8a024'
+import { audio } from './sound.js?v=cb8a024'
+import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=cb8a024'
+import { NOTES } from './notes.js'
 
-const BUILD = 'fa4cf93'
+const BUILD = 'cb8a024'
 const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
 // the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
 const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
@@ -233,8 +234,34 @@ function showGrip(ty, c, pop) {
   const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px)
   if (save.hand === 'L') g.setTransform(-1, 0, 0, 1, px, 0) // a lefty's hand is the mirror picture
   drawGrip(g, ty, px); g.setTransform(1, 0, 0, 1, 0, 0)
-  $('gripName').textContent = t(ty); if (c) $('grip').style.setProperty('--c', c)
+  $('gripName').textContent = t(ty); $('gripTip').textContent = t('gt_' + ty); if (c) $('grip').style.setProperty('--c', c)
+  // where it breaks (the sim's own bx / by, mirrored for a lefty like the hand), and how it plays against the batter at the plate
+  const L = save.hand === 'L', bv = $('gripBr'), bp = Math.round(30 * Math.min(3, devicePixelRatio || 1))
+  if (bv.width !== bp) { bv.width = bp; bv.height = bp }
+  const bg = bv.getContext('2d'); bg.setTransform(1, 0, 0, 1, 0, 0); bg.clearRect(0, 0, bp, bp); if (L) bg.setTransform(-1, 0, 0, 1, bp, 0)
+  drawBreak(bg, ty, bp); bg.setTransform(1, 0, 0, 1, 0, 0)
+  $('gripBrk').textContent = t('br_' + ty, { g: t(L ? 'sideR' : 'sideL'), a: t(L ? 'sideL' : 'sideR') })
+  const b = M && M.half === 0 ? batterOf(M) : null, vs = $('gripVs'), zt = $('gripZone')
+  vs.classList.toggle('hide', !b); zt.classList.add('hide')
+  if (b) {
+    const v = platoon(ty, L ? 'L' : 'R', b.hand), z = zoneScale(b)
+    vs.textContent = t(b.hand === 'L' ? 'vsL' : 'vsR') + (v > 0.035 ? ' ◎' : v < 0 ? ' △' : ''); vs.className = 'vs' + (v > 0.035 ? ' good' : v < 0 ? ' bad' : '')
+    const zk = b.crouch ? 'zCrouch' : z < 0.94 ? 'zSmall' : z > 1.06 ? 'zTall' : ''
+    if (zk) { zt.textContent = t(zk); zt.classList.remove('hide') }
+  }
+  if (pop || !gripRun.on) gripRun.t0 = performance.now(); gripGo()
   if (pop) { const el = $('grip'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop') }
+}
+
+// next to it the grip-then-throw loop (grip.js drawThrow): runs only while the card shows, about 30 frames a second
+const gripRun = { on: 0, t0: 0, last: 0 }
+function gripGo() { if (!gripRun.on && aim.type && !$('grip').classList.contains('hide')) gripRun.on = requestAnimationFrame(gripLoop) }
+function gripLoop(now) {
+  if ($('grip').classList.contains('hide') || document.hidden || !aim.type) { gripRun.on = 0; return }
+  gripRun.on = requestAnimationFrame(gripLoop); if (now - gripRun.last < 30) return; gripRun.last = now
+  const cv = $('gripMv'), px = Math.round(92 * Math.min(3, devicePixelRatio || 1)); if (cv.width !== px) { cv.width = px; cv.height = px }
+  const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px); if (save.hand === 'L') g.setTransform(-1, 0, 0, 1, px, 0)
+  drawThrow(g, aim.type, px, (now - gripRun.t0) / 1000); g.setTransform(1, 0, 0, 1, 0, 0)
 }
 
 // ---------------------------------------------------------------- a match
@@ -245,6 +272,7 @@ function setPhase(p) {
   game.phase = p; game.pt = 0; game.skip = false
   const mine = !!M && M.half === 0 && !!PITCH_UI[p] // the pitch buttons and the hot/cold key only while the player is on the mound
   $('pitches').classList.toggle('hide', !mine); $('gauge').classList.toggle('hide', p !== 'gauge' && p !== 'mywind'); $('legend').classList.toggle('hide', !mine); $('grip').classList.toggle('hide', !mine || (p !== 'up' && p !== 'aim')); $('who').classList.toggle('hide', p === 'intro' || p === 'end')
+  gripGo()
 }
 const faceTo = (k, x, z) => { const dx = x - k.root.position.x, dz = z - k.root.position.z; if (dx * dx + dz * dz > 0.0004) k.root.rotation.y = Math.atan2(dx, dz) }
 
@@ -287,12 +315,18 @@ function beginHalf() {
 }
 function batterIn() {
   const b = batterOf(M), k = offSet.bat
-  setVariant(k, b.v, b.no); k.root.visible = true; k.root.position.set(-1.12, 0, 0.05); k.root.rotation.y = Math.PI / 2; k.job = 'bat'; k.sw = -1; setMood(k, 'focus')
+  setVariant(k, b.v, b.no); k.root.visible = true; k.job = 'bat'; k.sw = -1; setMood(k, 'focus')
+  // a lefty is the mirror picture in the other box; taller kids are a little bigger, a crouch sits lower
+  const lefty = b.hand === 'L', sz = (b.cm || 135) / 135
+  k.root.position.set(lefty ? 1.12 : -1.12, 0, 0.05); k.root.rotation.y = lefty ? -Math.PI / 2 : Math.PI / 2; k.root.scale.set(lefty ? -sz : sz, sz * (b.crouch ? 0.9 : 1), sz)
+  // his strike zone (official rule, sim.js useZone): the frame and the hot / cold cells follow it
+  useZone(b); { const s = ZONE.h / K.ZH; zone.scale.y = s; zone.position.y = ZONE.y - K.ZY * s }
   runners = []; for (const r of offSet.run) r.root.visible = false
   M.bases.forEach((rb, i) => { if (rb) addRunner(rb, i + 1) })
   resetField(); ballG.visible = false; ballShadow.visible = false; ring.visible = false; reticle.visible = false; landMark.visible = false
   if (M.half === 0) b.heat.forEach((h, i) => { heat[i].material.color.set(h > 0 ? 0xff4a3a : h < 0 ? 0x3a9bff : 0xffffff); heat[i].material.opacity = h ? 0.6 : 0.08 })
-  $('who').textContent = t('batter', { n: b.i + 1 })
+  $('who').textContent = t('batter', { n: b.i + 1 }) + (b.hand === 'L' ? ' · ' + t('vsL') : '') + ' · ' + (b.cm || 135) + 'cm'
+  if (M.half === 0 && aim.type) showGrip(aim.type)
   ump.call = 0; aim.on = false
 }
 function batterUp() { hideCard(); batterIn(); updateHud(); camMode(M.half === 0 ? 'pov' : 'bat', false); setPhase('up') }
@@ -329,7 +363,7 @@ function aimAt(clientX, clientY, touch) {
   if (touch) clientY -= AIM_LIFT // the marker sits above the finger, so the finger never hides where it aims
   const v = new THREE.Vector3(clientX / innerWidth * 2 - 1, -(clientY / innerHeight) * 2 + 1, 0.5).unproject(camera).sub(camera.position), s = -camera.position.z / v.z
   aim.x = Math.max(-K.ZW / 2 - 0.3, Math.min(K.ZW / 2 + 0.3, camera.position.x + v.x * s))
-  aim.y = Math.max(K.ZY - K.ZH / 2 - 0.3, Math.min(K.ZY + K.ZH / 2 + 0.3, camera.position.y + v.y * s))
+  aim.y = Math.max(ZONE.y - ZONE.h / 2 - 0.3, Math.min(ZONE.y + ZONE.h / 2 + 0.3, camera.position.y + v.y * s))
 }
 function stepAim(dt) {
   if (game.auto) { if (game.pt > 0.25) { const p = botPitch(batterOf(M), aim.last, M.strikes, game.skill, Math.random, gaugeSweep(rv.lg, M.inning)); aim.type = p.type; aim.x = p.tx; aim.y = p.ty; aim.botU = p.u; startGauge() } return }
@@ -730,6 +764,7 @@ function optRows(host, again) {
   seg(t('hand'), [['R', t('handR')], ['L', t('handL')]], save.hand === 'L' ? 'L' : 'R', (v) => { save.hand = v; if (aim.type) showGrip(aim.type) })
   seg(t('shake'), onoff, save.shake ? 1 : 0, (v) => { save.shake = v === '1' })
   seg(t('vib'), onoff, save.vib ? 1 : 0, (v) => { save.vib = v === '1'; if (save.vib) buzz(40) })
+  { const d = document.createElement('div'); d.className = 'opt'; d.innerHTML = `<span>${t('notes')}</span><div class="seg"><button class="on">${t('open')}</button></div>`; d.querySelector('button').addEventListener('click', () => openNote(aim.type || 'fb')); host.appendChild(d) }
   if (document.documentElement.requestFullscreen) seg(t('full'), onoff, document.fullscreenElement ? 1 : 0, (v) => { try { if (v === '1') document.documentElement.requestFullscreen(); else document.exitFullscreen() } catch {} setTimeout(again, 300) })
 }
 function renderPanel() { $('panelTitle').textContent = t('settings'); $('panelClose').textContent = t('close'); optRows($('panelBody'), renderPanel) }
@@ -740,6 +775,26 @@ $('pauseBtn').addEventListener('click', () => { audio.unlock(); audio.play('clic
 $('resumeBtn').addEventListener('click', () => { audio.play('click'); resumeRun() })
 $('quitBtn').addEventListener('click', () => { audio.play('click'); $('pause').classList.add('hide'); endRun(false) })
 
+// ---------------------------------------------------------------- notes: real pitching / batting know-how (notes.js), opened from an ⓘ or the settings.
+// The match waits while it is open; a tap anywhere but the page tabs closes it.
+const NOTE_KEYS = [...TYPES, 'zone', 'match', 'bat'], note = { prev: '' }
+const noteLabel = (k) => k === 'zone' ? t('nZone') : k === 'match' ? t('nMatch') : k === 'bat' ? t('nBat') : t(k)
+function openNote(key) {
+  if ($('note').classList.contains('hide')) { note.prev = game.state; if (game.state === 'run') { game.state = 'note'; aim.on = false } }
+  const lines = (NOTES[lang] || NOTES.en)[key] || NOTES.en[key] || [], esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
+  let html = '', head = ''
+  for (const [h, l] of lines) { if (h !== head) { html += `<h4>${esc(h)}</h4>`; head = h } html += `<p>${esc(l)}</p>` }
+  $('noteTabs').innerHTML = NOTE_KEYS.map((k) => `<button data-k="${k}" class="${k === key ? 'on' : ''}">${esc(noteLabel(k))}</button>`).join('')
+  $('noteTitle').textContent = noteLabel(key); $('noteBody').innerHTML = html; $('noteClose').textContent = t('noteClose')
+  $('note').classList.remove('hide'); $('noteBox').scrollTop = 0
+  const on = $('noteTabs').querySelector('.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' })
+}
+function closeNote() { $('note').classList.add('hide'); if (game.state === 'note') { game.state = note.prev === 'run' ? 'run' : note.prev; last = performance.now() } }
+$('note').addEventListener('click', (e) => { const k = e.target.closest && e.target.closest('#noteTabs button'); if (k) { e.stopPropagation(); openNote(k.dataset.k); return } closeNote() })
+$('gripInfo').addEventListener('click', (e) => { e.stopPropagation(); openNote(aim.type || 'fb') })
+$('gripVs').addEventListener('click', (e) => { e.stopPropagation(); openNote('match') })
+$('gripZone').addEventListener('click', (e) => { e.stopPropagation(); openNote('zone') })
+$('whoInfo').addEventListener('click', (e) => { e.stopPropagation(); openNote(M && M.half === 1 ? 'bat' : 'zone') })
 // ---------------------------------------------------------------- loop
 function frame(now) {
   requestAnimationFrame(frame)
