@@ -1,13 +1,14 @@
 // Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
-import { makeVoxelKid } from './voxel.js?v=051a574'
-import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=051a574'
-import { buildStadium } from './stadium.js?v=051a574'
-import { K, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=051a574'
-import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=051a574'
-import { TEXT, LANGS } from './text.js?v=051a574'
-import { audio } from './sound.js?v=051a574'
+import { makeVoxelKid } from './voxel.js?v=211d44c'
+import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=211d44c'
+import { buildStadium } from './stadium.js?v=211d44c'
+import { K, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=211d44c'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=211d44c'
+import { TEXT, LANGS } from './text.js?v=211d44c'
+import { audio } from './sound.js?v=211d44c'
+import { drawGrip, SPIN, SEAM_AXIS } from './grip.js?v=211d44c'
 
-const BUILD = '051a574'
+const BUILD = '211d44c'
 const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
 // the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
 const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
@@ -17,7 +18,7 @@ const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => Math.max(0, Math.min(1, 
 
 // ---------------------------------------------------------------- save + words
 const SAVE_KEY = 'mochi-baseball-1'
-const save = { stars: {}, gold: {}, music: 0.6, sfx: 0.8, lang: '', shake: true, vib: true, runs: 0, sel: 0, tutBat: 0, tutPitch: 0, type: 'fb' }
+const save = { stars: {}, gold: {}, music: 0.6, sfx: 0.8, lang: '', shake: true, vib: true, runs: 0, sel: 0, tutBat: 0, tutPitch: 0, type: 'fb', hand: 'R' }
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')) } catch {}
 const writeSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)) } catch {} }
 let lang = TEXT[Q.get('lang')] ? Q.get('lang') : TEXT[save.lang] ? save.lang : String(navigator.language || 'en').startsWith('ko') ? 'ko' : 'en'
@@ -215,12 +216,26 @@ function updateHud(bump) {
   stadium.board(M, [rv.abbr, MINE.abbr], [hex(rv.look.cap), hex(MINE.look.cap)])
 }
 function setupHud() {
-  $('tmA').textContent = rv.abbr; $('tmA').style.background = hex(rv.look.cap); $('tmB').textContent = MINE.abbr; $('tmB').style.background = hex(MINE.look.cap)
+  $('tmA').textContent = rv.abbr; $('tmA').dataset.l = rv.pit.hand === 'L' ? t('lefty') : ''; $('tmA').style.background = hex(rv.look.cap); $('tmB').textContent = MINE.abbr; $('tmB').style.background = hex(MINE.look.cap)
   $('hotT').textContent = t('hot'); $('coldT').textContent = t('cold')
   $('pitches').innerHTML = TYPES.map((ty) => `<button class="${ty}" data-type="${ty}"><i></i>${t(ty)}</button>`).join('')
   selectType(save.type)
 }
-function selectType(ty) { aim.type = ty; save.type = ty; $('pitches').querySelectorAll('button').forEach((b) => b.classList.toggle('sel', b.dataset.type === ty)) }
+function selectType(ty) {
+  const was = aim.type; aim.type = ty; save.type = ty; let c = ''
+  $('pitches').querySelectorAll('button').forEach((b) => { b.classList.toggle('sel', b.dataset.type === ty); if (b.dataset.type === ty) c = getComputedStyle(b).getPropertyValue('--c') })
+  showGrip(ty, c, was !== ty)
+}
+// the grip card: how a right-handed pitcher holds the chosen pitch, drawn on a canvas (grip.js)
+function showGrip(ty, c, pop) {
+  const cv = $('gripCv'), px = Math.round(92 * Math.min(3, devicePixelRatio || 1))
+  if (cv.width !== px) { cv.width = px; cv.height = px }
+  const g = cv.getContext('2d'); g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, px, px)
+  if (save.hand === 'L') g.setTransform(-1, 0, 0, 1, px, 0) // a lefty's hand is the mirror picture
+  drawGrip(g, ty, px); g.setTransform(1, 0, 0, 1, 0, 0)
+  $('gripName').textContent = t(ty); if (c) $('grip').style.setProperty('--c', c)
+  if (pop) { const el = $('grip'); el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop') }
+}
 
 // ---------------------------------------------------------------- a match
 const aim = { on: false, x: 0, y: K.ZY, t: 0, type: 'fb', last: '', rep: 0 }
@@ -229,7 +244,7 @@ const PITCH_UI = { up: 1, aim: 1, flight: 1, call: 1 }
 function setPhase(p) {
   game.phase = p; game.pt = 0; game.skip = false
   const mine = !!M && M.half === 0 && !!PITCH_UI[p] // the pitch buttons and the hot/cold key only while the player is on the mound
-  $('pitches').classList.toggle('hide', !mine); $('gauge').classList.toggle('hide', p !== 'gauge' && p !== 'mywind'); $('legend').classList.toggle('hide', !mine); $('who').classList.toggle('hide', p === 'intro' || p === 'end')
+  $('pitches').classList.toggle('hide', !mine); $('gauge').classList.toggle('hide', p !== 'gauge' && p !== 'mywind'); $('legend').classList.toggle('hide', !mine); $('grip').classList.toggle('hide', !mine || (p !== 'up' && p !== 'aim')); $('who').classList.toggle('hide', p === 'intro' || p === 'end')
 }
 const faceTo = (k, x, z) => { const dx = x - k.root.position.x, dz = z - k.root.position.z; if (dx * dx + dz * dz > 0.0004) k.root.rotation.y = Math.atan2(dx, dz) }
 
@@ -255,10 +270,13 @@ function setSides() {
   ump.root.visible = mine
   for (const h of heat) h.visible = mine
 }
+const handNow = () => (M && M.half === 1 ? rv.pit.hand : save.hand) === 'L' ? 'L' : 'R'
 function resetField() {
   for (const key in FIELDERS) { const k = defSet.field[key], [x, z] = FIELDERS[key]; k.root.position.set(x, 0, z); k.root.rotation.y = Math.atan2(-x, -z); k.root.visible = true; k.job = key === 'C' ? 'crouch' : key === 'P' ? 'pitch' : 'ready'; k.w = -1; k.mx = k.my = k.pop = 0; setMood(k, 'idle') }
   // from the mound camera the pitcher would fill the screen: he is behind the lens, so he stays hidden while the player pitches
   defSet.field.P.root.visible = M.half === 1; defSet.field.C.root.visible = M.half === 0 // and the catcher would hide the ball from the batter's camera
+  // a lefty pitcher is the mirror image of a righty, standing on the other side of the rubber
+  const P = defSet.field.P, L = handNow() === 'L'; P.root.scale.x = L ? -1 : 1; P.root.position.x = L ? 0.14 : -0.14
 }
 function beginHalf() {
   setSides(); hideCard(); hint('')
@@ -344,7 +362,7 @@ function throwPitch(tx, ty, r) {
   if (typeof r === 'number') r = { cls: r <= 0 ? 'perfect' : r < 0.5 ? 'good' : 'miss', m: r } // old callers (__dbg)
   const b = batterOf(M), gold = r.cls === 'perfect'; aim.on = false; hint(''); reticle.visible = false; landMark.visible = false
   aim.rep = aim.type === aim.last ? aim.rep + 1 : 0; aim.last = aim.type
-  const [cx, cy] = throwAt(tx, ty, r.m, MINE.pit.ctrl), p = makePitch(aim.type, MINE.pit.v * rnd(0.98, 1.03) * (gold ? GAUGE.bonus.v : 1), cx, cy, MINE.pit.brk * (gold ? GAUGE.bonus.brk : 1), 0.2), q = qualityOf(r.m)
+  const [cx, cy] = throwAt(tx, ty, r.m, MINE.pit.ctrl), p = makePitch(aim.type, MINE.pit.v * rnd(0.98, 1.03) * (gold ? GAUGE.bonus.v : 1), cx, cy, MINE.pit.brk * (gold ? GAUGE.bonus.brk : 1), 0.2, save.hand), q = qualityOf(r.m)
   fl = { pitch: p, t: 0, mine: true, ai: aiSwing(b, p, q, aim.rep, M.strikes), q, done: false, tx, ty, cls: r.cls, gold }
   landMark.position.set(cx, cy, -0.015); landRing.material.color.set(gold ? 0xffd84a : r.cls === 'good' ? 0x7dff8a : 0xff5a5a)
   banner(t(gold ? 'perfect' : r.cls === 'good' ? 'good' : 'miss'), (gold ? 'good' : r.cls === 'good' ? 'cool' : 'bad') + ' gw', '', 0.7) // under the gauge, away from the thumb
@@ -369,7 +387,8 @@ function stepFlight(dt) {
   const p = fl.pitch; fl.t += dt
   const u = fl.t / p.T; pitchPos(p, Math.min(u, U_END), bp); ball.set(bp[0], bp[1], bp[2])
   const C = defSet.field.C; C.mx = lerp(C.mx, p.cx, 0.2); C.my = lerp(C.my, p.cy - K.ZY, 0.2)
-  if (fl.t < p.T + 0.02 && Math.random() < 0.7) spark(ball.x, ball.y, ball.z, 0, 0, 0, 0.16, 0.035, 0xffffff, 0)
+  // the tail: from behind my own pitcher it would sit between the eye and the ball, so there it is small and just under the ball (the seams stay readable)
+  if (fl.t < p.T + 0.02 && Math.random() < 0.7) { if (fl.mine) spark(ball.x, ball.y - 0.07, ball.z, 0, 0, 0, 0.1, 0.018, 0xffffff, 0); else spark(ball.x, ball.y, ball.z, 0, 0, 0, 0.16, 0.035, 0xffffff, 0) }
   if (fl.mine) {
     const ai = fl.ai
     if (ai.swing && !fl.swung && fl.t >= p.T - 0.05) { fl.swung = true; offSet.bat.sw = 0; audio.play('whoosh', 0.7) }
@@ -569,6 +588,20 @@ function simulate(dt) {
   game.skip = false
 }
 
+// the pitch spins on its real axis (four-seam backspin, curve topspin, slider gyro with the red dot, knuckle almost still): a batter can read it
+const QUAT = ballG.quaternion.constructor, EULER = ballG.rotation.constructor // the trimmed three.js bundle does not export these two
+const spinQ = new QUAT(), spinR = new QUAT(), spinA = new THREE.Vector3(), spinWv = new THREE.Vector3(), wobQ = new QUAT(), wobE = new EULER()
+let spinOf = null, spinAng = 0
+function spinBall(dt) {
+  const p = fl.pitch, s = SPIN[p.type] || SPIN.fb
+  if (spinOf !== p) { // a lefty's spin is the mirror: the axis (a turning arrow) keeps x and flips y and z
+    spinOf = p; spinAng = Math.random() * 6.3; spinA.fromArray(SEAM_AXIS[s.seam]); spinWv.fromArray(s.w); if (p.hand === 'L') spinWv.set(spinWv.x, -spinWv.y, -spinWv.z)
+    spinQ.setFromUnitVectors(spinA, spinWv.normalize())
+  }
+  spinAng += dt * s.rps * Math.PI * 2
+  ballG.quaternion.copy(spinQ).multiply(spinR.setFromAxisAngle(spinA, spinAng))
+  if (s.wob) ballG.quaternion.premultiply(wobQ.setFromEuler(wobE.set(Math.sin(fl.t * 9) * 0.4, Math.sin(fl.t * 6.3 + 1) * 0.35, Math.sin(fl.t * 4.1) * 0.2)))
+}
 // ---------------------------------------------------------------- every frame: poses, ball, effects
 function animate(dt, raw) {
   for (const k of kids) {
@@ -589,7 +622,8 @@ function animate(dt, raw) {
   }
   // ball: bigger when far so it reads, a soft shadow under it
   if (ballG.visible) {
-    ballG.position.copy(ball); const d = ball.distanceTo(camera.position); ballG.scale.setScalar(Math.max(1, Math.min(3.4, d / 8))); ballG.rotation.x += dt * 20; ballG.rotation.z += dt * 9
+    ballG.position.copy(ball); const d = ball.distanceTo(camera.position); ballG.scale.setScalar(Math.max(1.3, Math.min(3.4, d / 8))) // never tiny: the seams must read near the plate too
+    if (fl && fl.pitch && game.phase === 'flight') spinBall(dt); else if (game.phase !== 'call' || foul) { ballG.rotation.x += dt * 20; ballG.rotation.z += dt * 9 }
     ballShadow.visible = true; ballShadow.position.set(ball.x, 0.025, ball.z); const s = Math.max(0.06, 0.16 - ball.y * 0.004) * ballG.scale.x; ballShadow.scale.set(s, 1, s)
   } else ballShadow.visible = false
   impactT += raw; if (impactT < 0.3) { impact.visible = true; impact.scale.setScalar(0.1 + impactT * 5); impact.material.opacity = 0.9 * (1 - impactT / 0.3); impact.lookAt(camera.position) } else impact.visible = false
@@ -693,6 +727,7 @@ function optRows(host, again) {
   host.innerHTML = ''; const onoff = [[1, t('on')], [0, t('off')]]
   slide(t('music'), 'music'); slide(t('sfx'), 'sfx')
   seg(t('lang'), Object.entries(LANGS), lang, (v) => { lang = v; save.lang = v; if (M && rv) setupHud() })
+  seg(t('hand'), [['R', t('handR')], ['L', t('handL')]], save.hand === 'L' ? 'L' : 'R', (v) => { save.hand = v; if (aim.type) showGrip(aim.type) })
   seg(t('shake'), onoff, save.shake ? 1 : 0, (v) => { save.shake = v === '1' })
   seg(t('vib'), onoff, save.vib ? 1 : 0, (v) => { save.vib = v === '1'; if (save.vib) buzz(40) })
   if (document.documentElement.requestFullscreen) seg(t('full'), onoff, document.fullscreenElement ? 1 : 0, (v) => { try { if (v === '1') document.documentElement.requestFullscreen(); else document.exitFullscreen() } catch {} setTimeout(again, 300) })
@@ -734,12 +769,16 @@ async function boot() {
 boot()
 
 if (DEBUG) window.__dbg = {
-  game, save, platform, audio, cam, stadium, K, TEAMS, kids, mySet, aim,
-  get M() { return M }, get fl() { return fl }, get pl() { return pl }, get rv() { return rv }, get rvSet() { return rvSet }, get runners() { return runners },
+  game, save, platform, audio, cam, stadium, K, TEAMS, kids, mySet, aim, camera, ballG, ball,
+  pMesh, get M() { return M }, get fl() { return fl }, get pl() { return pl }, get rv() { return rv }, get rvSet() { return rvSet }, get runners() { return runners },
   startRun, endRun, toMap, showTitle, swing, throwPitch, startGauge, stopGauge, aimAt, startPlay, beginHalf, batterUp, setPhase, camMode, fireworks, banner, selectType,
   auto(on = true, skill = 0.7) { game.auto = on; game.skill = skill },
   // put the game into the player's at-bat right now (pictures)
   toBat() { M.half = 1; M.outs = 0; beginHalf() },
   hit(v = 33, a = 28, th = 4, cls = 'perfect') { fl = fl || { pitch: makePitch('fb', 13, 0, K.ZY), e: 0 }; ball.set(0, 0.9, -0.3); startPlay({ v, a, th, cls }, cls) },
   renders: () => renderer.info.render,
+  // one frame by hand while frozen (platform.paused): the spin pictures step the pitch 30 ms at a time
+  pitchAs(ty) { const o = fl.pitch; fl.pitch = makePitch(ty, rv.pit.v, o.cx, o.cy, rv.pit.brk, undefined, rv.pit.hand) }, // force the rival's next pitch (pictures)
+  renderNow() { renderer.render(scene, camera) },
+  step(dt = 0.03) { simulate(dt); animate(dt, dt); renderer.render(scene, camera) },
 }

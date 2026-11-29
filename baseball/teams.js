@@ -1,5 +1,5 @@
 // Mochi Baseball: the 12 rival teams (3 leagues) and the player's team. Numbers are explained in BALANCE.md.
-// pit: v = fastball speed (m/s, x10 = km/h on screen), mix = weights in sim.js TYPES order [fastball, curve, slider, change, sinker, cutter, splitter, knuckle] (missing = 0), ctrl 0..1, brk = break size
+// pit: hand 'L' = a lefty (mirror image: breaks go the other way; missing = righty), v = fastball speed (m/s, x10 = km/h on screen), mix = weights in sim.js TYPES order [fastball, curve, slider, change, sinker, cutter, splitter, knuckle] (missing = 0), ctrl 0..1, brk = break size
 // bat: con = contact, pow = power, eye = does not chase balls, spd = running;  def: rng = fielders' range, arm = throw speed
 // ring = how long before the plate the timing ring shows (s; 9 = always), win = how wide the player's timing windows are
 // look: cap / jersey / trim / pants colours, hair = hair styles the team uses, extra = something only this team wears
@@ -11,7 +11,7 @@ export const TEAMS = [
   T('rockets', 'RKT', 0, { cap: 0xe8453c, jersey: 0xffffff, trim: 0xe8453c, pants: 0xe9edf5, extra: 'band' }, 'day',
     { v: 14.2, mix: [8, 0, 0, 2], ctrl: 0.5, brk: 0.8 }, { con: 0.52, pow: 0.38, eye: 0.3, spd: 1 }, { rng: 0.9, arm: 1 }, 9, 1.25, ['tFast']),
   T('twisters', 'TWS', 0, { cap: 0x8a5cf0, jersey: 0xf4edff, trim: 0x5b34c9, pants: 0xffffff, extra: 'glasses' }, 'day',
-    { v: 11.8, mix: [3, 6, 1, 0], ctrl: 0.55, brk: 1.25 }, { con: 0.54, pow: 0.34, eye: 0.35, spd: 1 }, { rng: 0.9, arm: 0.95 }, 9, 1.25, ['tCurve']),
+    { v: 11.8, mix: [3, 6, 1, 0], ctrl: 0.55, brk: 1.25, hand: 'L' }, { con: 0.54, pow: 0.34, eye: 0.35, spd: 1 }, { rng: 0.9, arm: 0.95 }, 9, 1.25, ['tCurve', 'tLefty']),
   T('bulls', 'BUL', 0, { cap: 0x8b4a24, jersey: 0xffd9a8, trim: 0x8b4a24, pants: 0xfff3e0, extra: 'black' }, 'sunset',
     { v: 12, mix: [6, 1, 1, 2, 2], ctrl: 0.4, brk: 0.9 }, { con: 0.5, pow: 0.85, eye: 0.25, spd: 0.85 }, { rng: 0.85, arm: 1 }, 9, 1.2, ['tPower']),
   T('foxes', 'FOX', 1, { cap: 0xff8a2a, jersey: 0xfff6ea, trim: 0xd95f0e, pants: 0xffffff, extra: 'ears' }, 'day',
@@ -19,7 +19,7 @@ export const TEAMS = [
   T('owls', 'OWL', 1, { cap: 0x2c3e73, jersey: 0xdfe6ff, trim: 0xf2c94c, pants: 0xe9edf5, extra: 'glasses' }, 'night',
     { v: 13.2, mix: [5, 1, 3, 1, 0, 0, 2], ctrl: 0.6, brk: 1.05 }, { con: 0.55, pow: 0.5, eye: 0.5, spd: 1 }, { rng: 1, arm: 1.05 }, 0.5, 1.1, ['tNight', 'tLateRing']),
   T('raindrops', 'RAN', 1, { cap: 0x19a7b8, jersey: 0xe6fbff, trim: 0x0e6f80, pants: 0xffffff, extra: 'band' }, 'rain',
-    { v: 12.4, mix: [3, 1, 6, 0, 3], ctrl: 0.58, brk: 1.3 }, { con: 0.56, pow: 0.45, eye: 0.45, spd: 0.95 }, { rng: 0.95, arm: 1 }, 9, 1.1, ['tRain', 'tSlider']),
+    { v: 12.4, mix: [3, 1, 6, 0, 3], ctrl: 0.58, brk: 1.3, hand: 'L' }, { con: 0.56, pow: 0.45, eye: 0.45, spd: 0.95 }, { rng: 0.95, arm: 1 }, 9, 1.1, ['tRain', 'tSlider', 'tLefty']),
   T('turbines', 'TBN', 1, { cap: 0x21c58b, jersey: 0xfdfdfd, trim: 0x10805a, pants: 0x2b3a55, extra: 'black' }, 'sunset',
     { v: 12.8, mix: [4, 1, 1, 5, 0, 0, 3], ctrl: 0.62, brk: 1.1 }, { con: 0.6, pow: 0.3, eye: 0.5, spd: 1.16 }, { rng: 1.1, arm: 1 }, 9, 1.05, ['tSpeed', 'tChange', 'tSplit']),
   T('magicians', 'MAG', 2, { cap: 0xd13fb0, jersey: 0x2b2440, trim: 0xffd447, pants: 0x2b2440, extra: 'star' }, 'sunset',
@@ -27,7 +27,7 @@ export const TEAMS = [
   T('titans', 'TTN', 2, { cap: 0x3a4a5e, jersey: 0xcfd8e3, trim: 0xe8453c, pants: 0x3a4a5e, extra: 'black' }, 'day',
     { v: 15, mix: [6, 0, 2, 1, 0, 2, 2], ctrl: 0.6, brk: 1 }, { con: 0.55, pow: 0.9, eye: 0.4, spd: 0.9 }, { rng: 1, arm: 1.15 }, 9, 1, ['tFast', 'tPower']),
   T('ninjas', 'NIN', 2, { cap: 0x23262e, jersey: 0x3a3f4c, trim: 0xff4d6d, pants: 0x23262e, extra: 'mask' }, 'night',
-    { v: 13.6, mix: [4, 2, 2, 2, 0, 3, 3, 1], ctrl: 0.75, brk: 1.2 }, { con: 0.66, pow: 0.4, eye: 0.7, spd: 1.14 }, { rng: 1.15, arm: 1.1 }, 0.32, 0.95, ['tNight', 'tLateRing', 'tSpeed']),
+    { v: 13.6, mix: [4, 2, 2, 2, 0, 3, 3, 1], ctrl: 0.75, brk: 1.2, hand: 'L' }, { con: 0.66, pow: 0.4, eye: 0.7, spd: 1.14 }, { rng: 1.15, arm: 1.1 }, 0.32, 0.95, ['tNight', 'tLateRing', 'tSpeed', 'tLefty']),
   T('kings', 'KNG', 2, { cap: 0xffc93c, jersey: 0xfff7d6, trim: 0x7a4dd8, pants: 0xffffff, extra: 'crown' }, 'night',
     { v: 15.4, mix: [4, 2, 2, 1, 2, 2, 3, 1], ctrl: 0.8, brk: 1.3 }, { con: 0.64, pow: 0.72, eye: 0.65, spd: 1.05 }, { rng: 1.15, arm: 1.15 }, 0.45, 0.9, ['tBoss', 'tFast', 'tPower'], true),
 ]

@@ -37,9 +37,10 @@ export const PITCH = {
   kn: { sp: 0.62, bx: 0, by: -0.2, k: 2.2, st: 0.07, chase: 0.12, gb: 0, rd: 1.45, wild: 1.8, per: 0.6 },
 }
 export const TYPES = ['fb', 'cv', 'sl', 'ch', 'si', 'ct', 'fk', 'kn']
-export function makePitch(type, v, cx, cy, brk = 1, x0 = 0.25) {
-  const p = PITCH[type] || PITCH.fb, vv = v * p.sp
-  const o = { type, v: vv, kmh: Math.round(vv * 10), T: -K.REL_Z / vv, cx, cy, bx: p.bx * brk, by: p.by * brk, k: p.k, x0, arc: 0.1 + Math.max(0, 15 - vv) * 0.035, wob: 0 }
+// hand 'R' / 'L': a lefty is the mirror image (released from the other side, every sideways break the other way)
+export function makePitch(type, v, cx, cy, brk = 1, x0 = 0.25, hand = 'R') {
+  const p = PITCH[type] || PITCH.fb, vv = v * p.sp, sg = hand === 'L' ? -1 : 1 // a righty's arm is on the catcher's left (-x)
+  const o = { type, hand, v: vv, kmh: Math.round(vv * 10), T: -K.REL_Z / vv, cx, cy, bx: p.bx * brk * sg, by: p.by * brk, k: p.k, x0: Math.abs(x0) * -sg, arc: 0.1 + Math.max(0, 15 - vv) * 0.035, wob: 0 }
   // the knuckleball flutters: looks only (the result still uses cx / cy), so plain Math.random keeps the seeded runs the same
   if (type === 'kn') { const r = Math.random; o.bx = (r() - 0.5) * 0.44 * brk; o.by = (-0.08 - r() * 0.3) * brk; o.wob = 0.09 + r() * 0.05; o.wf = 13 + r() * 6; o.wp = r() * 6.3 }
   return o
@@ -68,7 +69,7 @@ export function aiPitch(pit, balls, strikes, rnd = Math.random) {
   let cx, cy
   if (strike) { cx = (rnd() * 2 - 1) * hw * 0.9; cy = K.ZY + (rnd() * 2 - 1) * hh * 0.9 }
   else { const a = rnd() * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a), s = 1 / Math.max(Math.abs(dx) / hw, Math.abs(dy) / hh), d = 0.08 + rnd() * 0.2; cx = dx * (s + d); cy = Math.max(0.22, K.ZY + dy * (s + d)) }
-  return makePitch(type, pit.v * (0.97 + 0.06 * rnd()), cx, cy, pit.brk)
+  return makePitch(type, pit.v * (0.97 + 0.06 * rnd()), cx, cy, pit.brk, undefined, pit.hand)
 }
 
 // ---------------------------------------------------------------- contact

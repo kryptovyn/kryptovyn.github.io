@@ -65,6 +65,12 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 .pitches button.kn i::before { border-top-style: dashed }
 .pitches button.sel { background: var(--go); transform: translateY(-3px); box-shadow: 0 7px 0 var(--ink), inset 0 -6px 0 var(--c) }
 #hud:has(.pitches:not(.hide)) .hint { bottom: calc(128px + var(--sab)) }
+.grip { --c: var(--pink); position: absolute; left: 8px; top: calc(174px + var(--sat)); width: 104px; padding: 4px 4px 0; background: var(--panel); color: var(--ink); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink), inset 0 -6px 0 var(--c); text-align: center; pointer-events: none } /* left column under the key: never under the right thumb, the gauge is hidden while it shows */
+.tm[data-l]:not([data-l='']) { white-space: nowrap }
+.tm[data-l]:not([data-l=''])::after { content: attr(data-l); display: inline-block; margin-left: 3px; padding: 0 4px; border-radius: 6px; background: #fff; color: var(--ink); font-size: 10px; line-height: 14px; vertical-align: 2px } /* a lefty rival pitcher */
+.grip canvas { width: 92px; height: 92px; display: block; margin: 0 auto }
+.grip b { display: block; font-size: 13px; line-height: 1; padding: 1px 0 11px; white-space: nowrap }
+.grip.pop { animation: gpop .3s ease-out }
 .gauge { position: absolute; left: 18px; right: 18px; top: calc(178px + var(--sat)); height: 40px; pointer-events: none } /* top: a thumb never sits there; the stop tap works anywhere */
 #banner.gw { top: calc(226px + var(--sat)) } #banner.gw b { font-size: min(38px, 10vw) }
 .gbar { position: absolute; inset: 0; border: 4px solid var(--ink); border-radius: 14px; background: #ff6b6b; box-shadow: 0 4px 0 var(--ink); overflow: hidden }
