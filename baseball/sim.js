@@ -103,13 +103,16 @@ export function playerSwing(e, pitch, bat, winK, rnd = Math.random) {
   return Math.abs(L.th) > 45 ? { cls: 'foul' } : { cls, L }
 }
 // a rival batter against the player's pitch. q = pitch quality from the release (1 perfect .. 0 bad), rep = same pitch type in a row
-export function aiSwing(bat, pitch, q, rep, strikes, rnd = Math.random) {
+// pit = my pitcher's trained { v, brk } (train.js): a faster fastball and a bigger break are harder to hit. Untrained (13.4 / 1.1) adds 0.
+export const STUFF = { v0: 13.4, b0: 1.1, kv: 0.025, kb: 0.167 }
+export const stuffOf = (pit, type) => pit ? (pit.v - STUFF.v0) * STUFF.kv + (type !== 'fb' ? (pit.brk - STUFF.b0) * STUFF.kb : 0) : 0
+export function aiSwing(bat, pitch, q, rep, strikes, rnd = Math.random, pit = null) {
   const zone = inZone(pitch.cx, pitch.cy), loc = locOf(pitch.cx, pitch.cy), heat = zone ? bat.heat[cellOf(pitch.cx, pitch.cy)] : 0
   const out = zone ? 0 : Math.max(Math.abs(pitch.cx) - K.ZW / 2, Math.abs(pitch.cy - ZONE.y) - ZONE.h / 2, 0)
   const pSwing = zone ? 0.7 + (strikes === 2 ? 0.22 : 0) + heat * 0.12
     : Math.max(0.02, Math.min(0.7, 0.55 - out * 2.2 - bat.eye * 0.35 + (strikes === 2 ? 0.15 : 0) + (PITCH[pitch.type] || PITCH.fb).chase))
   if (rnd() > pSwing) return { swing: false, zone }
-  const pt = PITCH[pitch.type] || PITCH.fb, stuff = q * 0.1 + pt.st + (rep === 0 ? 0.05 : rep >= 2 ? -0.08 : 0) + (loc > 0.7 && zone ? 0.04 : 0) + out * 1.2 + platoon(pitch.type, pitch.hand, bat.hand)
+  const pt = PITCH[pitch.type] || PITCH.fb, stuff = q * 0.1 + pt.st + (rep === 0 ? 0.05 : rep >= 2 ? -0.08 : 0) + (loc > 0.7 && zone ? 0.04 : 0) + out * 1.2 + platoon(pitch.type, pitch.hand, bat.hand) + stuffOf(pit, pitch.type)
   const s = bat.con + heat * 0.18 - stuff + (rnd() - 0.5) * 0.9
   const cls = s < 0.12 ? 'miss' : s < 0.3 ? 'foul' : s < 0.55 ? 'weak' : s < 0.9 - bat.pow * 0.1 ? 'good' : 'perfect'
   if (cls === 'miss' || cls === 'foul') return { swing: true, zone, cls }
@@ -271,8 +274,9 @@ export const GAUGE = { gold: { fb: 0.075, si: 0.064, ch: 0.062, ct: 0.058, sl: 0
 export const gaugeSweep = (lg, inning) => GAUGE.sweep[Math.max(0, Math.min(2, lg | 0))] * Math.pow(1 - GAUGE.inning, Math.max(0, inning - 1))
 export const needleAt = (t, sweep) => { const x = (t / sweep) % 2; return x < 1 ? x : 2 - x }
 // where the needle stopped -> { cls: 'perfect' | 'good' | 'miss', m: release error 0..1 }
-export function gaugeResult(u, type) {
-  const d = Math.abs(u - 0.5), g = GAUGE.gold[type] || GAUGE.gold.fb
+// goldK: control training widens the gold (train.js trainedPit)
+export function gaugeResult(u, type, goldK = 1) {
+  const d = Math.abs(u - 0.5), g = (GAUGE.gold[type] || GAUGE.gold.fb) * goldK
   if (d <= g) return { cls: 'perfect', m: 0 }
   const wild = (PITCH[type] || PITCH.fb).wild
   if (d <= GAUGE.green) return { cls: 'good', m: Math.min(0.49, (0.08 + 0.3 * (d - g) / (GAUGE.green - g)) * wild) }
@@ -301,16 +305,17 @@ export function botPitch(bat, lastType, strikes, skill, rnd = Math.random, sweep
   let c = cold.length && rnd() < 0.5 + skill * 0.4 ? cold[Math.floor(rnd() * cold.length)] : Math.floor(rnd() * 9)
   let tx = -K.ZW / 2 + cw * (c % 3 + 0.5), ty = ZONE.y + ZONE.h / 2 - chh * (Math.floor(c / 3) + 0.5)
   if (strikes === 2 && rnd() < 0.35) { ty = ZONE.y - ZONE.h / 2 - 0.1; tx = (rnd() - 0.5) * 0.5 } // waste pitch low
-  const err = gauss(rnd) * (0.11 - skill * 0.07) * (GAUGE.sweep[0] / sweep) * (rnd() < 0.08 ? 3 : 1) // now and then a sloppy tap
-  return { type, tx, ty, u: Math.max(0, Math.min(1, 0.5 + err)) }
+  return { type, tx, ty, u: botGaugeU(skill, sweep, rnd) }
 }
-// -> null (take) or the timing error e (s)
-export function botSwing(pitch, strikes, skill, rnd = Math.random) {
-  const zone = inZone(pitch.cx, pitch.cy), read = rnd() < 0.72 + skill * 0.2
+// where the stand-in stops the gauge needle: off the middle by a spread that grows with a faster sweep; now and then a sloppy tap
+export const botGaugeU = (skill, sweep, rnd = Math.random) => Math.max(0, Math.min(1, 0.5 + gauss(rnd) * (0.11 - skill * 0.07) * (GAUGE.sweep[0] / sweep) * (rnd() < 0.08 ? 3 : 1)))
+// -> null (take) or the timing error e (s). eye = the player's trained eye f (train.js): reads balls better, fooled less by the slow one
+export function botSwing(pitch, strikes, skill, rnd = Math.random, eye = 0) {
+  const zone = inZone(pitch.cx, pitch.cy), read = rnd() < 0.72 + skill * 0.2 + 0.06 * eye
   const swing = zone ? (read || strikes === 2) : (!read && locOf(pitch.cx, pitch.cy) < 1.4)
   if (!swing) return null
   const pt = PITCH[pitch.type] || PITCH.fb
-  if (pitch.type !== 'fb' && rnd() < (0.3 - skill * 0.2) * (pt.rd >= 1.3 ? 1.2 : 1)) return -0.2 - rnd() * 0.1 // fooled by the slow one: way early
+  if (pitch.type !== 'fb' && rnd() < (0.3 - skill * 0.2) * (pt.rd >= 1.3 ? 1.2 : 1) * (1 - 0.25 * eye)) return -0.2 - rnd() * 0.1 // fooled by the slow one: way early
   return gauss(rnd) * (0.075 - skill * 0.035) * (1 + Math.max(0, pitch.v - 12) * 0.05) * pt.rd
 }
 // "one more inning" after a loss or draw: the match goes on for one inning

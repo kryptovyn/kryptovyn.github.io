@@ -1,6 +1,6 @@
 // Mochi Baseball: how a right-handed pitcher holds each pitch (a cartoon drawn on a 2D canvas, no picture files),
 // and the real baseball seam curve that the 3D ball in flight uses too. No THREE here: kid.js builds the 3D seam from seamPoint.
-import { PITCH } from './sim.js?v=78bbc5b'
+import { PITCH } from './sim.js?v=73abd29'
 
 // the seam of a baseball: one closed curve on the unit sphere (two "tongues" that hug each other)
 const SB = 0.3, SA = 1 - SB, SC = 2 * Math.sqrt(SA * SB), S2 = Math.SQRT1_2
@@ -210,7 +210,7 @@ export const THROW_T = 1.3
 // The fastball family (four-seam, sinker, cutter, changeup, splitter) shares one arm + wrist action: the fingers pull straight down behind
 // the ball. Only the grip and where the ball leaves the fingers differ (the changeup's palm turns out at the very end). Curve, slider and
 // knuckleball need a different hand at release. rot = wrist turn (+ = fingers to the arm side, right for a right hander), sq = fingers pulling
-// down over the ball, push = stiff-wrist fingertip push, end = a turn after the ball is gone, off = the ball leaves off centre (ball radii),
+// down over the ball (curve: the hand folds forward over the front), drop = the ball falls late (ball radii), push = stiff-wrist fingertip push, end = a turn after the ball is gone, off = the ball leaves off centre (ball radii),
 // drift = where the ball goes (ball radii), spin = how much it turns on the way
 const FAST = { sq: 0.28 }
 const ACT = {
@@ -219,8 +219,8 @@ const ACT = {
   ct: { ...FAST, off: 0.18, drift: -0.3, spin: 1 },     // the same throw, the ball comes off the fingers a little off centre
   ch: { ...FAST, end: 0.5, drift: 0.35, spin: 0.8 },    // the same throw, the palm turns out at the end
   fk: { ...FAST, drift: 0.05, spin: 0.35 },             // the same throw, squeezed out between the spread fingers: little spin
-  cv: { rot: -0.85, sq: 0.34, drift: -0.15, spin: 1 },  // the hand turns on its side (karate chop), fingers pull down over the front: topspin
-  sl: { rot: -0.5, sq: 0.08, dx: 0.05, drift: -0.6, spin: 1 }, // a side turn like a doorknob
+  cv: { rot: -0.22, sq: 0.6, drift: -0.1, drop: 1.6, spin: 1 }, // the fingers come over the top and pull down in front of the ball (the hand folds forward): topspin, it climbs then falls
+  sl: { ...FAST, sq: 0.12, off: 0.3, rot: -0.18, drift: -0.9, spin: 1 }, // fastball arm, no wrist twist: the fingers sit on the outer side and slice past the ball (football spiral), it slides away flat
   kn: { rot: 0, sq: -0.08, push: 0.04, drift: 0, spin: 0.1, wob: 1 }, // stiff wrist, the fingertips push it out: it hardly turns, it wobbles
 }
 const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)
@@ -251,7 +251,7 @@ function throwBall(g, A, d, sp, size, px, py, t) {
   const q = pose(A, size, LET_GO), bx = size * 0.47 - px, by = size * 0.36 - py, cr = Math.cos(q.rot), sr = Math.sin(q.rot)
   let x0 = px + q.x + (bx * q.sx) * cr - (by * q.sy) * sr, y0 = py + q.y + (bx * q.sx) * sr + (by * q.sy) * cr, R0 = size * 0.3 * q.sy
   x0 += (A.off || 0) * R0
-  const e = 1 - (1 - fl) * (1 - fl) * (1 - fl), R1 = R0 * (1 - 0.7 * e), x = x0 + (A.drift || 0) * R0 * e * e, y = y0 - size * 0.24 * e
+  const e = 1 - (1 - fl) * (1 - fl) * (1 - fl), R1 = R0 * (1 - 0.7 * e), x = x0 + (A.drift || 0) * R0 * e * e, y = y0 - size * 0.24 * e + (A.drop || 0) * R0 * e * e * e * e
   // spin axis in picture space (x right, y up, z towards you): world x (the catcher's right) = picture left, world z (to the plate) = picture up, world up = towards you
   const w = sp.w, k = norm([-w[0], w[2], w[1]]), th = Math.PI * 2 * (A.spin || 1) * 2.2 * fl * (sp.rps / 3.2)
   const wob = A.wob ? Math.sin(fl * 19) * 0.35 : 0, cw = Math.cos(wob), sw = Math.sin(wob)

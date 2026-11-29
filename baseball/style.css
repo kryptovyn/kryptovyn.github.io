@@ -231,3 +231,81 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
   .mapBar { padding: 6px 10px } .mapBar .go { height: 42px }
 }
 @media (orientation: landscape) and (max-height: 500px) { #hud:has(.grip:not(.hide)) .hint { left: auto; right: calc(12px + env(safe-area-inset-right)); transform: none; bottom: calc(118px + var(--sab)) } } /* the grip card takes the bottom left: the hint sits over the pitch buttons */
+/* ---------------- the training ground */
+#hud .dbar, #hud .dib, .dtip { display: none }
+#hud.drill .score, #hud.drill .inn, #hud.drill .count, #hud.drill .legend { display: none }
+#hud.drill .dbar { display: flex; flex: 1; min-width: 0; height: 42px; flex-direction: column; justify-content: center; gap: 3px; border-radius: 22px; background: var(--ink); border: 3px solid #fff; padding: 0 14px }
+#hud.drill .dib { display: block; position: static; flex: none; width: 30px; height: 30px; font-size: 17px; line-height: 26px }
+.dbar .dl { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 1; white-space: nowrap } .dbar .dl b:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis }
+.dbar .ds { color: var(--go); font-size: 17px }
+.dbar .dd { display: flex; gap: 3px } .dbar .dd i { width: 7px; height: 7px; border-radius: 50%; background: rgba(255, 255, 255, .25) } .dbar .dd i.u { background: var(--go) } .dbar .dd i.c { background: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, .35) }
+#hud.drill .dtip { display: block; position: absolute; left: 50%; transform: translateX(-50%); bottom: calc(14px + var(--sab)); background: rgba(43, 36, 56, .8); border: 2px solid rgba(255, 255, 255, .8); border-radius: 12px; padding: 4px 12px; font-size: 13px; white-space: nowrap; max-width: calc(100% - 24px); overflow: hidden; text-overflow: ellipsis }
+#hud.drill .hint { bottom: calc(56px + var(--sab)) }
+.coin { width: 20px; height: 20px; border-radius: 50%; background: radial-gradient(circle at 36% 34%, #fff7c2 0 16%, #ffd23a 19% 58%, #e89a12 61%); border: 2px solid var(--ink); flex: none; display: inline-block }
+.coinBox { display: flex; align-items: center; gap: 6px; background: var(--ink); border: 3px solid #fff; border-radius: 20px; padding: 5px 12px 5px 7px; font-size: 18px; flex: none }
+.coinRow { display: flex; align-items: center; gap: 6px; font-size: 20px; background: var(--ink); color: var(--go); border-radius: 16px; padding: 4px 14px 4px 8px; animation: coinUp .5s 1.1s cubic-bezier(.2, 1.8, .4, 1) both }
+@keyframes coinUp { from { transform: translateY(14px) scale(.4); opacity: 0 } }
+.ico-back { width: 14px; height: 14px; border-left: 5px solid var(--ink); border-bottom: 5px solid var(--ink); transform: translateX(3px) rotate(45deg); border-radius: 2px }
+.mapBar { flex-wrap: wrap }
+.mbBtns { display: flex; gap: 8px; flex: none; align-items: center }
+.trGo { display: inline-flex; align-items: center; justify-content: center; gap: 6px; background: #e9f7ff }
+.trGo .cn { display: inline-flex; align-items: center; gap: 3px; font-size: 14px } .trGo .coin { width: 16px; height: 16px }
+.mbBtns .trGo { height: 52px; font-size: 17px }
+#train { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto auto; gap: 8px; justify-items: center; background: linear-gradient(rgba(73, 182, 255, .2), rgba(0, 0, 0, 0) 30%, rgba(0, 0, 0, 0) 55%, rgba(43, 36, 56, .45)) }
+#train > * { width: 100%; max-width: 560px }
+.trTop { grid-row: 1; grid-column: 1; display: flex; align-items: center; gap: 8px }
+.trTop h2 { flex: 1; min-width: 0; margin: 0; font-size: 26px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.trTop .ib { position: static; flex: none; width: 30px; height: 30px; font-size: 17px; line-height: 26px }
+.trMid { grid-row: 2; grid-column: 1; display: flex; align-items: center; gap: 2px; min-height: 0 }
+.trStage { flex: 0.72; align-self: stretch; min-width: 0 } /* the 3D kid stands here (the scene shows through) */
+#trHex { flex: 1.28; min-width: 0; height: 100%; max-height: 300px; overflow: visible }
+#trHex text { font-weight: 900; paint-order: stroke fill; stroke: var(--ink); stroke-width: 6px; stroke-linejoin: round }
+.trCards { grid-row: 3; grid-column: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 7px; padding-top: 8px }
+.tcard { --c: var(--pink); position: relative; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px 7px; border-radius: 16px; background: var(--panel); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink), inset 0 -5px 0 var(--c); font-size: 13px; line-height: 1.1; text-align: center; min-width: 0 }
+.tcard.bat { --c: var(--sky) }
+.tcard:active { transform: translateY(2px); box-shadow: 0 2px 0 var(--ink), inset 0 -5px 0 var(--c) }
+.tcard svg { width: 36px; height: 30px; flex: none }
+.tcard b { font-size: 13px; min-height: 2.2em; display: flex; align-items: center; justify-content: center; text-wrap: balance; word-break: keep-all }
+.tcard .sv { font-size: 11px; display: flex; gap: 4px; align-items: baseline; white-space: nowrap } .tcard .sv em { font-style: normal; font-weight: 900; font-size: 15px }
+.tcard .bar { position: relative; width: 86%; height: 7px; border-radius: 4px; background: #e6dcc6 }
+.tcard .bar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--c) }
+.tcard .bar s { position: absolute; top: -3px; bottom: -3px; width: 0; border-left: 2px dashed var(--ink); opacity: .5 }
+.tcard .cost { display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; padding: 1px 7px; border-radius: 9px; background: #fff3c4; white-space: nowrap } .tcard .cost .coin { width: 13px; height: 13px; border-width: 1.5px }
+.tcard.next { background: #fff7cf; box-shadow: 0 4px 0 var(--ink), inset 0 -5px 0 var(--c), 0 0 0 3px var(--go), 0 0 14px 4px rgba(255, 210, 58, .8); animation: tbounce 1s ease-in-out infinite }
+.tcard.next::before { content: attr(data-next); position: absolute; top: -11px; left: 50%; transform: translateX(-50%); background: var(--go); border: 2px solid var(--ink); border-radius: 8px; font-size: 10px; font-weight: 700; padding: 0 6px; line-height: 14px; white-space: nowrap }
+@keyframes tbounce { 50% { transform: translateY(-4px) } }
+.tcard.rest > :not(.ice), .tcard.max > :not(.cost) { opacity: .45; filter: grayscale(1) }
+.tcard.poor .cost { background: #ffd0d0 }
+.tcard .ice, .trBar .rest .ice { position: absolute; top: 3px; right: 3px; width: 26px; height: 20px; border-radius: 11px 11px 13px 13px; background: linear-gradient(#f2fbff, #9fdcff); border: 2px solid var(--ink) }
+.tcard .ice::before, .trBar .rest .ice::before { content: ''; position: absolute; left: 50%; top: -7px; width: 8px; height: 5px; transform: translateX(-50%); background: #49b6ff; border: 2px solid var(--ink); border-radius: 3px }
+.tcard .ice::after { content: ''; position: absolute; left: 4px; top: 3px; width: 7px; height: 4px; border-radius: 3px; background: #fff }
+.trBar { grid-row: 4; grid-column: 1; display: flex; justify-content: center; align-items: center; gap: 10px }
+.trBar .rest { height: 50px; padding: 0 16px } .trBar .rest .ice { position: relative; top: auto; right: auto; display: inline-block; vertical-align: -4px; margin-right: 4px }
+.trPop { grid-row: 3 / 5; grid-column: 1; z-index: 3; align-self: stretch; background: var(--panel); color: var(--ink); border: 4px solid var(--ink); border-radius: 22px; box-shadow: 0 6px 0 var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; padding: 10px; pointer-events: auto; animation: popIn .3s cubic-bezier(.2, 1.5, .4, 1) both }
+@keyframes popIn { from { transform: scale(.6); opacity: 0 } }
+.medal { --m1: #fff3a0; --m2: #ffc61a; position: relative; width: 60px; height: 60px; border-radius: 50%; border: 4px solid var(--ink); background: radial-gradient(circle at 35% 32%, var(--m1) 0 30%, var(--m2) 70%); box-shadow: 0 4px 0 var(--ink); animation: mdrop .7s .15s cubic-bezier(.3, 1.7, .5, 1) both; flex: none }
+.medal::after { content: ''; position: absolute; inset: 14px; background: #fff; opacity: .85; clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%) }
+.medal.silver { --m1: #ffffff; --m2: #aeb8cc } .medal.bronze { --m1: #ffd9b8; --m2: #d0844a } .medal.none { --m1: #f1ece2; --m2: #c9c0ae }
+@keyframes mdrop { from { transform: translateY(-110px) rotate(-40deg); opacity: 0 } }
+.trPop .pn { font-size: 22px } .trPop .pt { font-size: 15px } .trPop .up { font-size: 21px; font-weight: 900 } .trPop .up em { font-style: normal; color: #e8436a }
+.trPop .row { margin-top: 4px; flex-wrap: wrap; justify-content: center }
+.trPop .go { min-width: 0; height: 50px; font-size: 19px; padding: 0 20px }
+.who .wp { display: block; font-size: 10px; line-height: 11px; opacity: .85 }
+@media (orientation: portrait) {
+  .mapBar .sel { flex-basis: 100% } .mbBtns { width: 100% } .mbBtns > * { flex: 1; min-width: 0 } .mbBtns .go { flex: 1.25 }
+}
+@media (orientation: landscape) {
+  #train { grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 14px; padding-left: max(12px, calc(50vw - 560px)); padding-right: max(12px, calc(50vw - 560px)) }
+  #train > * { max-width: none }
+  .trTop { grid-column: 1 / 3 }
+  .trMid { grid-row: 2 / 4; grid-column: 1 }
+  .trCards { grid-row: 2; grid-column: 2; align-self: center }
+  .trBar { grid-row: 3; grid-column: 2 }
+  .trPop { grid-row: 2 / 4; grid-column: 2 }
+  #hud.drill .top { width: 340px }
+}
+@media (orientation: landscape) and (max-height: 500px) {
+  #train { gap: 4px } .trTop h2 { font-size: 20px } .trTop .round { width: 36px; height: 36px }
+  .trCards { gap: 8px 6px; padding-top: 6px } .tcard { gap: 1px; padding: 4px 4px 6px } .tcard svg { width: 28px; height: 22px } .tcard b { min-height: 0; font-size: 12px } .trBar .go { height: 44px }
+  .medal { width: 44px; height: 44px } .medal::after { inset: 10px } .trPop { gap: 2px; padding: 6px } .trPop .pn { font-size: 18px } .trPop .go { height: 42px }
+}

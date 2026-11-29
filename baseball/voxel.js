@@ -2,7 +2,7 @@
 // so every pose and mood in kid.js moves them unchanged. Each part is a little voxel model written as boxes and pixel rows,
 // meshed once into one geometry per colour slot (hidden faces dropped, corner shading baked into vertex colours, edge darkening
 // for a soft bevel) plus one outline shell. Geometry is shared by every kid; a team only brings materials.
-import { THREE, toon, basic, OUT, DISC, SHADOW_MAT, numberTexture } from './kid.js?v=78bbc5b'
+import { THREE, toon, basic, OUT, DISC, SHADOW_MAT, numberTexture } from './kid.js?v=73abd29'
 
 // ---------------------------------------------------------------- a voxel model: integer cells -> colour slot
 class Vox {

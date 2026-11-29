@@ -1,15 +1,17 @@
 // Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
-import { makeVoxelKid } from './voxel.js?v=78bbc5b'
-import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=78bbc5b'
-import { buildStadium } from './stadium.js?v=78bbc5b'
-import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=78bbc5b'
-import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=78bbc5b'
-import { TEXT, LANGS } from './text.js?v=78bbc5b'
-import { audio } from './sound.js?v=78bbc5b'
-import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=78bbc5b'
-import { NOTES } from './notes.js?v=78bbc5b'
+import { makeVoxelKid } from './voxel.js?v=73abd29'
+import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=73abd29'
+import { buildStadium } from './stadium.js?v=73abd29'
+import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, botGaugeU, extend, fenceR } from './sim.js?v=73abd29'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide, myLineup, lineupOf } from './teams.js?v=73abd29'
+import { STATS, PMAX, DRILLS, DRILL_KEYS, TR, fresh, meanF, capOf, medalOf, gainOf, grow, costOf, matchCoins, nextDrill, trainedPit, trainedLineup, winKOf, ringOf, eyeOf, kingsTrain,
+  bullpenMitt, bullpenSweep, scoreMitt, LT, ltSweep, ltScore, spinType, spinSweep, spinMitt, SPIN_GREEN, scoreSpin, tossPitch, scoreToss, bpPitch, bpScore, BP_FLAGS, TRACK_PIT, trackDot, scoreTrack } from './train.js?v=73abd29'
+import { TEXT, LANGS } from './text.js?v=73abd29'
+import { audio } from './sound.js?v=73abd29'
+import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=73abd29'
+import { NOTES } from './notes.js?v=73abd29'
 
-const BUILD = '78bbc5b'
+const BUILD = '73abd29'
 const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
 // the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
 const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
@@ -19,8 +21,12 @@ const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => Math.max(0, Math.min(1, 
 
 // ---------------------------------------------------------------- save + words
 const SAVE_KEY = 'mochi-baseball-1'
-const save = { stars: {}, gold: {}, music: 0.6, sfx: 0.8, lang: '', shake: true, vib: true, runs: 0, sel: 0, tutBat: 0, tutPitch: 0, type: 'fb', hand: 'R' }
+// coins + train (P 0..50 per stat, train.js) + armRest + trDone (drills whose free first session is used) came with the training ground
+const save = { stars: {}, gold: {}, music: 0.6, sfx: 0.8, lang: '', shake: true, vib: true, runs: 0, sel: 0, tutBat: 0, tutPitch: 0, type: 'fb', hand: 'R', coins: 0, train: fresh(), armRest: false, trDone: [], drills: 0 }
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')) } catch {}
+// an older save (before the training ground) keeps its stars and settings and starts at the base stats with no coins
+save.coins = Math.max(0, Math.floor(+save.coins || 0)); save.train = Object.fromEntries(STATS.map((s) => [s, Math.max(0, Math.min(PMAX, Math.round(+(save.train && save.train[s]) || 0)))]))
+save.armRest = !!save.armRest; save.trDone = Array.isArray(save.trDone) ? save.trDone.filter((k) => DRILLS[k]) : []; save.drills = +save.drills || 0
 const writeSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)) } catch {} }
 let lang = TEXT[Q.get('lang')] ? Q.get('lang') : TEXT[save.lang] ? save.lang : String(navigator.language || 'en').startsWith('ko') ? 'ko' : 'en'
 const t = (key, vars) => { let s = TEXT[lang][key] ?? TEXT.en[key] ?? key; if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]); return s }
@@ -114,6 +120,11 @@ function makeSet(look, side) {
 }
 function dropSet(set) { for (const k of set.all) { scene.remove(k.root); kids.splice(kids.indexOf(k), 1) } for (const n of ['cap', 'jersey', 'trim', 'pants']) set.M[n].dispose() }
 const me = mySide(), mySet = makeSet(MINE.look, me)
+// the trained stats in a match (train.js): my pitcher (speed, control, break, a wider gold) and my nine's power, set before every match and drill
+const myBase = myLineup(); let myPit = trainedPit(MINE.pit, save.train)
+// tired = a pitching drill came right before this match with no rest day between (train.js TR.tired)
+function applyTraining(tired = false) { myPit = trainedPit(MINE.pit, save.train, tired); trainedLineup(myBase, save.train).forEach((b, i) => { me.lineup[i].pow = b.pow }) }
+const trCap = () => capOf(save.stars, TEAMS, Q.has('all'))
 let rv = null, rvSet = null, M = null, defSet = null, offSet = null
 const ump = addKid(teamMats(UMP_LOOK), 'ump'); ump.root.position.set(1.0, 0, 1.9); ump.root.rotation.y = Math.PI; ump.job = 'ump'; ump.call = 0
 
@@ -173,6 +184,7 @@ function stepCamera(dt) {
     case 'mound': cam.tp.set(1.9, 1.3, -4.6); cam.tl.set(0, P ? 1.25 : 0.8, -9.2); cam.tf = P ? 50 : 44; cam.rate = 6; break // my pitcher throws: seen from the front, face and all
     case 'play': { const d = Math.hypot(ball.x, ball.z); cam.tp.set(ball.x * 0.55, 3.6 + ball.y * 0.5 + d * 0.13, ball.z * 0.55 + 8.5); cam.tl.set(ball.x, Math.max(0.6, ball.y), ball.z); cam.tf = P ? 62 : 40; cam.rate = 4.5; break }
     case 'cele': { const d = P ? 3.2 + cam.n * 0.85 : 4.6; cam.tp.set(cam.focus.x + d * 0.5, 1.3, cam.focus.z + d * 0.9) } cam.tl.set(cam.focus.x, P ? 2.0 : 1.5, cam.focus.z); cam.tf = P ? 50 + cam.n * 3.5 : 34; cam.rate = 5; break
+    case 'hub': cam.tp.set(cam.focus.x + 1.1, 1.05, cam.focus.z + 3.7); cam.tl.set(cam.focus.x, 0.72, cam.focus.z); cam.tf = cam.hubFov || 40; cam.rate = 5; break
     case 'intro': { const k = sat(game.pt / 2.2), e = k * k * (3 - 2 * k); cam.tp.set(lerp(-5, 0.14, e), lerp(7.5, 1.95, e), lerp(6.5, 5.4, e)); cam.tl.set(0, 1.05, lerp(-14, -6, e)); cam.tf = P ? 60 : 38; cam.rate = 30; break }
   }
   if (cam.snap) { cam.pos.copy(cam.tp); cam.look.copy(cam.tl); cam.fov = cam.tf; cam.snap = false }
@@ -270,8 +282,8 @@ let fl = null, pl = null, runners = [], foul = null
 const PITCH_UI = { up: 1, aim: 1, flight: 1, call: 1 }
 function setPhase(p) {
   game.phase = p; game.pt = 0; game.skip = false
-  const mine = !!M && M.half === 0 && !!PITCH_UI[p] // the pitch buttons and the hot/cold key only while the player is on the mound
-  $('pitches').classList.toggle('hide', !mine); $('gauge').classList.toggle('hide', p !== 'gauge' && p !== 'mywind'); $('legend').classList.toggle('hide', !mine); $('grip').classList.toggle('hide', !mine || (p !== 'up' && p !== 'aim')); $('who').classList.toggle('hide', p === 'intro' || p === 'end')
+  const mine = !!M && M.half === 0 && !!PITCH_UI[p], dr = !!drill // the pitch buttons and the hot/cold key only while the player is on the mound (not in a drill)
+  $('pitches').classList.toggle('hide', !mine || dr); $('gauge').classList.toggle('hide', p !== 'gauge' && p !== 'mywind'); $('legend').classList.toggle('hide', !mine || dr); $('grip').classList.toggle('hide', !mine || (p !== 'up' && p !== 'aim') || (dr && drill.key !== 'spin')); $('who').classList.toggle('hide', p === 'intro' || p === 'end' || dr)
   gripGo()
 }
 const faceTo = (k, x, z) => { const dx = x - k.root.position.x, dz = z - k.root.position.z; if (dx * dx + dz * dz > 0.0004) k.root.rotation.y = Math.atan2(dx, dz) }
@@ -279,12 +291,14 @@ const faceTo = (k, x, z) => { const dx = x - k.root.position.x, dz = z - k.root.
 function startRun(idx = save.sel) {
   idx = Math.max(0, Math.min(TEAMS.length - 1, idx | 0)); game.team = idx
   if (rvSet) dropSet(rvSet)
-  rv = rivalSide(idx); rvSet = makeSet(rv.look, rv); M = newMatch(rv, me)
+  // the Kings train with me; my eye shows a late ring earlier, my contact widens the timing windows
+  rv = kingsTrain(rivalSide(idx), save.train); rv.ring = ringOf(rv.ring, save.train); rv.win *= winKOf(save.train); applyTraining(save.armRest); drill = null; $('hud').classList.remove('drill')
+  rvSet = makeSet(rv.look, rv); M = newMatch(rv, me)
   stadium.setTheme(rv.theme, rv.look)
   hideAll(); $('hud').classList.remove('hide'); setupHud(); updateHud(); hint('')
   game.state = 'run'; game.freeMore = true; game.np = [0, 0]; game.no = [0, 0]; game.gs = { perfect: 0, good: 0, miss: 0 }; game.prevOuts = 0; game.t0 = game.time; aim.last = ''; aim.rep = 0; timers.length = 0; fl = pl = foul = null
   setSides(); camMode('intro'); setPhase('intro')
-  card(`${MINE.abbr}  ${t('vs')}  ${rv.abbr}`, teamName(idx)); audio.play('intro'); stadium.cheer = 0.6
+  card(`${MINE.abbr}  ${t('vs')}  ${rv.abbr}`, teamName(idx) + (myPit.tired ? '  ·  ' + t('tired') : '')); audio.play('intro'); stadium.cheer = 0.6
   audio.unlock(); applyVolume(); last = performance.now()
   platform.message('gameplay_started'); platform.track('match_start', { team: rv.id, runs: save.runs })
 }
@@ -315,7 +329,7 @@ function beginHalf() {
 }
 function batterIn() {
   const b = batterOf(M), k = offSet.bat
-  setVariant(k, b.v, b.no); k.root.visible = true; k.job = 'bat'; k.sw = -1; setMood(k, 'focus')
+  setVariant(k, b.v, b.no); k.root.visible = true; k.job = 'bat'; k.sw = -1; setMood(k, 'focus'); if (k.bat) k.bat.visible = true // (the training ground shows him without it)
   // a lefty is the mirror picture in the other box; taller kids are a little bigger, a crouch sits lower
   const lefty = b.hand === 'L', sz = (b.cm || 135) / 135
   k.root.position.set(lefty ? 1.12 : -1.12, 0, 0.05); k.root.rotation.y = lefty ? -Math.PI / 2 : Math.PI / 2; k.root.scale.set(lefty ? -sz : sz, sz * (b.crouch ? 0.9 : 1), sz)
@@ -326,6 +340,7 @@ function batterIn() {
   resetField(); ballG.visible = false; ballShadow.visible = false; ring.visible = false; reticle.visible = false; landMark.visible = false
   if (M.half === 0) b.heat.forEach((h, i) => { heat[i].material.color.set(h > 0 ? 0xff4a3a : h < 0 ? 0x3a9bff : 0xffffff); heat[i].material.opacity = h ? 0.6 : 0.08 })
   $('who').textContent = t('batter', { n: b.i + 1 }) + (b.hand === 'L' ? ' · ' + t('vsL') : '') + ' · ' + (b.cm || 135) + 'cm'
+  if (M.half === 1 && !drill) $('who').insertAdjacentHTML('beforeend', `<small class="wp">${t('ss_pow')} ${50 + save.train.pow}</small>`)
   if (M.half === 0 && aim.type) showGrip(aim.type)
   ump.call = 0; aim.on = false
 }
@@ -366,15 +381,17 @@ function aimAt(clientX, clientY, touch) {
   aim.y = Math.max(ZONE.y - ZONE.h / 2 - 0.3, Math.min(ZONE.y + ZONE.h / 2 + 0.3, camera.position.y + v.y * s))
 }
 function stepAim(dt) {
+  if (drill && drill.key === 'longtoss') { reticle.visible = false; if (game.pt > 0.35) { if (game.auto) aim.botU = botGaugeU(game.skill, drillSweep()); startGauge() } return }
+  if (game.auto && drill) { if (game.pt > 0.25) { aim.x = drill.tx + rnd(-0.02, 0.02); aim.y = drill.ty + rnd(-0.02, 0.02); aim.botU = botGaugeU(game.skill, drillSweep()); startGauge() } return }
   if (game.auto) { if (game.pt > 0.25) { const p = botPitch(batterOf(M), aim.last, M.strikes, game.skill, Math.random, gaugeSweep(rv.lg, M.inning)); aim.type = p.type; aim.x = p.tx; aim.y = p.ty; aim.botU = p.u; startGauge() } return }
   reticle.visible = aim.on; landMark.visible = false
   if (aim.on) { aim.t += dt; reticle.position.set(aim.x, aim.y, -0.02); retOut.scale.setScalar(0.11); retOut.material.color.set(0xffe14a); retIn.material.color.set(0xffffff) }
 }
 // let go of the aim -> the needle sweeps the bar until a tap stops it (or it stops by itself after a while)
 function startGauge() {
-  aim.on = false; aim.g = { t: 0, sweep: gaugeSweep(rv.lg, M.inning), u: 0, prev: 0 }
-  reticle.visible = true; reticle.position.set(aim.x, aim.y, -0.02); retOut.scale.setScalar(0.11)
-  const g = GAUGE.gold[aim.type]; $('gaugeGold').style.left = (50 - g * 100) + '%'; $('gaugeGold').style.width = (g * 200) + '%'
+  aim.on = false; aim.g = { t: 0, sweep: drill ? drillSweep() : gaugeSweep(rv.lg, M.inning), u: 0, prev: 0 }
+  reticle.visible = !drill || drill.key !== 'longtoss'; reticle.position.set(aim.x, aim.y, -0.02); retOut.scale.setScalar(0.11)
+  const g = GAUGE.gold[aim.type] * myPit.goldK; $('gaugeGold').style.left = (50 - g * 100) + '%'; $('gaugeGold').style.width = (g * 200) + '%'
   $('gaugeGreen').style.left = (50 - GAUGE.green * 100) + '%'; $('gaugeGreen').style.width = (GAUGE.green * 200) + '%'
   $('gauge').className = 'gauge'; $('needle').style.left = '0%'
   setPhase('gauge'); hint(save.tutPitch < 2 ? 'hintGauge' : '')
@@ -388,28 +405,37 @@ function stepGauge(dt) {
 function stopGauge(u = aim.g.u) {
   if (game.phase !== 'gauge') return
   aim.botU = undefined; $('needle').style.left = (u * 100) + '%'
-  const r = gaugeResult(u, aim.type); $('gauge').className = 'gauge ' + r.cls
+  const r = gaugeResult(u, aim.type, myPit.goldK); $('gauge').className = 'gauge ' + r.cls
   if (game.gs) game.gs[r.cls]++
+  if (drill && drill.key === 'longtoss') return ltThrow(r)
   throwPitch(aim.x, aim.y, r)
 }
 function throwPitch(tx, ty, r) {
   if (typeof r === 'number') r = { cls: r <= 0 ? 'perfect' : r < 0.5 ? 'good' : 'miss', m: r } // old callers (__dbg)
   const b = batterOf(M), gold = r.cls === 'perfect'; aim.on = false; hint(''); reticle.visible = false; landMark.visible = false
   aim.rep = aim.type === aim.last ? aim.rep + 1 : 0; aim.last = aim.type
-  const [cx, cy] = throwAt(tx, ty, r.m, MINE.pit.ctrl), p = makePitch(aim.type, MINE.pit.v * rnd(0.98, 1.03) * (gold ? GAUGE.bonus.v : 1), cx, cy, MINE.pit.brk * (gold ? GAUGE.bonus.brk : 1), 0.2, save.hand), q = qualityOf(r.m)
-  fl = { pitch: p, t: 0, mine: true, ai: aiSwing(b, p, q, aim.rep, M.strikes), q, done: false, tx, ty, cls: r.cls, gold }
+  let [cx, cy] = throwAt(tx, ty, r.m, myPit.ctrl), brk = myPit.brk * (gold ? GAUGE.bonus.brk : 1)
+  if (drill && drill.key === 'spin' && r.cls === 'good') { // a mixed spin breaks less: it starts on the ring's line and ends next to the mitt
+    const f = makePitch(aim.type, myPit.v, tx, ty, brk, 0.2, save.hand); cx = tx - (1 - SPIN_GREEN) * f.bx + rnd(-0.02, 0.02); cy = ty - (1 - SPIN_GREEN) * f.by + rnd(-0.02, 0.02); brk *= SPIN_GREEN }
+  const p = makePitch(aim.type, myPit.v * rnd(0.98, 1.03) * (gold ? GAUGE.bonus.v : 1), cx, cy, brk, 0.2, save.hand), q = qualityOf(r.m)
+  fl = { pitch: p, t: 0, mine: true, ai: drill ? { swing: false } : aiSwing(b, p, q, aim.rep, M.strikes, Math.random, myPit), q, done: false, tx, ty, cls: r.cls, gold }
   landMark.position.set(cx, cy, -0.015); landRing.material.color.set(gold ? 0xffd84a : r.cls === 'good' ? 0x7dff8a : 0xff5a5a)
-  banner(t(gold ? 'perfect' : r.cls === 'good' ? 'good' : 'miss'), (gold ? 'good' : r.cls === 'good' ? 'cool' : 'bad') + ' gw', '', 0.7) // under the gauge, away from the thumb
+  banner(t(drill && drill.key === 'spin' ? (gold ? 'sp_clean' : r.cls === 'good' ? 'sp_mixed' : 'sp_slip') : gold ? 'perfect' : r.cls === 'good' ? 'good' : 'miss'), (gold ? 'good' : r.cls === 'good' ? 'cool' : 'bad') + ' gw', '', 0.7) // under the gauge, away from the thumb
   if (gold) { audio.play('lock'); if (save.tutPitch < 9) { save.tutPitch++; writeSave() } }
   // wind-up: a short cut to my pitcher throwing, then back behind the ball
   const P = defSet.field.P; P.root.visible = true; P.w = 0.3; setMood(P, 'focus'); camMode('mound'); audio.play('whoosh', 0.5); game.np[0]++; setPhase('mywind')
 }
 function myRelease() { defSet.field.P.root.visible = false; reticle.visible = true; landMark.visible = true; camMode('pov'); audio.play('throw'); ballG.visible = true; setPhase('flight') }
 // ---- the rival pitches
-function startWindup() { fl = { pitch: aiPitch(rv.pit, M.balls, M.strikes), t: 0, mine: false, swung: false, done: false }; defSet.field.P.w = 0; setPhase('windup'); if (save.tutBat < 3) hint('hintBat') }
+function startWindup() {
+  let pitch
+  if (!drill) pitch = aiPitch(rv.pit, M.balls, M.strikes)
+  else if (drill.key === 'track') { pitch = aiPitch(rv.pit, 0, 0); drill.dot = trackDot(drill.i); dotMark.material.color.set(inZone(pitch.cx, pitch.cy) ? 0x2fd06a : 0x3a7bff) }
+  else { const q = drill.q = drill.key === 'bp' ? bpPitch(drill.i) : tossPitch(drill.i); pitch = makePitch('fb', q.v, q.cx, q.cy, 0.3) }
+  fl = { pitch, t: 0, mine: false, swung: false, done: false }; defSet.field.P.w = 0; setPhase('windup'); if (save.tutBat < 3) hint('hintBat') }
 function release() {
   setPhase('flight'); audio.play('throw'); ballG.visible = true; game.np[1]++
-  if (game.auto) { const e = botSwing(fl.pitch, M.strikes, game.skill); fl.autoAt = e === null ? -1 : fl.pitch.T + e }
+  if (game.auto) { const e = botSwing(fl.pitch, drill ? (drill.key === 'track' ? 0 : 2) : M.strikes, game.skill, Math.random, drill ? 0 : eyeOf(save.train)); fl.autoAt = e === null ? -1 : fl.pitch.T + e }
 }
 function swing() {
   if (!fl || fl.mine || fl.swung || game.phase !== 'flight') return
@@ -439,14 +465,17 @@ function stepFlight(dt) {
     if (game.auto && fl.autoAt > 0 && fl.t >= fl.autoAt) swing()
     if (fl.swung && !fl.done && fl.t >= fl.contactAt) {
       fl.done = true
-      const res = playerSwing(fl.e, p, batterOf(M), rv.win)
-      fl.cls = res.cls
-      if (res.cls === 'foul') return foulBall()
-      if (res.cls !== 'miss') return startPlay(res.L, res.cls)
+      if (!drill || drill.key !== 'track') { // pitch tracking: only the swing / take counts, the ball goes on to the mitt
+        const res = playerSwing(fl.e, p, batterOf(M), rv.win)
+        fl.cls = res.cls
+        if (res.cls === 'foul') return foulBall()
+        if (res.cls !== 'miss') return startPlay(res.L, res.cls)
+      }
     }
   }
   if (u >= U_END) { // in the mitt
     ring.visible = false; C.pop = fl.gold && !fl.swung ? 1.6 : 1; audio.play('pop', fl.swung ? 1 : 0.85); if (fl.gold && !fl.swung) { flash(); burst(ball.x, ball.y, ball.z, 14, [0xffd84a, 0xffffff], 2.4, 0.8, 0.04, 0.4, 3); game.shake = 0.05 } burst(ball.x, ball.y, ball.z, 6, [0xffffff, 0xf0e0c0], 1.5, 0.5, 0.035, 0.3, 3); ballG.visible = false
+    if (drill) return drillBall(p)
     const strike = fl.swung || inZone(p.cx, p.cy)
     callPitch(strike ? 'strike' : 'ball', fl.swung)
   }
@@ -455,6 +484,7 @@ function foulBall() {
   const s = Math.random() < 0.5 ? -1 : 1
   foul = { vx: s * rnd(9, 16), vy: rnd(5, 13), vz: rnd(-6, 5) }
   audio.play('tip'); burst(ball.x, ball.y, ball.z, 8, [0xffffff, 0xffe14a], 3, 1, 0.04, 0.3); game.shake = 0.03; ring.visible = false
+  if (drill) return drillAdd(0, t('foul'))
   callPitch('foul', true)
 }
 function callPitch(what, swung) {
@@ -478,6 +508,7 @@ function callPitch(what, swung) {
 function runsBanner(n) { updateHud(M.half); stadium.cheer = Math.max(stadium.cheer, M.half ? 0.9 : 0.3); if (M.half === 1) audio.play('cheer', 0.8) }
 function afterCall() {
   foul = null; ballG.visible = false; landMark.visible = false
+  if (drill) return drillNext()
   if (game.callRes) return endPA()
   offSet.bat.sw = -1
   if (M.half === 1) startWindup(); else { setPhase('aim'); if (save.tutPitch < 2) hint('hintPitch') }
@@ -486,13 +517,13 @@ function afterCall() {
 // ---- the ball is in play
 function startPlay(L, cls) {
   const b = batterOf(M), mineBat = M.half === 1
-  const play = resolvePlay(L, { def: (mineBat ? rv : me).def, run: b.spd, first: !!M.bases[0], outs: M.outs, wet: rv.theme === 'rain' })
-  const full = M.bases[0] && M.bases[1] && M.bases[2], halfWas = M.half, res = advance(M, play)
+  const play = resolvePlay(L, { def: drill ? NO_DEF : (mineBat ? rv : me).def, run: b.spd, first: !drill && !!M.bases[0], outs: drill ? 0 : M.outs, wet: rv.theme === 'rain' })
+  const full = M.bases[0] && M.bases[1] && M.bases[2], halfWas = M.half, res = drill ? { runs: 0, moves: [] } : advance(M, play)
   let land = play.pts.length / 3 - 1
   for (let i = 3; i < play.pts.length / 3; i++) if (play.pts[i * 3 + 1] <= 0.06) { land = i; break }
-  const F = play.fielder ? defSet.field[play.fielder] : null
-  const coverKey = play.to ? ({ 1: 'B1', 2: 'B2', 3: 'B3' }[play.to] === play.fielder ? { 1: 'B2', 2: 'SS', 3: 'SS' }[play.to] : { 1: 'B1', 2: 'B2', 3: 'B3' }[play.to]) : null
-  const tB = play.kind === 'hr' ? play.hrIdx / 60 : play.kind === 'out' ? (play.to ? play.tThrow : play.tField) : play.sub === 'infield' ? play.tThrow : Math.min(play.tField, land / 60 + 0.12)
+  const F = play.fielder && !drill ? defSet.field[play.fielder] : null
+  const coverKey = play.to && !drill ? ({ 1: 'B1', 2: 'B2', 3: 'B3' }[play.to] === play.fielder ? { 1: 'B2', 2: 'SS', 3: 'SS' }[play.to] : { 1: 'B1', 2: 'B2', 3: 'B3' }[play.to]) : null
+  const tB = drill ? (play.kind === 'hr' ? play.hrIdx / 60 : land / 60 + 0.1) : play.kind === 'hr' ? play.hrIdx / 60 : play.kind === 'out' ? (play.to ? play.tThrow : play.tField) : play.sub === 'infield' ? play.tThrow : Math.min(play.tField, land / 60 + 0.12)
   pl = { play, res, t: 0, cls, tB, shown: false, F, f0: F ? [F.root.position.x, F.root.position.z] : null, cover: coverKey ? defSet.field[coverKey] : null, c0: null, caught: false, slam: full && play.kind === 'hr', mineBat, last: 1, half: halfWas }
   if (pl.cover) pl.c0 = [pl.cover.root.position.x, pl.cover.root.position.z]
   applyMoves(res.moves)
@@ -507,6 +538,7 @@ function startPlay(L, cls) {
   if (mineBat) { banner(t(cls === 'perfect' ? 'perfect' : cls === 'good' ? 'good' : fl.e < 0 ? 'early' : 'late'), cls === 'weak' ? '' : 'good', '', 0.6); setMood(offSet.bat, big ? 'happy' : 'idle') }
   else { camMode('play'); cam.tp.set(0, 3, 7.5); cam.pos.set(0, 3, 7.5); cam.look.set(0, 1, 0); cam.snap = false; ump.root.visible = false; for (const h of heat) h.visible = false; defSet.field.P.root.visible = true; defSet.field.P.job = 'ready' }
   camMode('play', false); ballG.visible = true
+  if (drill) drillHit(play, cls)
   setPhase('play')
 }
 function ballFrom(pts, f) { const n = pts.length / 3 - 1, i = Math.min(n - 1, Math.floor(f)), k = Math.min(1, f - i), a = i * 3; ball.set(lerp(pts[a], pts[a + 3], k), lerp(pts[a + 1], pts[a + 4], k), lerp(pts[a + 2], pts[a + 5], k)) }
@@ -535,8 +567,8 @@ function stepPlay(dt) {
   if (pl.cover) { const c = pl.cover, b = BASES[p.to], u = sat(tt / Math.max(0.4, p.tField)); c.root.position.set(lerp(pl.c0[0], b[0], u), 0, lerp(pl.c0[1], b[1], u)); if (u < 1) { faceTo(c, b[0], b[1]); c.job = 'run' } else { faceTo(c, p.P[0], p.P[1]); c.job = 'reach' } }
   stepRunners(dt)
   if (hr && !pl.over && tt >= p.hrIdx / 60) { pl.over = true; fireworks(pl.slam ? 9 : 6, ball.clone()); confetti(ball.x, ball.y + 3, ball.z + 2, 50); audio.play('roar'); audio.play('homer'); stadium.cheer = 1.3; game.shake = 0.1; buzz(200) }
-  if (!pl.shown && tt >= pl.tB) { pl.shown = true; playBanner() }
-  if (tt >= Math.max(p.tEnd, pl.tB + 0.25)) { game.postDur = hr ? 2.5 : 0.95 + (pl.res.runs ? 0.35 : 0); if (hr) celebrate(); setPhase('post') }
+  if (!pl.shown && tt >= pl.tB) { pl.shown = true; if (drill) drillAdd(drill.pend.pts, drill.pend.word, false); else playBanner() }
+  if (tt >= (drill ? pl.tB + (hr ? 1.5 : 0.7) : Math.max(p.tEnd, pl.tB + 0.25))) { game.postDur = drill ? 0.35 : hr ? 2.5 : 0.95 + (pl.res.runs ? 0.35 : 0); if (hr && !drill) celebrate(); setPhase('post') }
 }
 function playBanner() {
   const p = pl.play, r = pl.res, mine = pl.mineBat, sub = r.runs ? t('runs', { n: r.runs }) : ''
@@ -561,6 +593,7 @@ function celebrate() {
   if (!mine) { audio.play('aw') }
 }
 function endPA() {
+  if (drill) return drillNext()
   const half = M.half; game.no[half] += M.outs - game.prevOuts
   const r = nextBatter(M); game.prevOuts = r === '' ? M.outs : 0
   pl = null; fl = null; foul = null; game.slow = 1
@@ -582,13 +615,15 @@ function endMatch() {
 function endRun(done = true) {
   if (game.state !== 'run' && game.state !== 'pause') return
   platform.message('gameplay_stopped'); hideAll(); $('banner').className = ''; hideCard(); mySet.bat.bat.visible = true
-  if (!done) { toMap(); return }
+  if (!done) { if (drill) { drillClear(); showHub() } else toMap(); return }
   game.state = 'over'; save.runs++
   const s = starsOf(M), id = rv.id, old = save.stars[id] || 0, g = save.gold[id] || []
+  // coins (train.js matchCoins): a win by league, new stars and new gold stars on top; a match also rests the arm
+  const coins = matchCoins(rv, M.result, Math.max(0, s.stars - old), s.gold.filter((x) => !g.includes(x)).length); save.coins += coins; save.armRest = false
   save.stars[id] = Math.max(old, s.stars); save.gold[id] = [...new Set([...g, ...s.gold])]
   if (M.result === 'win' && game.team + 1 < TEAMS.length && save.sel === game.team) save.sel = game.team + 1
-  writeSave(); applyVolume(); showResult(s, old)
-  platform.track('match_done', { team: id, result: M.result, us: M.score[1], them: M.score[0], stars: s.stars })
+  writeSave(); applyVolume(); showResult(s, old, coins)
+  platform.track('match_done', { team: id, result: M.result, us: M.score[1], them: M.score[0], stars: s.stars, coins })
 }
 function toMap() { platform.message('gameplay_stopped'); hideAll(); $('banner').className = ''; hideCard(); game.state = 'title'; applyVolume(); showTitle() }
 function pauseRun() { if (game.state !== 'run') return; game.state = 'pause'; aim.on = false; renderPause(); $('pause').classList.remove('hide'); platform.message('gameplay_stopped') }
@@ -606,9 +641,10 @@ function simulate(dt) {
   for (let i = timers.length - 1; i >= 0; i--) if (timers[i].at <= game.time) { const f = timers[i].fn; timers.splice(i, 1); f() }
   const skip = game.skip
   switch (game.phase) {
-    case 'intro': if (game.pt > 2.3 || (skip && game.pt > 0.4)) beginHalf(); break
+    case 'intro': if (drill) { if (game.pt > 1.6 || (skip && game.pt > 0.3)) drillBegin(); break } if (game.pt > 2.3 || (skip && game.pt > 0.4)) beginHalf(); break
     case 'half': if (game.pt > 1.5 || (skip && game.pt > 0.3)) { hideCard(); setPhase('up') } break
-    case 'up': if (game.pt > 0.45) { if (M.half === 1) startWindup(); else { setPhase('aim'); if (save.tutPitch < 2) hint('hintPitch') } } break
+    case 'up': if (game.pt > 0.45) { if (M.half === 1) startWindup(); else { setPhase('aim'); if (save.tutPitch < 2 && !(drill && drill.key === 'longtoss')) hint('hintPitch') } } break
+    case 'toss': stepToss(dt); break
     case 'aim': stepAim(dt); break
     case 'gauge': stepGauge(dt); break
     case 'mywind': defSet.field.P.w = 0.3 + game.pt / 0.3 * 0.42; if (game.pt >= 0.3) myRelease(); break
@@ -661,7 +697,10 @@ function animate(dt, raw) {
     ballShadow.visible = true; ballShadow.position.set(ball.x, 0.025, ball.z); const s = Math.max(0.06, 0.16 - ball.y * 0.004) * ballG.scale.x; ballShadow.scale.set(s, 1, s)
   } else ballShadow.visible = false
   impactT += raw; if (impactT < 0.3) { impact.visible = true; impact.scale.setScalar(0.1 + impactT * 5); impact.material.opacity = 0.9 * (1 - impactT / 0.3); impact.lookAt(camera.position) } else impact.visible = false
-  zone.visible = game.state === 'run' && (game.phase === 'up' || game.phase === 'aim' || game.phase === 'gauge' || game.phase === 'windup' || game.phase === 'flight' || game.phase === 'call' || game.phase === 'half')
+  if (mittMark.visible) mittMark.scale.setScalar(1 + Math.sin(game.time * 7) * 0.07)
+  dotMark.visible = !!(drill && drill.key === 'track' && drill.dot && ballG.visible && game.phase === 'flight')
+  if (dotMark.visible) { const sc = ballG.scale.x; dotMark.position.copy(ball).addScaledVector(dotV.copy(camera.position).sub(ball).normalize(), 0.06 * sc); dotMark.scale.setScalar(sc * (drill.dot === 2 ? 0.045 : 0.024)); dotMark.lookAt(camera.position) }
+  zone.visible = game.state === 'run' && !(drill && drill.key === 'longtoss') && (game.phase === 'up' || game.phase === 'aim' || game.phase === 'gauge' || game.phase === 'windup' || game.phase === 'flight' || game.phase === 'call' || game.phase === 'half')
   if (ring.visible) ring.lookAt(camera.position.x, ring.position.y, camera.position.z)
   if (game.slowT > 0) { game.slowT -= raw; if (game.slowT <= 0) game.slow = 1 }
   game.shake *= Math.exp(-9 * raw)
@@ -670,18 +709,19 @@ function animate(dt, raw) {
 
 // ---------------------------------------------------------------- input
 const view = $('view')
+// a finger down on the aim: the grip card steps aside while it aims (a pitch button brings it back)
 view.addEventListener('pointerdown', (e) => {
   audio.unlock(); if (game.state !== 'run' || game.auto) return
   if (game.phase === 'flight' && fl && !fl.mine) swing()
   else if (game.phase === 'gauge') { if (aim.g.t > 0.12) stopGauge() }
-  else if (game.phase === 'aim') { aim.on = true; aim.t = 0; aim.id = e.pointerId; aimAt(e.clientX, e.clientY, e.pointerType === 'touch'); try { view.setPointerCapture(e.pointerId) } catch {} }
+  else if (game.phase === 'aim') { $('grip').classList.add('hide'); aim.on = true; aim.t = 0; aim.id = e.pointerId; aimAt(e.clientX, e.clientY, e.pointerType === 'touch'); try { view.setPointerCapture(e.pointerId) } catch {} }
   else if (game.phase !== 'windup' && game.phase !== 'play' && game.phase !== 'up') game.skip = true
   else if (game.phase === 'play' && pl && pl.t > 1.2) { pl.t = Math.max(pl.t, Math.max(pl.play.tEnd, pl.tB + 0.25) - 0.05); for (const r of runners) if (!r.out) r.s = Math.max(r.s, r.to - 0.05) }
 })
 view.addEventListener('pointermove', (e) => { if (aim.on && game.phase === 'aim' && e.pointerId === aim.id) aimAt(e.clientX, e.clientY, e.pointerType === 'touch') })
 const letGo = (e) => { if (!aim.on || game.phase !== 'aim' || game.state !== 'run' || e.pointerId !== aim.id) return; startGauge() }
 view.addEventListener('pointerup', letGo); view.addEventListener('pointercancel', () => { aim.on = false })
-$('pitches').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { audio.unlock(); audio.play('click'); selectType(b.dataset.type); writeSave() } })
+$('pitches').addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) { audio.unlock(); audio.play('click'); selectType(b.dataset.type); writeSave(); if ((game.phase === 'aim' || game.phase === 'up') && !drill) $('grip').classList.remove('hide') } })
 addEventListener('keydown', (e) => {
   if (game.state !== 'run') { if (e.code === 'Escape' && game.state === 'pause') resumeRun(); return }
   if (e.code === 'Space') { e.preventDefault(); if (game.phase === 'flight') swing(); else if (game.phase === 'gauge') stopGauge(); else game.skip = true }
@@ -690,7 +730,7 @@ addEventListener('keydown', (e) => {
 })
 
 // ---------------------------------------------------------------- screens
-function hideAll() { for (const id of ['title', 'result', 'panel', 'pause', 'hud']) $(id).classList.add('hide') }
+function hideAll() { for (const id of ['title', 'result', 'panel', 'pause', 'hud', 'train']) $(id).classList.add('hide'); camera.clearViewOffset() }
 const totalStars = () => TEAMS.reduce((s, tm) => s + (save.stars[tm.id] || 0), 0), totalGold = () => TEAMS.reduce((s, tm) => s + (save.gold[tm.id] || []).length, 0)
 const badgeStyle = (tm) => `background:linear-gradient(135deg, ${hex(tm.look.cap)} 0 52%, ${hex(tm.look.trim === tm.look.cap ? tm.look.jersey : tm.look.trim)} 52%)`
 function showTitle() {
@@ -716,8 +756,8 @@ function showTitle() {
 }
 function renderSel() {
   const i = save.sel, tm = TEAMS[i], st = save.stars[tm.id] || 0
-  $('sel').innerHTML = `<b>${teamName(i)}</b><div class="chips">${tm.traits.map((x) => `<span class="${x === 'tBoss' || x === 'tNight' || x === 'tRain' ? 'warn' : ''}">${t(x)}</span>`).join('')}<span>${tm.pit.v * 10 | 0} ${t('kmh')}</span></div>`
-  $('playBtn').textContent = t('play')
+  $('sel').innerHTML = `<b>${teamName(i)}</b><div class="chips">${tm.traits.map((x) => `<span class="${x === 'tBoss' || x === 'tNight' || x === 'tRain' ? 'warn' : ''}">${t(x)}</span>`).join('')}<span>${tm.pit.v * 10 | 0} ${t('kmh')}</span>${tm.boss && meanF(save.train) > 0 ? `<span class="warn">${t('tKingsTr')}</span>` : ''}</div>`
+  $('playBtn').textContent = t('play'); $('trBtnT').textContent = t('tr_ground'); $('trBtnC').textContent = save.coins
   $('map').querySelectorAll('.node').forEach((n) => n.classList.toggle('sel', +n.dataset.i === i))
 }
 $('map').addEventListener('click', (e) => {
@@ -728,7 +768,7 @@ $('map').addEventListener('click', (e) => {
 })
 $('playBtn').addEventListener('click', () => { audio.unlock(); audio.play('click'); const i = save.sel; platform.interstitial(() => startRun(i)) })
 
-function showResult(s, old) {
+function showResult(s, old, coins = 0) {
   hideAll(); $('result').classList.remove('hide')
   const win = M.result === 'win', n = M.line[0].length
   $('resTitle').textContent = t(M.result); $('resTitle').className = win ? '' : 'lose'
@@ -743,6 +783,8 @@ function showResult(s, old) {
   $('resGold').innerHTML = [['slam', 'gSlam'], ['kside', 'gKside'], ['walkoff', 'gWalkoff']].map(([k, key]) => `<span class="${s.gold.includes(k) ? 'on' : ''}">${t(key)}</span>`).join('')
   for (let i = 0; i < s.stars; i++) setTimeout(() => audio.play('star', 1, 1 + i * 0.12), 250 + i * 250)
   if (s.gold.length) setTimeout(() => audio.play('gold'), 1100)
+  $('resCoinN').textContent = t('tr_coin', { n: coins }); $('resCoins').classList.toggle('hide', !coins); if (coins) setTimeout(() => audio.play('score'), 1250)
+  $('resTrain').textContent = t('tr_ground')
   const hasNext = win && game.team + 1 < TEAMS.length
   $('nextBtn').textContent = t(hasNext ? 'next' : win ? 'map' : 'retry'); $('nextBtn').dataset.act = hasNext ? 'next' : win ? 'map' : 'retry'
   $('retryBtn').textContent = t('retry'); $('retryBtn').classList.toggle('hide', !win); $('mapBtn').textContent = t('map'); $('mapBtn').classList.toggle('hide', !hasNext && win)
@@ -753,6 +795,229 @@ $('nextBtn').addEventListener('click', () => { audio.play('click'); const a = $(
 $('retryBtn').addEventListener('click', () => { audio.play('click'); const i = game.team; platform.interstitial(() => startRun(i)) })
 $('mapBtn').addEventListener('click', () => { audio.play('click'); toMap() })
 $('moreBtn').addEventListener('click', () => { audio.play('click'); oneMore() })
+$('resTrain').addEventListener('click', () => { audio.play('click'); showHub() })
+
+// ---------------------------------------------------------------- the training ground: six drills on the match's own controls (rules in train.js, numbers in BALANCE.md '훈련')
+let drill = null
+const DRILL_BAT = 2 // my number 3 takes the batting drills (tools/drills.mjs the same)
+const NO_DEF = { rng: 0.02, arm: 1 } // nobody fields in a drill: the ball carries where it carries
+const PRACTICE = { ...TEAMS[0].look, cap: 0x8a93a6, jersey: 0xe9edf2, trim: 0x5d6678, pants: 0xcfd5de, extra: '' } // the coach and the partner wear practice grey
+const drillSweep = () => { const k = drill.key, i = drill.i; return k === 'bullpen' ? bullpenSweep(i) : k === 'longtoss' ? ltSweep(i) : spinSweep(i) }
+const drillCost = (k) => costOf(save.train[DRILLS[k].stat], !save.trDone.includes(k))
+// why a drill can't start now ('' = it can)
+function drillBlock(k) { const D = DRILLS[k], p = save.train[D.stat]; return D.arm && save.armRest ? 'tr_rest' : p >= PMAX ? 'tr_max' : p >= trCap() ? 'tr_capped' : save.coins < drillCost(k) ? 'poor' : '' }
+// the marks: the mitt to hit (a pulsing ring), where a breaking ball starts, the colour dot on a tracking ball, the distance flags
+// the mitt: a bright spot the size of the 3-point catch (0.06 m) and a ring the size of the 2-point one (0.15 m)
+const mittMark = new THREE.Group(); mittMark.visible = false; scene.add(mittMark)
+for (const [g, c, o] of [[new THREE.CircleGeometry(0.06, 24), 0xff7a2a, 0.6], [new THREE.RingGeometry(0.052, 0.068, 28), 0xffffff, 1], [new THREE.RingGeometry(0.138, 0.156, 36), 0xff7a2a, 0.85]]) { const m = new THREE.Mesh(g, zMat(c, o)); m.renderOrder = 8; mittMark.add(m) }
+const startMark = new THREE.Mesh(new THREE.RingGeometry(0.05, 0.068, 28), zMat(0xffffff, 0.9)); startMark.renderOrder = 8; startMark.visible = false; scene.add(startMark)
+const dotMark = new THREE.Mesh(new THREE.CircleGeometry(1, 20), zMat(0x2fd06a, 1)); dotMark.renderOrder = 10; dotMark.visible = false; scene.add(dotMark)
+const dotV = new THREE.Vector3()
+let flags = null
+function buildFlags() {
+  flags = new THREE.Group(); scene.add(flags)
+  const pole = basic(0xffffff, { fog: false }), cols = ['#7dff8a', '#ffd23a', '#ff8fa0']
+  BP_FLAGS.forEach((d, i) => {
+    const a = [-0.32, 0, 0.32][i], g = new THREE.Group(); g.position.set(Math.sin(a) * d, 0, -Math.cos(a) * d); g.rotation.y = -a
+    const p = new THREE.Mesh(BOX, pole); p.scale.set(0.16, 3.6, 0.16); p.position.y = 1.8; g.add(p)
+    const cv = document.createElement('canvas'); cv.width = 256; cv.height = 128; const c = cv.getContext('2d')
+    c.fillStyle = cols[i]; c.fillRect(0, 0, 256, 128); c.lineWidth = 12; c.strokeStyle = '#2b2438'; c.strokeRect(6, 6, 244, 116)
+    c.font = '900 74px Arial, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#2b2438'; c.fillText(Math.round(d * TR.DIST) + ' m', 128, 68)
+    const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.3), basic(0xffffff, { map: tx, side: THREE.DoubleSide, fog: false })); f.position.set(1.38, 2.9, 0); g.add(f)
+    flags.add(g)
+  })
+}
+function startDrill(key, force = false) {
+  const why = force ? '' : drillBlock(key)
+  if (why) { audio.play('deny'); toast(t(why === 'tr_rest' ? 'tr_rest_t' : why)); return }
+  const D = DRILLS[key], base = rivalSide(0)
+  hideAll(); if (rvSet) dropSet(rvSet)
+  rv = { ...base, id: 'practice', abbr: 'PRC', look: PRACTICE, boss: false, theme: 'day', traits: [], ring: key === 'track' ? 0 : 9, win: winKOf(save.train), pit: key === 'track' ? { ...TRACK_PIT, hand: 'R' } : { ...base.pit, hand: 'R' } }
+  applyTraining(); rvSet = makeSet(rv.look, rv); M = newMatch(rv, me); stadium.setTheme('day', rv.look)
+  drill = { key, D, i: 0, score: 0, cost: force ? 0 : drillCost(key), ltD: LT.d0, d: LT.d0, tx: 0, ty: K.ZY, q: null, pend: null, toss: null, dot: 0, mate: null }
+  M.half = D.side === 'bat' ? 1 : 0; M.at[1] = DRILL_BAT
+  $('hud').classList.remove('hide'); $('hud').classList.add('drill'); setupHud(); hint('')
+  game.state = 'run'; game.np = [0, 0]; game.no = [0, 0]; game.gs = { perfect: 0, good: 0, miss: 0 }; game.prevOuts = 0; game.t0 = game.time; aim.last = ''; aim.rep = 0; timers.length = 0; fl = pl = foul = null
+  if (key !== 'spin') aim.type = 'fb'
+  $('drillTip').textContent = t('tip_' + key); drillHud()
+  setSides(); ump.root.visible = false; for (const h of heat) h.visible = false; camMode(M.half ? 'bat' : 'pov'); setPhase('intro')
+  card(t('tr_' + key), t('tip_' + key), M.half === 1); audio.play('intro'); stadium.cheer = 0.2
+  audio.unlock(); applyVolume(); last = performance.now()
+  platform.message('gameplay_started'); platform.track('drill_start', { drill: key })
+}
+function drillHud() {
+  $('dName').textContent = t('tr_' + drill.key); $('dScore').textContent = drill.key === 'bp' ? drill.score + ' m' : drill.score
+  $('dDots').innerHTML = Array.from({ length: drill.D.n }, (_, i) => `<i class="${i < drill.i ? 'u' : i === drill.i ? 'c' : ''}"></i>`).join('')
+}
+function drillBegin() { hideCard(); setSides(); batterIn(); drillSet(); camMode(M.half ? 'bat' : 'pov'); setPhase('up') }
+function drillNext() {
+  if (drill.i >= drill.D.n) return drillDone()
+  pl = fl = foul = null; game.slow = 1; batterIn(); drillSet(); camMode(M.half ? 'bat' : 'pov', false); setPhase('up')
+}
+// before each ball: the mitt, the partner, who stands where
+function drillSet() {
+  const k = drill.key, i = drill.i, F = defSet.field
+  M.balls = M.strikes = M.outs = 0; M.bases = [null, null, null]; runners = []
+  ump.root.visible = false; for (const h of heat) h.visible = false
+  mittMark.visible = startMark.visible = dotMark.visible = false
+  if (k === 'bp' && !flags) buildFlags(); if (flags) flags.visible = k === 'bp'
+  if (M.half === 1) { if (k !== 'track') for (const key in F) if (key !== 'P' && key !== 'C') F[key].root.visible = false; return } // the coach throws, nobody fields
+  offSet.bat.root.visible = false; useZone(null); zone.scale.y = 1; zone.position.y = 0 // nobody at the plate: the plain zone
+  if (k === 'longtoss') {
+    for (const f of Object.values(F)) f.root.visible = false
+    const d = drill.d = i >= LT.stretch ? LT.pull : drill.ltD, m = drill.mate = rvSet.field.SS
+    m.root.visible = true; m.root.position.set(0.1, 0, K.REL_Z + d * 0.5); m.root.rotation.y = Math.PI; m.job = 'ready'; setMood(m, 'happy')
+    const e = $('speed'); e.textContent = d + ' m'; e.classList.add('on'); clearTimeout(speedT)
+    return
+  }
+  if (k === 'spin') {
+    aim.type = spinType(i); showGrip(aim.type); [drill.tx, drill.ty] = spinMitt(aim.type, save.hand)
+    const f = makePitch(aim.type, myPit.v, drill.tx, drill.ty, myPit.brk, 0.2, save.hand); startMark.position.set(drill.tx - f.bx, drill.ty - f.by, -0.012); startMark.visible = true
+  } else [drill.tx, drill.ty] = bullpenMitt(i)
+  mittMark.position.set(drill.tx, drill.ty, -0.012); mittMark.visible = true; F.C.mx = drill.tx; F.C.my = drill.ty - K.ZY
+}
+// a ball reached the mitt (pitching drills, pitch tracking, a miss or a take in the batting drills)
+function drillBall(p) {
+  const k = drill.key; let pts = 0, word
+  if (k === 'bullpen' || k === 'spin') { pts = k === 'spin' ? scoreSpin(fl.cls, p.cx, p.cy, drill.tx, drill.ty) : scoreMitt(p.cx, p.cy, drill.tx, drill.ty); word = t(['ball', 'strike', 'good', 'pop'][pts]); speedTag(p) }
+  else if (k === 'track') { const z = inZone(p.cx, p.cy); pts = scoreTrack(drill.i, z, fl.swung); word = t(fl.swung ? (z ? 'tk_swing' : 'tk_chase') : (z ? 'tk_lookK' : 'tk_take')) }
+  else word = t(fl.swung ? 'strike' : 'ball')
+  drillAdd(pts, word)
+}
+function drillHit(play, cls) {
+  if (drill.key === 'fronttoss') { const r = scoreToss(cls, fl.e, drill.q.side); drill.pend = { pts: r.pts, word: r.sq ? t('ft_square') : t(cls === 'weak' ? (fl.e < 0 ? 'early' : 'late') : cls) } }
+  else { const r = bpScore(play); drill.pend = { pts: r.pts, word: r.hr ? t('hr') : r.m + ' m' } }
+}
+function drillAdd(pts, word, toCall = true) {
+  drill.score += pts; drill.i++; drillHud()
+  const top = drill.key === 'bp' ? pts >= 100 : pts >= 3
+  banner(word, top ? 'hr' : pts > 0 ? 'good' : 'bad', pts > 0 ? '+' + pts : '', top ? 1.1 : 0.8)
+  if (pts > 0) audio.play(top ? 'star' : 'tick'); if (top) stadium.cheer = 0.6
+  if (toCall) { game.callRes = null; game.callDur = 0.8; setPhase('call') }
+}
+// long toss: a high arc to the partner (gold = in the glove, green = one hop, red = short); pull-downs on a line with the speed gun
+function ltThrow(r) {
+  const i = drill.i, pull = i >= LT.stretch, d = drill.d, gold = r.cls === 'perfect', good = r.cls === 'good', m = drill.mate
+  const A = [-0.32, 1.42, -5.1], G = [m.root.position.x + 0.15, 1.15, m.root.position.z - 0.3], at = (f) => [lerp(A[0], G[0], f), 0.05, lerp(A[2], G[2], f)]
+  const h = pull ? 0.25 + d * 0.01 : 1.4 + d * 0.07, T = pull ? 0.32 + d * 0.012 : 0.75 + d * 0.018
+  const segs = gold ? [{ a: A, b: G, h, T }] : good ? [{ a: A, b: at(0.82), h: h * 0.8, T: T * 0.85 }, { a: at(0.82), b: G, h: 0.45, T: 0.32 }] : [{ a: A, b: at(0.58), h: h * 0.55, T: T * 0.7 }, { a: at(0.58), b: at(0.7), h: 0.18, T: 0.3 }]
+  drill.toss = { segs, k: 0, t: 0, r, pull, gold, good }
+  aim.on = false; hint(''); reticle.visible = false; game.np[0]++
+  banner(t(gold ? 'perfect' : good ? 'good' : 'miss'), (gold ? 'good' : good ? 'cool' : 'bad') + ' gw', '', 0.7); if (gold) audio.play('lock')
+  if (pull) speedTag({ kmh: Math.round(myPit.v * (gold ? GAUGE.bonus.v : 1) * 10), type: 'fb' })
+  audio.play('throw'); ball.set(A[0], A[1], A[2]); ballG.visible = true; m.job = 'ready'; setPhase('toss')
+}
+function stepToss(dt) {
+  const T = drill.toss, s = T.segs[T.k]; T.t += dt; const u = Math.min(1, T.t / s.T)
+  ball.set(lerp(s.a[0], s.b[0], u), lerp(s.a[1], s.b[1], u) + 4 * s.h * u * (1 - u), lerp(s.a[2], s.b[2], u))
+  if (Math.random() < 0.6) spark(ball.x, ball.y, ball.z, 0, 0, 0, 0.14, 0.03, 0xffffff, 0)
+  if (u < 1) return
+  if (T.k + 1 < T.segs.length) { T.k++; T.t = 0; audio.play('thud', 0.6); burst(ball.x, 0.05, ball.z, 5, [0xe6c79a, 0xffffff], 2, 1, 0.05, 0.3); return }
+  const m = drill.mate
+  if (T.gold || T.good) { audio.play('pop'); m.job = 'reach'; ballG.visible = false; burst(ball.x, ball.y, ball.z, T.gold ? 12 : 6, [0xffd84a, 0xffffff], 2, 0.8, 0.04, 0.4, 3) } else { audio.play('thud', 0.5); setMood(m, 'sad') }
+  if (T.gold && !T.pull) drill.ltD += LT.step // a clean one: the partner steps back
+  drillAdd(ltScore(drill.i, T.r.cls), t(T.gold ? 'lt_catch' : T.good ? 'lt_bounce' : 'lt_short'))
+}
+// the drill is over: pay, grow the stat, rest the arm, back to the training ground with the medal
+function drillDone() {
+  const k = drill.key, D = drill.D, before = save.train[D.stat], medal = medalOf(k, drill.score), after = grow(before, medal, trCap())
+  save.coins = Math.max(0, save.coins - drill.cost); save.train[D.stat] = after; if (!save.trDone.includes(k)) save.trDone.push(k); save.armRest = D.arm; save.drills++
+  writeSave(); applyTraining()
+  const res = game.lastDrill = { key: k, score: drill.score, medal, stat: D.stat, before, after, cost: drill.cost }
+  platform.track('drill_done', { drill: k, score: drill.score, medal })
+  drillClear(); showHub(res)
+}
+function drillClear() {
+  drill = null; mittMark.visible = startMark.visible = dotMark.visible = false; if (flags) flags.visible = false
+  $('hud').classList.remove('drill'); $('speed').classList.remove('on'); ballG.visible = ring.visible = reticle.visible = landMark.visible = false; hint(''); platform.message('gameplay_stopped')
+}
+
+// the training ground screen: my kid on the field, the six stats as a hexagon, the six drill cards
+const HUB_ICON = {
+  bullpen: '<svg viewBox="0 0 36 30"><circle cx="18" cy="15" r="13" fill="#fff" stroke="#2b2438" stroke-width="3"/><circle cx="18" cy="15" r="8" fill="#ff6b7d" stroke="#2b2438" stroke-width="2.5"/><circle cx="18" cy="15" r="3" fill="#fff"/></svg>',
+  longtoss: '<svg viewBox="0 0 36 30"><path d="M4 27 Q17 -7 31 23" fill="none" stroke="#2b2438" stroke-width="3" stroke-dasharray="4 4" stroke-linecap="round"/><circle cx="29" cy="21" r="5" fill="#fff" stroke="#2b2438" stroke-width="2.5"/></svg>',
+  spin: '<svg viewBox="0 0 36 30"><circle cx="14" cy="15" r="10" fill="#fff" stroke="#2b2438" stroke-width="3"/><path d="M8.5 8.5 Q14 15 8.5 21.5 M19.5 8.5 Q14 15 19.5 21.5" fill="none" stroke="#e8453c" stroke-width="2"/><path d="M27 4 Q35 14 28 25" fill="none" stroke="#2b2438" stroke-width="3" stroke-linecap="round"/><path d="M24 22 L28 25.5 L31 21" fill="none" stroke="#2b2438" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+  fronttoss: '<svg viewBox="0 0 36 30"><path d="M4 3 H21 V27 H4 Z M4 11 H21 M4 19 H21 M9.7 3 V27 M15.3 3 V27" fill="#e9f7ff" stroke="#2b2438" stroke-width="2" stroke-linejoin="round"/><circle cx="29" cy="15" r="5" fill="#fff" stroke="#2b2438" stroke-width="2.5"/></svg>',
+  bp: '<svg viewBox="0 0 36 30"><path d="M5 26 L23 8" stroke="#2b2438" stroke-width="7.5" stroke-linecap="round"/><path d="M5 26 L23 8" stroke="#e7b46a" stroke-width="3.5" stroke-linecap="round"/><circle cx="29" cy="7" r="5" fill="#fff" stroke="#2b2438" stroke-width="2.5"/><path d="M25 17 H33 M28 22 H33" stroke="#2b2438" stroke-width="2.5" stroke-linecap="round"/></svg>',
+  track: '<svg viewBox="0 0 36 30"><path d="M3 15 Q18 1 33 15 Q18 29 3 15 Z" fill="#fff" stroke="#2b2438" stroke-width="3" stroke-linejoin="round"/><circle cx="18" cy="15" r="6" fill="#2fd06a" stroke="#2b2438" stroke-width="2.5"/><circle cx="16" cy="13" r="1.8" fill="#fff"/></svg>',
+}
+const HEX_R = 76, hexA = (i) => (-90 + 60 * i) * Math.PI / 180, HEX_C = ['#ff8fa0', '#ff8fa0', '#ff8fa0', '#7fd0ff', '#7fd0ff', '#7fd0ff']
+const hexXY = (i, v) => [Math.cos(hexA(i)) * HEX_R * v / 100, Math.sin(hexA(i)) * HEX_R * v / 100]
+const hexPts = (vals) => vals.map((v, i) => hexXY(i, v).map((x) => x.toFixed(1)).join(',')).join(' ')
+function drawHex(P) {
+  const cap = 50 + trCap(), vals = STATS.map((s) => 50 + P[s]), poly = (v, a) => `<polygon points="${hexPts(STATS.map(() => v))}" ${a}/>`
+  let h = poly(100, 'fill="rgba(43,36,56,.6)" stroke="#2b2438" stroke-width="6" stroke-linejoin="round"') + [62.5, 75, 87.5].map((v) => poly(v, 'fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1.5"')).join('')
+  h += STATS.map((s, i) => { const [x, y] = hexXY(i, 100); return `<line x1="0" y1="0" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" stroke="#fff" stroke-opacity=".3" stroke-width="1.5"/>` }).join('')
+  if (cap < 100) h += poly(cap, 'fill="none" stroke="#fff" stroke-opacity=".8" stroke-width="2.5" stroke-dasharray="5 5"')
+  h += `<polygon id="hexVal" points="${hexPts(vals)}" fill="rgba(255,210,58,.5)" stroke="#ffd23a" stroke-width="3.5" stroke-linejoin="round"/>`
+  h += STATS.map((s, i) => { const [x, y] = hexXY(i, vals[i]); return `<circle id="hd_${s}" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="6" fill="${HEX_C[i]}" stroke="#2b2438" stroke-width="2.5"/>` }).join('')
+  h += STATS.map((s, i) => { const a = hexA(i), x = Math.cos(a) * (HEX_R + 30), y = Math.sin(a) * (HEX_R + 22) + 3; return `<text x="${x.toFixed(1)}" y="${(y - 9).toFixed(1)}" text-anchor="middle" font-size="14" fill="#fff">${t('ss_' + s)}</text><text id="hn_${s}" x="${x.toFixed(1)}" y="${(y + 12).toFixed(1)}" text-anchor="middle" font-size="23" fill="${HEX_C[i]}">${vals[i]}</text>` }).join('')
+  $('trHex').innerHTML = h
+}
+function hexTween(stat, from, to) {
+  const t0 = performance.now(), P = { ...save.train }, i = STATS.indexOf(stat)
+  const step = (now) => {
+    if (game.state !== 'hub' || !$('hexVal')) return
+    const u = Math.min(1, (now - t0) / 700), e = 1 - Math.pow(1 - u, 3); P[stat] = from + (to - from) * e
+    $('hexVal').setAttribute('points', hexPts(STATS.map((s) => 50 + P[s]))); const [x, y] = hexXY(i, 50 + P[stat]); $('hd_' + stat).setAttribute('cx', x.toFixed(1)); $('hd_' + stat).setAttribute('cy', y.toFixed(1)); $('hn_' + stat).textContent = Math.round(50 + P[stat])
+    if (u < 1) requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+}
+function renderCards() {
+  const nx = nextDrill(save.train, save.armRest, trCap()), cap = trCap()
+  $('trRest').classList.toggle('hide', !save.armRest); $('trRest').innerHTML = `<i class="ice"></i>${t('rest')}`
+  $('trCards').innerHTML = DRILL_KEYS.map((k) => {
+    const D = DRILLS[k], p = save.train[D.stat], why = drillBlock(k), cost = drillCost(k), full = p >= cap
+    const cls = ['tcard', D.side, k === nx ? 'next' : '', why === 'tr_rest' ? 'rest' : '', why === 'poor' ? 'poor' : '', full ? 'max' : ''].join(' ')
+    return `<button class="${cls}" data-k="${k}" data-next="${t('tr_next')}">${why === 'tr_rest' ? '<i class="ice"></i>' : ''}${HUB_ICON[k]}<b>${t('tr_' + k)}</b><span class="sv">${t('st_' + D.stat)} <em>${50 + p}</em></span><span class="bar"><i style="width:${50 + p}%"></i>${cap < PMAX ? `<s style="left:${50 + cap}%"></s>` : ''}</span><span class="cost">${full ? t('tr_max') + (cap < PMAX ? ' ' + (50 + cap) : '') : cost ? `<i class="coin"></i>${cost}` : t('free')}</span></button>`
+  }).join('')
+}
+// the camera puts my kid in the middle of the stage box (the scene shows through it), big enough to fill it
+function hubView() {
+  if (game.state !== 'hub') return
+  const r = $('trStage').getBoundingClientRect(), W = innerWidth, H = innerHeight
+  if (!r.width || !r.height) { camera.clearViewOffset(); return }
+  camera.setViewOffset(W, H, W / 2 - (r.left + r.width / 2), H / 2 - (r.top + r.height / 2), W, H)
+  const vh = Math.max(1.75 * H / (0.9 * r.height), 1.3 * H / (0.9 * r.width)); cam.hubFov = Math.max(12, Math.min(75, 2 * Math.atan(vh / 2 / 3.86) * 180 / Math.PI)); cam.snap = true
+}
+addEventListener('resize', () => setTimeout(hubView, 60))
+function showHub(res) {
+  hideAll(); hideCard(); $('banner').className = ''; $('train').classList.remove('hide'); game.state = 'hub'; game.auto = game.auto && !!res
+  for (const st of [mySet, rvSet]) if (st) for (const k of st.all) k.root.visible = false
+  ump.root.visible = false; ballG.visible = ring.visible = reticle.visible = landMark.visible = false; for (const h of heat) h.visible = false
+  stadium.setTheme('day', MINE.look); stadium.cheer = 0.2
+  const k = mySet.bat, b = me.lineup[DRILL_BAT]; setVariant(k, b.v, b.no); k.root.visible = true; k.root.position.set(0, 0, 0.9); k.root.rotation.y = 0.3; k.root.scale.setScalar(1 + 0.12 * meanF(save.train)); k.job = 'idle'; setMood(k, 'happy'); if (k.bat) k.bat.visible = false
+  cam.focus.set(0, 0, 0.9); camMode('hub')
+  $('trTitle').textContent = t('tr_ground'); $('trPlay').textContent = t('play'); $('trCoins').textContent = save.coins
+  const P = { ...save.train }; if (res) P[res.stat] = res.before
+  drawHex(P); renderCards(); $('trPop').classList.add('hide')
+  hubView(); if (res) showPop(res)
+  audio.music(true); applyVolume(); last = performance.now()
+}
+function showPop(res) {
+  const D = DRILLS[res.key]
+  $('popMedal').className = 'medal ' + (res.medal || 'none'); $('popName').textContent = t(res.medal ? 'md_' + res.medal : 'md_none')
+  $('popScore').textContent = `${t('tr_' + res.key)} · ${res.key === 'bp' ? res.score + ' m' : res.score + ' / ' + D.max}`
+  $('popUp').innerHTML = `${t('st_' + res.stat)} ${50 + res.before} → <em>${50 + res.after}</em> (+${res.after - res.before})`
+  const nx = nextDrill(save.train, save.armRest, trCap()), again = !drillBlock(res.key) ? res.key : nx && !drillBlock(nx) ? nx : '', a = $('popAgain')
+  a.dataset.k = again; a.innerHTML = again ? `${again === res.key ? t('tr_again') : t('tr_' + again)} <span class="cn">${drillCost(again) ? `<i class="coin"></i>${drillCost(again)}` : t('free')}</span>` : t('play')
+  $('popBack').textContent = t('tr_back'); $('trPop').classList.remove('hide')
+  audio.play(res.medal === 'gold' ? 'gold' : 'star')
+  setTimeout(() => { if (game.state !== 'hub') return; hexTween(res.stat, res.before, res.after); const k = mySet.bat; k.job = 'cheer'; k.t = 0; setMood(k, 'wow'); confetti(0, 2.2, 0.9, 36); audio.play('star', 1, 1.25) }, 750)
+  setTimeout(() => { if (game.state !== 'hub') return; const k = mySet.bat; k.job = 'idle'; setMood(k, 'happy') }, 2700)
+}
+$('trCards').addEventListener('click', (e) => { const c = e.target.closest('.tcard'); if (!c) return; audio.unlock(); const k = c.dataset.k, why = drillBlock(k); if (why) { audio.play('deny'); toast(t(why === 'tr_rest' ? 'tr_rest_t' : why)); return } audio.play('click'); startDrill(k) })
+// a rest day: the arm recovers for free (a batting drill or a match does it too)
+$('trRest').addEventListener('click', () => { audio.unlock(); audio.play('click'); save.armRest = false; writeSave(); renderCards(); toast(t('rest_tip')); const k = mySet.bat; k.job = 'cheer'; k.t = 0; setTimeout(() => { if (game.state === 'hub') k.job = 'idle' }, 1200) })
+$('trBack').addEventListener('click', () => { audio.play('click'); showTitle() })
+$('trPlay').addEventListener('click', () => { audio.unlock(); audio.play('click'); const i = save.sel; platform.interstitial(() => startRun(i)) })
+$('trInfo').addEventListener('click', (e) => { e.stopPropagation(); openNote('d_' + (nextDrill(save.train, save.armRest, trCap()) || 'bullpen')) })
+$('trBtn').addEventListener('click', () => { audio.unlock(); audio.play('click'); showHub() })
+$('popAgain').addEventListener('click', () => { audio.play('click'); const k = $('popAgain').dataset.k; if (k) startDrill(k); else { const i = save.sel; platform.interstitial(() => startRun(i)) } })
+$('popBack').addEventListener('click', () => { audio.play('click'); $('trPop').classList.add('hide') })
+$('dInfo').addEventListener('click', (e) => { e.stopPropagation(); if (drill) openNote('d_' + drill.key) })
 
 // settings: the same rows in the settings screen and in the pause screen
 function optRows(host, again) {
@@ -778,13 +1043,13 @@ $('quitBtn').addEventListener('click', () => { audio.play('click'); $('pause').c
 // ---------------------------------------------------------------- notes: real pitching / batting know-how (notes.js), opened from an ⓘ or the settings.
 // The match waits while it is open; a tap anywhere but the page tabs closes it.
 const NOTE_KEYS = [...TYPES, 'zone', 'match', 'bat'], note = { prev: '' }
-const noteLabel = (k) => k === 'zone' ? t('nZone') : k === 'match' ? t('nMatch') : k === 'bat' ? t('nBat') : t(k)
+const noteLabel = (k) => k.startsWith('d_') ? t('tr_' + k.slice(2)) : k === 'zone' ? t('nZone') : k === 'match' ? t('nMatch') : k === 'bat' ? t('nBat') : t(k)
 function openNote(key) {
   if ($('note').classList.contains('hide')) { note.prev = game.state; if (game.state === 'run') { game.state = 'note'; aim.on = false } }
   const lines = (NOTES[lang] || NOTES.en)[key] || NOTES.en[key] || [], esc = (x) => String(x).replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c])
   let html = '', head = ''
   for (const [h, l] of lines) { if (h !== head) { html += `<h4>${esc(h)}</h4>`; head = h } html += `<p>${esc(l)}</p>` }
-  $('noteTabs').innerHTML = NOTE_KEYS.map((k) => `<button data-k="${k}" class="${k === key ? 'on' : ''}">${esc(noteLabel(k))}</button>`).join('')
+  $('noteTabs').innerHTML = (key.startsWith('d_') ? DRILL_KEYS.map((k) => 'd_' + k) : NOTE_KEYS).map((k) => `<button data-k="${k}" class="${k === key ? 'on' : ''}">${esc(noteLabel(k))}</button>`).join('')
   $('noteTitle').textContent = noteLabel(key); $('noteBody').innerHTML = html; $('noteClose').textContent = t('noteClose')
   $('note').classList.remove('hide'); $('noteBox').scrollTop = 0
   const on = $('noteTabs').querySelector('.on'); if (on) on.scrollIntoView({ inline: 'center', block: 'nearest' })
@@ -809,7 +1074,7 @@ function frame(now) {
     }
   }
   const live = game.state === 'pause' || frozen ? 0 : raw
-  animate(game.state === 'run' ? Math.min(game.frameDt, 0.05) : game.state === 'over' ? live : 0, live)
+  animate(game.state === 'run' ? Math.min(game.frameDt, 0.05) : game.state === 'over' || game.state === 'hub' ? live : 0, live)
   if (game.state !== 'title') renderer.render(scene, camera)
 }
 async function boot() {
@@ -828,6 +1093,7 @@ if (DEBUG) window.__dbg = {
   pMesh, get M() { return M }, get fl() { return fl }, get pl() { return pl }, get rv() { return rv }, get rvSet() { return rvSet }, get runners() { return runners },
   startRun, endRun, toMap, showTitle, swing, throwPitch, startGauge, stopGauge, aimAt, startPlay, beginHalf, batterUp, setPhase, camMode, fireworks, banner, selectType,
   auto(on = true, skill = 0.7) { game.auto = on; game.skill = skill },
+  startDrill, showHub, get drill() { return drill },
   // put the game into the player's at-bat right now (pictures)
   toBat() { M.half = 1; M.outs = 0; beginHalf() },
   hit(v = 33, a = 28, th = 4, cls = 'perfect') { fl = fl || { pitch: makePitch('fb', 13, 0, K.ZY), e: 0 }; ball.set(0, 0.9, -0.3); startPlay({ v, a, th, cls }, cls) },
