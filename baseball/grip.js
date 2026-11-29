@@ -31,15 +31,17 @@ export const SPIN = {
 // how the ball is turned: V = the ball's own direction facing you, U = the one pointing up the picture (towards the plate)
 const V4 = [S2, S2, 0], U4 = [S2, -S2, 0] // four-seam look: the fingers run along the ball's equator and cross the horseshoe twice
 const V2 = [0, 0, 1], U2 = [-S2, S2, 0]   // two-seam look: the two narrow seams run up the picture, 0.4 R either side of the middle
+const VS = [0.283, 0.283, 0.917]          // with U2: one of those seams runs right up the middle of the picture (the other 0.73 R to the left)
 // per pitch: look = [V, U, tip the ball towards the plate, roll the picture], hand = [shift x, shift y (up = ball deeper in the hand), turn],
 // fingers = the fingers on top of the ball: [tip x, tip y, bow] (index first), knuckle = bent fingertips dug in, change = index + thumb make an O
 export const GRIP = {
   // four-seam: index + middle together straight across the horseshoe, ball out in the fingertips
   fb: { look: [V4, U4, 0, 0], hand: [0, 0, 0], fingers: [[-0.17, -0.54, 0], [0.19, -0.62, 0]] },
-  // curve: index + middle together, the middle finger lying along one long seam, the hand turned (karate-chop angle), the ball a bit deeper
-  cv: { look: [V2, U2, 0.3, -0.35], hand: [0.62, -0.2, -0.35], fingers: [[-0.19, -0.24, 0], [0.11, -0.45, 0]] },
-  // slider: fingers together but off to the outside of the ball, the middle finger riding the right-hand seam
-  sl: { look: [V2, U2, 0, 0.3], hand: [-0.11, 0, 0.3], fingers: [[0.18, -0.42, 0], [0.54, -0.42, 0]] },
+  // curve: index + middle together, the middle finger lying ON one long seam (the ball turned so that seam runs up the middle), the ball a bit deeper.
+  // Every card keeps the arm straight up: a grip chart shows where the fingers sit, not the release (user 11-29: a tilted hand read as a sidearm throw)
+  cv: { look: [VS, U2, 0, 0], hand: [-0.24, -0.2, 0], fingers: [[-0.5, -0.58, 0], [-0.16, -0.68, 0]] },
+  // slider: fingers together but off to the outside of the ball (right), the middle finger riding the right-hand narrow seam, the ball out in the fingers
+  sl: { look: [V2, U2, 0, 0], hand: [0.3, 0, 0], fingers: [[0.02, -0.56, 0], [0.37, -0.64, 0]] },
   // circle change: index + thumb close an O on the side, middle + ring over the top, the ball deep in the palm
   ch: { look: [V4, U4, -0.12, 0], hand: [0.14, -0.28, 0], fingers: [[-0.02, -0.6, 0], [0.38, -0.5, 0]], change: 1 },
   // two-seam / sinker: index + middle lying right along the two narrow seams

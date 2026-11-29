@@ -1,7 +1,7 @@
 // Mochi Baseball: the ballpark. Field picture painted once on a canvas, chalk and bases as meshes, a wall all the way round,
 // stands with a crowd that jumps, a scoreboard that shows the real line score, light towers, and four kinds of weather.
-import { THREE, basic, lam, toon, tp, BOX, CYL, BALL_S } from './kid.js?v=d246072'
-import { K, BASES, fenceR } from './sim.js?v=d246072'
+import { THREE, basic, lam, toon, tp, BOX, CYL, BALL_S } from './kid.js?v=fa4cf93'
+import { K, BASES, fenceR } from './sim.js?v=fa4cf93'
 
 const THEMES = {
   day: { sky: ['#2f8ff0', '#9fdcff', '#e6f7ff'], hemi: [0xffffff, 0x8fbf7a, 1.55], sun: [0xfff4dc, 1.7], fog: [0xcfeeff, 120, 420], grass: 0xffffff, crowd: 1, glow: 0 },

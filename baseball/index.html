@@ -3,20 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="build" content="d246072">
+<meta name="build" content="fa4cf93">
 <title>Mochi Baseball</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=d246072">
-<link rel="modulepreload" href="vendor/three.module.min.js?v=d246072">
-<link rel="modulepreload" href="game.js?v=d246072">
-<link rel="modulepreload" href="kid.js?v=d246072">
-<link rel="modulepreload" href="voxel.js?v=d246072">
-<link rel="modulepreload" href="stadium.js?v=d246072">
-<link rel="modulepreload" href="sim.js?v=d246072">
-<link rel="modulepreload" href="teams.js?v=d246072">
-<link rel="modulepreload" href="text.js?v=d246072">
-<link rel="modulepreload" href="sound.js?v=d246072">
-<link rel="modulepreload" href="grip.js?v=d246072">
+<link rel="stylesheet" href="style.css?v=fa4cf93">
+<link rel="modulepreload" href="vendor/three.module.min.js?v=fa4cf93">
+<link rel="modulepreload" href="game.js?v=fa4cf93">
+<link rel="modulepreload" href="kid.js?v=fa4cf93">
+<link rel="modulepreload" href="voxel.js?v=fa4cf93">
+<link rel="modulepreload" href="stadium.js?v=fa4cf93">
+<link rel="modulepreload" href="sim.js?v=fa4cf93">
+<link rel="modulepreload" href="teams.js?v=fa4cf93">
+<link rel="modulepreload" href="text.js?v=fa4cf93">
+<link rel="modulepreload" href="sound.js?v=fa4cf93">
+<link rel="modulepreload" href="grip.js?v=fa4cf93">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -81,7 +81,7 @@
 <script>
 (function () {
   var started = false
-  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=d246072'; document.body.appendChild(s) }
+  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=fa4cf93'; document.body.appendChild(s) }
   // The portal bridge is only loaded inside a portal (an iframe) or with ?bridge: a plain web address never reaches Playgama.
   var want = /[?&]bridge/.test(location.search) || (window.self !== window.top && !/[?&]nobridge/.test(location.search))
   if (!want) { window.__noBridge = true; go(); return }
