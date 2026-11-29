@@ -26,6 +26,16 @@ export const TEXT = {
     tip_bullpen: '미트만 보기', tip_longtoss: '살짝 띄워 · 몸 전체로', tip_spin: '팔은 직구처럼', tip_fronttoss: '안쪽은 앞에서, 바깥은 깊게', tip_bp: '가운데로 라인 드라이브', tip_track: '투수 손부터 보기',
     coins: '코인', free: '무료', poor: '코인 부족', tr_again: '한 번 더', tr_play: '경기', tr_back: '훈련장', md_gold: '금메달', md_silver: '은메달', md_bronze: '동메달', md_none: '메달 없음', tr_max: '최고', tr_coin: '+{n} 코인',
     pop: '팡!', lt_catch: '쏙!', lt_bounce: '원 바운드', lt_short: '짧음', sp_clean: '깨끗한 회전', sp_mixed: '덜 꺾임', sp_slip: '빠짐', ft_square: '정타!', tk_swing: '좋은 스윙', tk_take: '잘 참음', tk_chase: '유인구', tk_lookK: '칠 공', tKingsTr: '킹즈도 훈련 중',
+    // goals (과제) and the leaderboards
+    goals: '과제', rank: '순위', you: '나', noRecord: '아직 기록 없음', claim: '받기', claimed: '받음', goalDone: '과제 달성!', rk_stars: '별 합계', rk_hr: '최장 홈런', coinX2: '코인 ×2', coinX2done: '×2 받음', adTag: 'AD',
+    g_first_hit: '첫 안타', gd_first_hit: '안타 치기', g_first_win: '첫 승리', gd_first_win: '경기 이기기', g_first_hr: '첫 홈런', gd_first_hr: '홈런 치기',
+    g_k10: '탈삼진 10개', gd_k10: '삼진 10개 잡기', g_drill10: '연습 벌레', gd_drill10: '훈련 10번', g_hits30: '안타 제조기', gd_hits30: '안타 30개',
+    g_kside: '삼자 연속 삼진', gd_kside: '한 이닝 세 타자 모두 삼진', g_shutout: '완봉승', gd_shutout: '0점으로 막고 이기기', g_mercy: '콜드승', gd_mercy: '7점 차로 이기기',
+    g_gold3: '금메달 셋', gd_gold3: '훈련 금메달 3개', g_lg1: '동네 리그 우승', gd_lg1: '{t} 이기기', g_walkoff: '끝내기', gd_walkoff: '끝내기로 이기기',
+    g_slam: '만루 홈런', gd_slam: '만루에서 홈런', g_moonshot: '대형 홈런', gd_moonshot: '140 m 넘는 홈런', g_k50: '닥터 K', gd_k50: '삼진 50개 잡기',
+    g_hr10: '홈런왕', gd_hr10: '홈런 10개', g_cycle: '팀 사이클링 히트', gd_cycle: '한 경기에 1루타 · 2루타 · 3루타 · 홈런', g_lg2: '시티 리그 우승', gd_lg2: '{t} 이기기',
+    g_lg3: '스타 리그 우승', gd_lg3: '{t} 이기기', g_stars36: '퍼펙트 시즌', gd_stars36: '모든 팀 별 3개',
+    kidNames: '만두,망고,땅콩,푸딩,두부,와플,호떡,머핀,콩이,보리',
     noAd: '광고 불러오기 실패', skip: '탭해서 넘기기', kmh: 'km/h', batter: '{n}번 타자', inTop: '{n}회 초', inBot: '{n}회 말',
   },
   en: {
@@ -52,6 +62,16 @@ export const TEXT = {
     tip_bullpen: 'Eyes on the mitt', tip_longtoss: 'Slight arc · whole body', tip_spin: 'Same arm as the fastball', tip_fronttoss: 'Inside out front, outside deep', tip_bp: 'Line drives up the middle', tip_track: 'See it from the hand',
     coins: 'Coins', free: 'Free', poor: 'Not enough coins', tr_again: 'Again', tr_play: 'Play', tr_back: 'Training', md_gold: 'Gold', md_silver: 'Silver', md_bronze: 'Bronze', md_none: 'No medal', tr_max: 'Max', tr_coin: '+{n} coins',
     pop: 'POP!', lt_catch: 'CAUGHT!', lt_bounce: 'One hop', lt_short: 'Short', sp_clean: 'CLEAN SPIN', sp_mixed: 'Mixed spin', sp_slip: 'Slipped', ft_square: 'SQUARED UP!', tk_swing: 'Good swing', tk_take: 'Good take', tk_chase: 'Chased', tk_lookK: 'Hittable', tKingsTr: 'Kings train too',
+    // goals and the leaderboards
+    goals: 'Goals', rank: 'Ranking', you: 'You', noRecord: 'No records yet', claim: 'Claim', claimed: 'Done', goalDone: 'Goal complete!', rk_stars: 'Total stars', rk_hr: 'Longest homer', coinX2: 'Coins ×2', coinX2done: '×2 received', adTag: 'AD',
+    g_first_hit: 'First Hit', gd_first_hit: 'Get a hit', g_first_win: 'First Win', gd_first_win: 'Win a match', g_first_hr: 'First Homer', gd_first_hr: 'Hit a home run',
+    g_k10: '10 Strikeouts', gd_k10: 'Strike out 10 batters', g_drill10: 'Gym Rat', gd_drill10: 'Finish 10 drills', g_hits30: 'Hit Machine', gd_hits30: 'Get 30 hits',
+    g_kside: 'Struck Out the Side', gd_kside: 'Three strikeouts in one inning', g_shutout: 'Shutout', gd_shutout: 'Win without giving up a run', g_mercy: 'Mercy Rule', gd_mercy: 'Win by 7 runs',
+    g_gold3: 'Three Golds', gd_gold3: 'Win 3 gold medals in drills', g_lg1: 'Sandlot Champs', gd_lg1: 'Beat the {t}', g_walkoff: 'Walk-off', gd_walkoff: 'Win with a walk-off',
+    g_slam: 'Grand Slam', gd_slam: 'Homer with the bases loaded', g_moonshot: 'Moonshot', gd_moonshot: 'Hit a homer over 140 m', g_k50: 'Dr. K', gd_k50: 'Strike out 50 batters',
+    g_hr10: 'Home Run King', gd_hr10: 'Hit 10 home runs', g_cycle: 'Team Cycle', gd_cycle: 'Single, double, triple and homer in one match', g_lg2: 'City Champs', gd_lg2: 'Beat the {t}',
+    g_lg3: 'Star Champs', gd_lg3: 'Beat the {t}', g_stars36: 'Perfect Season', gd_stars36: '3 stars on every team',
+    kidNames: 'Dumpling,Mango,Peanut,Pudding,Tofu,Waffle,Pancake,Muffin,Bean,Barley',
     noAd: 'No ad right now', skip: 'Tap to skip', kmh: 'km/h', batter: 'Batter {n}', inTop: 'Top {n}', inBot: 'Bot {n}',
   },
 }

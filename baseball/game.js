@@ -1,17 +1,18 @@
 // Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
-import { makeVoxelKid } from './voxel.js?v=69097e4'
-import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=69097e4'
-import { buildStadium } from './stadium.js?v=69097e4'
-import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, botGaugeU, extend, fenceR } from './sim.js?v=69097e4'
-import { TEAMS, LEAGUES, MINE, rivalSide, mySide, myLineup, lineupOf } from './teams.js?v=69097e4'
+import { makeVoxelKid } from './voxel.js?v=ff8fdc5'
+import { numberTextures, THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=ff8fdc5'
+import { buildStadium } from './stadium.js?v=ff8fdc5'
+import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, botGaugeU, extend, fenceR } from './sim.js?v=ff8fdc5'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide, myLineup, lineupOf } from './teams.js?v=ff8fdc5'
 import { STATS, PMAX, DRILLS, DRILL_KEYS, TR, fresh, meanF, capOf, medalOf, gainOf, grow, costOf, matchCoins, nextDrill, trainedPit, trainedLineup, winKOf, ringOf, eyeOf, kingsTrain,
-  bullpenMitt, bullpenSweep, scoreMitt, LT, ltSweep, ltScore, ltNext, spinType, spinSweep, spinMitt, SPIN_GREEN, scoreSpin, tossPitch, scoreToss, bpPitch, bpScore, BP_FLAGS, TRACK_PIT, trackDot, scoreTrack } from './train.js?v=69097e4'
-import { TEXT, LANGS } from './text.js?v=69097e4'
-import { audio } from './sound.js?v=69097e4'
-import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=69097e4'
-import { NOTES } from './notes.js?v=69097e4'
+  bullpenMitt, bullpenSweep, scoreMitt, LT, ltSweep, ltScore, ltNext, spinType, spinSweep, spinMitt, SPIN_GREEN, scoreSpin, tossPitch, scoreToss, bpPitch, bpScore, BP_FLAGS, TRACK_PIT, trackDot, scoreTrack } from './train.js?v=ff8fdc5'
+import { TEXT, LANGS } from './text.js?v=ff8fdc5'
+import { audio } from './sound.js?v=ff8fdc5'
+import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=ff8fdc5'
+import { NOTES } from './notes.js?v=ff8fdc5'
+import { GOALS, ST0, BOARDS, LOCAL_BOARD } from './goals.js?v=ff8fdc5'
 
-const BUILD = '69097e4'
+const BUILD = 'ff8fdc5'
 const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
 // the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
 const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
@@ -22,11 +23,13 @@ const lerp = (a, b, t) => a + (b - a) * t, sat = (x) => Math.max(0, Math.min(1, 
 // ---------------------------------------------------------------- save + words
 const SAVE_KEY = 'mochi-baseball-1'
 // coins + train (P 0..50 per stat, train.js) + armRest + trDone (drills whose free first session is used) came with the training ground
-const save = { stars: {}, gold: {}, music: 0.6, sfx: 0.8, lang: '', shake: true, vib: true, runs: 0, sel: 0, tutBat: 0, tutPitch: 0, type: 'fb', hand: 'R', coins: 0, train: fresh(), armRest: false, trDone: [], drills: 0 }
+const save = { stars: {}, gold: {}, music: 0.6, sfx: 0.8, lang: '', shake: true, vib: true, runs: 0, sel: 0, tutBat: 0, tutPitch: 0, type: 'fb', hand: 'R', coins: 0, train: fresh(), armRest: false, trDone: [], drills: 0, st: { ...ST0 }, goals: {} }
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')) } catch {}
 // an older save (before the training ground) keeps its stars and settings and starts at the base stats with no coins
 save.coins = Math.max(0, Math.floor(+save.coins || 0)); save.train = Object.fromEntries(STATS.map((s) => [s, Math.max(0, Math.min(PMAX, Math.round(+(save.train && save.train[s]) || 0)))]))
 save.armRest = !!save.armRest; save.trDone = Array.isArray(save.trDone) ? save.trDone.filter((k) => DRILLS[k]) : []; save.drills = +save.drills || 0
+// goals (goals.js): counters and the goals whose coins were taken
+save.st = Object.fromEntries(Object.keys(ST0).map((k) => [k, Math.max(0, Math.floor(+(save.st && save.st[k]) || 0))])); save.goals = save.goals && typeof save.goals === 'object' ? save.goals : {}
 const writeSave = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)) } catch {} }
 let lang = TEXT[Q.get('lang')] ? Q.get('lang') : TEXT[save.lang] ? save.lang : String(navigator.language || 'en').startsWith('ko') ? 'ko' : 'en'
 const t = (key, vars) => { let s = TEXT[lang][key] ?? TEXT.en[key] ?? key; if (vars) for (const k in vars) s = s.replace('{' + k + '}', vars[k]); return s }
@@ -74,11 +77,12 @@ const platform = {
       if (state === 'closed' && !this.rewarded && done) setTimeout(end, 500); else end()
     }
   },
-  lastAd: 0, adNext: null,
+  lastAd: 0, adNext: null, since: 0, // since = page time the visit started (performance.now() starts at 0)
   afterAd() { const next = this.adNext; this.adNext = null; clearTimeout(this.adWait); next?.() },
-  // between matches only; never closer than 2.5 minutes; never before the second match
+  // between matches only (the player pressed play after a result or from the map); never closer than 3 minutes, never in the
+  // first 2 minutes of a visit, never before the second match
   interstitial(next) {
-    if (!this.ready || Date.now() - this.lastAd < 150000 || save.runs < 2) { next(); return }
+    if (!this.ready || Date.now() - this.lastAd < 180000 || performance.now() - this.since < 120000 || save.runs < 2) { next(); return }
     this.lastAd = Date.now(); next(); game.adHold = true; this.adPending = true
     this.adNext = () => { game.adHold = false }
     this.adWait = setTimeout(() => { if (!this.adOpen) { this.clearAd(); this.afterAd() } }, 2500) // no ad came: go on
@@ -118,7 +122,7 @@ function makeSet(look, side) {
   set.all = [...Object.values(set.field), set.bat, ...set.run]
   return set
 }
-function dropSet(set) { for (const k of set.all) { scene.remove(k.root); kids.splice(kids.indexOf(k), 1) } for (const n of ['cap', 'jersey', 'trim', 'pants']) set.M[n].dispose() }
+function dropSet(set) { for (const k of set.all) { scene.remove(k.root); kids.splice(kids.indexOf(k), 1); k.num?.material.dispose() } for (const n of ['cap', 'jersey', 'trim', 'pants']) set.M[n].dispose() }
 const me = mySide(), mySet = makeSet(MINE.look, me)
 // the trained stats in a match (train.js): my pitcher (speed, control, break, a wider gold) and my nine's power, set before every match and drill
 const myBase = myLineup(); let myPit = trainedPit(MINE.pit, save.train)
@@ -180,7 +184,8 @@ function stepCamera(dt) {
   switch (cam.mode) {
     // portrait looks a little up in 'bat' and 'cele' (the park's scoreboard stays below the score boxes); 'cele' never backs up past the backstop
     case 'bat': cam.tp.set(0.14, 1.95, 5.4); cam.tl.set(0.1, P ? 1.9 : 1.0, -6); cam.tf = P ? 58 : 34; cam.rate = 6; break
-    case 'pov': cam.tp.set(-0.3, 1.55, -5.6); cam.tl.set(-0.3, 0.95, 0.5); cam.tf = P ? 52 : 33; cam.rate = 6; break
+    // pov leans to the batter's side: a narrow phone screen shows only about 1.3 m each side of the plate, so a lefty (in the other box) was cut off at the edge with his swing
+    case 'pov': { const sx = offSet && offSet.bat.root.visible && offSet.bat.root.position.x > 0 ? 0.3 : -0.3; cam.tp.set(sx, 1.55, -5.6); cam.tl.set(sx, 0.95, 0.5) } cam.tf = P ? 52 : 33; cam.rate = 6; break
     case 'mound': cam.tp.set(1.9, 1.3, -4.6); cam.tl.set(0, P ? 1.25 : 0.8, -9.2); cam.tf = P ? 50 : 44; cam.rate = 6; break // my pitcher throws: seen from the front, face and all
     case 'play': { const d = Math.hypot(ball.x, ball.z); cam.tp.set(ball.x * 0.55, 3.6 + ball.y * 0.5 + d * 0.13, ball.z * 0.55 + 8.5); cam.tl.set(ball.x, Math.max(0.6, ball.y), ball.z); cam.tf = P ? 62 : 40; cam.rate = 4.5; break }
     case 'cele': { const d = P ? 3.2 + cam.n * 0.85 : 4.6; cam.tp.set(cam.focus.x + d * 0.5, 1.3, cam.focus.z + d * 0.9) } cam.tl.set(cam.focus.x, P ? 2.0 : 1.5, cam.focus.z); cam.tf = P ? 50 + cam.n * 3.5 : 34; cam.rate = 5; break
@@ -217,7 +222,7 @@ function banner(text, cls = '', sub = '', dur = 0.9) { const b = $('banner'); $(
 function card(title, sub, off) { const c = $('card'); $('cardTitle').textContent = title; $('cardSub').textContent = sub; c.className = off ? 'off' : ''; void c.offsetWidth }
 const hideCard = () => $('card').classList.add('hide')
 let toastT = 0
-function toast(s) { const e = $('toast'); e.textContent = s; e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600) }
+function toast(s, top = false) { const e = $('toast'); e.textContent = s; e.classList.toggle('top', top); e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600) }
 function flash() { const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = 'on' }
 let speedT = 0
 function speedTag(p) { const e = $('speed'); e.textContent = `${p.kmh} ${t('kmh')} · ${t(p.type)}`; e.classList.add('on'); clearTimeout(speedT); speedT = setTimeout(() => e.classList.remove('on'), 1500) }
@@ -299,7 +304,7 @@ function startRun(idx = save.sel) {
   rvSet = makeSet(rv.look, rv); M = newMatch(rv, me)
   stadium.setTheme(rv.theme, rv.look)
   hideAll(); $('hud').classList.remove('hide'); setupHud(); updateHud(); hint('')
-  game.state = 'run'; game.freeMore = true; game.np = [0, 0]; game.no = [0, 0]; game.gs = { perfect: 0, good: 0, miss: 0 }; game.prevOuts = 0; game.t0 = game.time; aim.last = ''; aim.rep = 0; timers.length = 0; fl = pl = foul = null
+  game.state = 'run'; game.freeMore = true; game.cyc = new Set(); game.x2 = false; game.np = [0, 0]; game.no = [0, 0]; game.gs = { perfect: 0, good: 0, miss: 0 }; game.prevOuts = 0; game.t0 = game.time; aim.last = ''; aim.rep = 0; timers.length = 0; fl = pl = foul = null
   setSides(); camMode('intro'); setPhase('intro')
   card(`${MINE.abbr}  ${t('vs')}  ${rv.abbr}`, teamName(idx) + (myPit.tired ? '  ·  ' + t('tired') : '')); audio.play('intro'); stadium.cheer = 0.6
   audio.unlock(); applyVolume(); last = performance.now()
@@ -444,10 +449,11 @@ function release() {
 }
 function swing() {
   if (!fl || fl.mine || fl.swung || game.phase !== 'flight') return
-  fl.swung = true; fl.e = fl.t - fl.pitch.T; fl.contactAt = fl.t + 0.05; offSet.bat.sw = 0; audio.play('whoosh'); hint('')
+  fl.swung = true; fl.e = fl.t - fl.pitch.T; fl.contactAt = fl.t + 0.05; offSet.bat.sw = 0; offSet.bat.swLead = 0.05; audio.play('whoosh'); hint('')
   if (save.tutBat < 3) { save.tutBat++; writeSave() }
 }
 const U_END = 1 + K.MITT_Z / -K.REL_Z, bp = [0, 0, 0]
+const AI_LEAD = 0.2 // s from the rival's first move to the bat over the plate
 function stepFlight(dt) {
   const p = fl.pitch; fl.t += dt
   const u = fl.t / p.T; pitchPos(p, Math.min(u, U_END), bp); ball.set(bp[0], bp[1], bp[2])
@@ -456,7 +462,8 @@ function stepFlight(dt) {
   if (fl.t < p.T + 0.02 && Math.random() < 0.7) { if (fl.mine) spark(ball.x, ball.y - 0.07, ball.z, 0, 0, 0, 0.1, 0.018, 0xffffff, 0); else spark(ball.x, ball.y, ball.z, 0, 0, 0, 0.16, 0.035, 0xffffff, 0) }
   if (fl.mine) {
     const ai = fl.ai
-    if (ai.swing && !fl.swung && fl.t >= p.T - 0.05) { fl.swung = true; offSet.bat.sw = 0; audio.play('whoosh', 0.7) }
+    // the rival's swing starts early enough to be seen: load and stride, the bat over the plate as the ball gets there (it used to start 0.05 s before, so from the mound he seemed to just stand and the ball flew off)
+    if (ai.swing && !fl.swung && fl.t >= p.T - AI_LEAD) { fl.swung = true; offSet.bat.sw = 0; offSet.bat.swLead = AI_LEAD; audio.play('whoosh', 0.7) }
     if (ai.swing && !fl.done && fl.t >= p.T) {
       fl.done = true
       if (ai.cls === 'foul') return foulBall()
@@ -496,6 +503,7 @@ function callPitch(what, swung) {
   const p = fl.pitch, before = M.strikes, res = countPitch(M, what), mine = M.half === 0
   speedTag(p); game.callRes = res; game.callDur = 0.75
   if (res && res.ev === 'k') {
+    if (mine && !drill) save.st.ks++
     banner(t('k'), mine ? 'good' : 'bad', '', 1.4); audio.play('k'); game.callDur = 1.5; game.shake = 0.06; buzz(60)
     ump.call = 0.001; setMood(offSet.bat, 'sad'); offSet.bat.job = 'sad'
     if (mine) { stadium.cheer = 0.9; audio.play('cheer'); if (M.halfK >= 3) later(0.5, () => banner(t('kside'), 'hr', '', 1.2)) } else { audio.play('aw'); setMood(defSet.field.P, 'happy') }
@@ -577,6 +585,7 @@ function stepPlay(dt) {
 }
 function playBanner() {
   const p = pl.play, r = pl.res, mine = pl.mineBat, sub = r.runs ? t('runs', { n: r.runs }) : ''
+  if (mine && (p.kind === 'hr' || p.kind === 'hit')) { save.st.hits++; game.cyc?.add(p.kind === 'hr' ? 4 : p.n); if (p.kind === 'hr') { save.st.hr++; save.st.longHr = Math.max(save.st.longHr, bpScore(p).m) } }
   if (p.kind === 'hr') { banner(t(pl.slam ? 'slam' : 'hr'), 'hr', sub, 1.3); if (!mine) { audio.play('aw') } }
   else if (p.kind === 'hit') { banner(t(p.sub === 'infield' ? 'safe' : ['single', 'double', 'triple'][p.n - 1]), mine ? 'good' : 'bad', sub, 1); audio.play(mine ? 'hit' : 'aw'); if (mine) { stadium.cheer = 0.7 + p.n * 0.15; audio.play('cheer', 0.7) } }
   else {
@@ -627,7 +636,9 @@ function endRun(done = true) {
   const coins = matchCoins(rv, M.result, Math.max(0, s.stars - old), s.gold.filter((x) => !g.includes(x)).length); save.coins += coins; save.armRest = false
   save.stars[id] = Math.max(old, s.stars); save.gold[id] = [...new Set([...g, ...s.gold])]
   if (M.result === 'win' && game.team + 1 < TEAMS.length && save.sel === game.team) save.sel = game.team + 1
-  writeSave(); applyVolume(); showResult(s, old, coins)
+  const st = save.st, win = M.result === 'win'; if (win) { st.wins++; if (M.score[0] === 0) st.shutout++; if (M.mercy) st.mercy++; if (M.gold.walkoff) st.walkoff++ }
+  if (M.gold.slam) st.slam++; if (M.gold.kside) st.kside++; if ([1, 2, 3, 4].every((n) => game.cyc?.has(n))) st.cycle++
+  writeSave(); applyVolume(); showResult(s, old, coins); goalsNews(); ranks.send()
   platform.track('match_done', { team: id, result: M.result, us: M.score[1], them: M.score[0], stars: s.stars, coins })
 }
 function toMap() { platform.message('gameplay_stopped'); hideAll(); $('banner').className = ''; hideCard(); game.state = 'title'; applyVolume(); showTitle() }
@@ -688,7 +699,7 @@ function animate(dt, raw) {
       case 'sad': POSE.sad(k, dt); break
       case 'reach': POSE.reach(k, dt, 1); break
       case 'throw': POSE.throw(k, dt, k.w); break
-      case 'bat': { if (k.sw >= 0) k.sw += dt; const s = k.sw < 0 ? -1 : k.sw < 0.05 ? k.sw / 0.05 * 0.42 : Math.min(1, 0.42 + (k.sw - 0.05) / 0.26 * 0.58); POSE.bat(k, dt, s); break }
+      case 'bat': { if (k.sw >= 0) k.sw += dt; const L = k.swLead || 0.05, s = k.sw < 0 ? -1 : k.sw < L ? (k.sw / L) ** 1.6 * 0.42 : Math.min(1, 0.42 + (k.sw - L) / 0.26 * 0.58); POSE.bat(k, dt, s); break }
       case 'pitch': { let w = k.w; if (game.phase === 'flight' && fl && !fl.mine) w = Math.min(1, 0.7 + fl.t / 0.3 * 0.3); else if (game.phase !== 'windup' && game.phase !== 'mywind') w = -1; POSE.pitch(k, dt, w); break }
       case 'crouch': k.pop = Math.max(0, k.pop - dt * 5); POSE.crouch(k, dt, -k.mx, k.my, k.pop); break
       case 'ump': if (k.call > 0) k.call = Math.min(1.2, k.call + dt / 0.9); if (k.call >= 1.2) k.call = 0; POSE.ump(k, dt, Math.min(1, k.call)); break
@@ -740,7 +751,7 @@ const totalStars = () => TEAMS.reduce((s, tm) => s + (save.stars[tm.id] || 0), 0
 const badgeStyle = (tm) => `background:linear-gradient(135deg, ${hex(tm.look.cap)} 0 52%, ${hex(tm.look.trim === tm.look.cap ? tm.look.jersey : tm.look.trim)} 52%)`
 function showTitle() {
   hideAll(); $('title').classList.remove('hide'); game.state = 'title'
-  $('starTotal').textContent = totalStars(); $('goldTotal').textContent = totalGold()
+  $('starTotal').textContent = totalStars(); $('goldTotal').textContent = totalGold(); $('goalBtn').classList.toggle('dot', GOALS.some(goalReady))
   while (save.sel > 0 && !isOpen(save.sel)) save.sel--
   const map = $('map'), W = map.clientWidth || 360, STEP = 112, HEAD = 56
   let y = 14, html = '', pts = []
@@ -789,6 +800,8 @@ function showResult(s, old, coins = 0) {
   for (let i = 0; i < s.stars; i++) setTimeout(() => audio.play('star', 1, 1 + i * 0.12), 250 + i * 250)
   if (s.gold.length) setTimeout(() => audio.play('gold'), 1100)
   $('resCoinN').textContent = t('tr_coin', { n: coins }); $('resCoins').classList.toggle('hide', !coins); if (coins) setTimeout(() => audio.play('score'), 1250)
+  // coins x2: a rewarded ad the player chooses, once per match; on a page with no ads the button is not there
+  const x2 = $('coinAd'); x2.classList.toggle('hide', !coins || !platform.ready); x2.disabled = game.x2; x2.dataset.n = coins; x2.innerHTML = game.x2 ? t('coinX2done') : `<i>${t('adTag')}</i>${t('coinX2')}`
   $('resTrain').textContent = t('tr_ground')
   const hasNext = win && game.team + 1 < TEAMS.length
   $('nextBtn').textContent = t(hasNext ? 'next' : win ? 'map' : 'retry'); $('nextBtn').dataset.act = hasNext ? 'next' : win ? 'map' : 'retry'
@@ -800,6 +813,14 @@ $('nextBtn').addEventListener('click', () => { audio.play('click'); const a = $(
 $('retryBtn').addEventListener('click', () => { audio.play('click'); const i = game.team; platform.interstitial(() => startRun(i)) })
 $('mapBtn').addEventListener('click', () => { audio.play('click'); toMap() })
 $('moreBtn').addEventListener('click', () => { audio.play('click'); oneMore() })
+$('coinAd').addEventListener('click', () => {
+  const b = $('coinAd'), n = +b.dataset.n || 0; if (b.disabled || game.x2 || !n) return
+  audio.play('click'); b.disabled = true
+  platform.rewardedAd((ok) => {
+    if (!ok) { b.disabled = false; toast(t('noAd')); return }
+    game.x2 = true; save.coins += n; writeSave(); audio.play('score'); $('resCoinN').textContent = t('tr_coin', { n: n * 2 }); b.textContent = t('coinX2done'); platform.track('coins_x2', { coins: n })
+  })
+})
 $('resTrain').addEventListener('click', () => { audio.play('click'); showHub() })
 
 // ---------------------------------------------------------------- the training ground: six drills on the match's own controls (rules in train.js, numbers in BALANCE.md '훈련')
@@ -945,11 +966,11 @@ function stepWalk(dt) {
 // the drill is over: pay, grow the stat, rest the arm, back to the training ground with the medal
 function drillDone() {
   const k = drill.key, D = drill.D, before = save.train[D.stat], medal = medalOf(k, drill.score), after = grow(before, medal, trCap())
-  save.coins = Math.max(0, save.coins - drill.cost); save.train[D.stat] = after; if (!save.trDone.includes(k)) save.trDone.push(k); save.armRest = D.arm; save.drills++
+  save.coins = Math.max(0, save.coins - drill.cost); save.train[D.stat] = after; if (!save.trDone.includes(k)) save.trDone.push(k); save.armRest = D.arm; save.drills++; if (medal === 'gold') save.st.goldMedals++
   writeSave(); applyTraining()
   const res = game.lastDrill = { key: k, score: drill.score, medal, stat: D.stat, before, after, cost: drill.cost }
   platform.track('drill_done', { drill: k, score: drill.score, medal })
-  drillClear(); showHub(res)
+  drillClear(); showHub(res); goalsNews()
 }
 function drillClear() {
   drill = null; mittMark.visible = startMark.visible = dotMark.visible = false; if (flags) flags.visible = false
@@ -1042,6 +1063,86 @@ $('popAgain').addEventListener('click', () => { audio.play('click'); const k = $
 $('popBack').addEventListener('click', () => { audio.play('click'); $('trPop').classList.add('hide') })
 $('dInfo').addEventListener('click', (e) => { e.stopPropagation(); if (drill) openNote('d_' + drill.key) })
 
+// ---------------------------------------------------------------- goals (과제) and the leaderboards (lists in goals.js)
+const lastOf = (lg) => TEAMS.reduce((k, tm, i) => tm.lg === lg ? i : k, -1)
+function goalVal(g) {
+  if (g.st === 'drills') return save.drills
+  if (g.st === 'stars') return totalStars()
+  if (g.st.startsWith('lg')) return (save.stars[TEAMS[lastOf(+g.st[2] - 1)].id] || 0) >= 1 ? 1 : 0
+  return save.st[g.st] || 0
+}
+const goalReady = (g) => !save.goals[g.id] && goalVal(g) >= g.n
+const goalDesc = (g) => t('gd_' + g.id, g.st.startsWith('lg') ? { t: teamName(lastOf(+g.st[2] - 1)) } : undefined)
+let told = null // goals already reached when the page opened (or already told): a toast only for a newly reached one
+function goalsNews() {
+  if (!told) return
+  const fresh = GOALS.filter((g) => goalVal(g) >= g.n && !told.has(g.id)); fresh.forEach((g) => told.add(g.id))
+  fresh.forEach((g, i) => setTimeout(() => { toast(`${t('goalDone')} ${t('g_' + g.id)}`, true); audio.play('gold') }, 1800 + i * 1800))
+}
+function renderGoals() {
+  $('panelTitle').textContent = t('goals'); $('panelClose').textContent = t('close')
+  const body = $('panelBody'); body.className = 'list'
+  // reward waiting first, then the open ones, the taken ones last
+  const order = (g) => goalReady(g) ? 0 : save.goals[g.id] ? 2 : 1
+  body.innerHTML = [...GOALS].sort((a, b) => order(a) - order(b)).map((g) => {
+    const v = Math.min(goalVal(g), g.n), done = !!save.goals[g.id], ready = !done && v >= g.n
+    return `<div class="gl${done ? ' done' : ready ? ' ready' : ''}"><div class="gt"><b>${t('g_' + g.id)}</b><small>${goalDesc(g)}</small>${done || ready || g.n < 2 ? '' : `<i class="gbar"><i style="width:${(v / g.n * 100).toFixed(0)}%"></i></i>`}</div>` +
+      `<button class="gc" data-id="${g.id}"${ready ? '' : ' disabled'}><span class="cn"><i class="coin"></i>${g.c}</span><small>${ready ? t('claim') : done ? t('claimed') : g.n > 1 ? `${v}/${g.n}` : ''}</small></button></div>`
+  }).join('')
+}
+const ranks = {
+  tab: 0, cache: {},
+  // Playgama: in_game = we draw the board, native_popup = the portal's own window, native = scores only; anything else = our local board
+  type() { try { return platform.ready ? window.bridge.leaderboards?.type || 'not_available' : 'not_available' } catch { return 'not_available' } },
+  local(i) { return i ? save.st.longHr : totalStars() },
+  send() {
+    if (this.type() === 'not_available') return
+    this.cache = {}
+    BOARDS.forEach((b, i) => { const v = this.local(i); if (v > 0) try { window.bridge.leaderboards.setScore(b.id, v)?.catch?.(() => {}) } catch {} })
+  },
+  entries(id) {
+    const c = this.cache[id]; if (c && performance.now() - c.at < 60000) return c.ask
+    let ask; try { ask = this.type() === 'in_game' ? Promise.resolve(window.bridge.leaderboards.getEntries(id)) : Promise.reject(new Error('local')) } catch (e) { ask = Promise.reject(e) }
+    this.cache[id] = { at: performance.now(), ask }; ask.catch(() => { delete this.cache[id] })
+    return ask
+  },
+  open() {
+    if (this.type() === 'native_popup') { try { window.bridge.leaderboards.showNativePopup(BOARDS[this.tab].id)?.catch?.(() => {}) } catch {} return }
+    renderRank(); $('panelBody').scrollTop = 0; $('panel').classList.remove('hide')
+  },
+}
+function renderRank() {
+  $('panelTitle').textContent = t('rank'); $('panelClose').textContent = t('close')
+  const body = $('panelBody'), tab = ranks.tab, b = BOARDS[tab]; body.className = 'list rank'
+  body.innerHTML = `<div class="rkTabs">${BOARDS.map((x, i) => `<button class="${i === tab ? 'on' : ''}" data-tab="${i}">${t(x.key)}</button>`).join('')}</div><div class="rkList"><div class="rk none"><b></b><span>...</span><em></em></div></div><div class="rkMe"></div>`
+  const list = body.querySelector('.rkList'), mine = body.querySelector('.rkMe')
+  const line = (rank, name, value, me) => { const d = document.createElement('div'); d.className = 'rk' + (me ? ' me' : ''); d.innerHTML = '<b></b><span></span><em></em>'; d.children[0].textContent = rank; d.children[1].textContent = name; d.children[2].textContent = value === '' ? '' : value + b.unit; return d }
+  const draw = (others, myName) => {
+    if (ranks.tab !== tab || !list.isConnected) return
+    const v = ranks.local(tab), rows = others.map((r) => ({ name: r.name || '?', value: +r.score || 0, me: false }))
+    let at = -1; if (v > 0) { at = rows.filter((r) => r.value >= v).length; rows.splice(at, 0, { name: myName ? `${myName} (${t('you')})` : t('you'), value: v, me: true }) }
+    if (!rows.length) { const d = line('', t('noRecord'), '', false); d.classList.add('none'); list.replaceChildren(d); return }
+    list.replaceChildren(...rows.slice(0, 10).map((r, i) => line(i + 1, r.name, r.value, r.me)))
+    if (at >= 10) mine.replaceChildren(line(at + 1, rows[at].name, rows[at].value, true))
+  }
+  const kids = () => t('kidNames').split(',').map((name, i) => ({ name, score: LOCAL_BOARD[b.id][i] }))
+  ranks.entries(b.id).then((all) => {
+    let me = null; try { me = window.bridge.player?.id ?? null } catch {}
+    const row = (all || []).find((r) => me !== null && String(r.id) === String(me))
+    if (row && tab && (+row.score || 0) > save.st.longHr) { save.st.longHr = +row.score; writeSave() } // a longer homer from another device
+    let name = row?.name; try { name = name || window.bridge.player?.name || '' } catch {}
+    draw((all || []).filter((r) => r !== row), name)
+  }).catch(() => draw(kids(), ''))
+}
+$('panelBody').addEventListener('click', (e) => {
+  const tb = e.target.closest('.rkTabs button'); if (tb) { audio.play('click'); ranks.tab = +tb.dataset.tab; renderRank(); return }
+  const c = e.target.closest('.gc'); if (!c || c.disabled) return
+  const g = GOALS.find((x) => x.id === c.dataset.id); if (!g || !goalReady(g)) return
+  save.goals[g.id] = 1; save.coins += g.c; writeSave(); audio.play('score'); platform.track('goal_claimed', { goal: g.id }); renderGoals()
+})
+$('goalBtn').addEventListener('click', () => { audio.unlock(); audio.play('click'); renderGoals(); $('panelBody').scrollTop = 0; $('panel').classList.remove('hide') })
+$('rankBtn').addEventListener('click', () => { audio.unlock(); audio.play('click'); ranks.open() })
+
 // settings: the same rows in the settings screen and in the pause screen
 function optRows(host, again) {
   const seg = (label, opts, cur, on) => { const d = document.createElement('div'); d.className = 'opt'; d.innerHTML = `<span>${label}</span><div class="seg">${opts.map(([v, s]) => `<button class="${String(v) === String(cur) ? 'on' : ''}" data-v="${v}">${s}</button>`).join('')}</div>`; d.querySelector('.seg').addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; audio.unlock(); audio.play('click'); on(b.dataset.v); writeSave(); again() }); host.appendChild(d) }
@@ -1055,7 +1156,7 @@ function optRows(host, again) {
   { const d = document.createElement('div'); d.className = 'opt'; d.innerHTML = `<span>${t('notes')}</span><div class="seg"><button class="on">${t('open')}</button></div>`; d.querySelector('button').addEventListener('click', () => openNote(aim.type || 'fb')); host.appendChild(d) }
   if (document.documentElement.requestFullscreen) seg(t('full'), onoff, document.fullscreenElement ? 1 : 0, (v) => { try { if (v === '1') document.documentElement.requestFullscreen(); else document.exitFullscreen() } catch {} setTimeout(again, 300) })
 }
-function renderPanel() { $('panelTitle').textContent = t('settings'); $('panelClose').textContent = t('close'); optRows($('panelBody'), renderPanel) }
+function renderPanel() { $('panelBody').className = ''; $('panelBody').scrollTop = 0; $('panelTitle').textContent = t('settings'); $('panelClose').textContent = t('close'); optRows($('panelBody'), renderPanel) }
 function renderPause() { $('pauseTitle').textContent = t('paused'); $('resumeBtn').textContent = t('resume'); $('quitBtn').textContent = t('quit'); optRows($('pauseOpts'), renderPause) }
 $('setBtn').addEventListener('click', () => { audio.unlock(); audio.play('click'); renderPanel(); $('panel').classList.remove('hide') })
 $('panelClose').addEventListener('click', () => { audio.play('click'); $('panel').classList.add('hide'); showTitle() })
@@ -1106,6 +1207,7 @@ async function boot() {
   applyVolume(); audio.musicOn = true
   // draw one frame of a match setup so the first match starts without a hitch (shaders compiled), then the map
   rv = rivalSide(0); rvSet = makeSet(rv.look, rv); M = newMatch(rv, me); setSides(); batterIn(); camMode('bat'); stepCamera(0); renderer.render(scene, camera)
+  told = new Set(GOALS.filter((g) => goalVal(g) >= g.n).map((g) => g.id))
   showTitle()
   requestAnimationFrame((now) => { last = now; frame(now); $('loading').classList.add('gone'); setTimeout(() => $('loading').remove(), 400); platform.message('game_ready'); console.log(`MOCHI READY ${Math.round(performance.now())}ms`) })
 }
@@ -1117,6 +1219,7 @@ if (DEBUG) window.__dbg = {
   startRun, endRun, toMap, showTitle, swing, throwPitch, startGauge, stopGauge, aimAt, startPlay, beginHalf, batterUp, setPhase, camMode, fireworks, banner, selectType,
   auto(on = true, skill = 0.7) { game.auto = on; game.skill = skill },
   startDrill, showHub, get drill() { return drill },
+  ranks, renderGoals, renderRank, goalsNews, showResult, renderer, numberTextures,
   // put the game into the player's at-bat right now (pictures)
   toBat() { M.half = 1; M.outs = 0; beginHalf() },
   hit(v = 33, a = 28, th = 4, cls = 'perfect') { fl = fl || { pitch: makePitch('fb', 13, 0, K.ZY), e: 0 }; ball.set(0, 0.9, -0.3); startPlay({ v, a, th, cls }, cls) },

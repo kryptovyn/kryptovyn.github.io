@@ -3,22 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="build" content="69097e4">
+<meta name="build" content="ff8fdc5">
 <title>Mochi Baseball</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=69097e4">
-<link rel="modulepreload" href="vendor/three.module.min.js?v=69097e4">
-<link rel="modulepreload" href="game.js?v=69097e4">
-<link rel="modulepreload" href="kid.js?v=69097e4">
-<link rel="modulepreload" href="voxel.js?v=69097e4">
-<link rel="modulepreload" href="stadium.js?v=69097e4">
-<link rel="modulepreload" href="sim.js?v=69097e4">
-<link rel="modulepreload" href="teams.js?v=69097e4">
-<link rel="modulepreload" href="text.js?v=69097e4">
-<link rel="modulepreload" href="sound.js?v=69097e4">
-<link rel="modulepreload" href="grip.js?v=69097e4">
-<link rel="modulepreload" href="notes.js?v=69097e4">
-<link rel="modulepreload" href="train.js?v=69097e4">
+<link rel="stylesheet" href="style.css?v=ff8fdc5">
+<link rel="modulepreload" href="vendor/three.module.min.js?v=ff8fdc5">
+<link rel="modulepreload" href="game.js?v=ff8fdc5">
+<link rel="modulepreload" href="kid.js?v=ff8fdc5">
+<link rel="modulepreload" href="voxel.js?v=ff8fdc5">
+<link rel="modulepreload" href="stadium.js?v=ff8fdc5">
+<link rel="modulepreload" href="sim.js?v=ff8fdc5">
+<link rel="modulepreload" href="teams.js?v=ff8fdc5">
+<link rel="modulepreload" href="text.js?v=ff8fdc5">
+<link rel="modulepreload" href="sound.js?v=ff8fdc5">
+<link rel="modulepreload" href="grip.js?v=ff8fdc5">
+<link rel="modulepreload" href="notes.js?v=ff8fdc5">
+<link rel="modulepreload" href="train.js?v=ff8fdc5">
+<link rel="modulepreload" href="goals.js?v=ff8fdc5">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -49,7 +50,7 @@
 <div id="card" class="hide"><b id="cardTitle"></b><small id="cardSub"></small></div>
 
 <section id="title" class="screen hide">
-  <div class="mapTop"><div class="logo">MOCHI<br><span>BASEBALL</span></div><div class="starBox"><i class="starIco"></i><b id="starTotal">0</b><i class="starIco gold"></i><b id="goldTotal">0</b></div><button class="round" id="setBtn" aria-label="Settings"><span class="ico-gear"></span></button></div>
+  <div class="mapTop"><div class="logo">MOCHI<br><span>BASEBALL</span></div><div class="starBox"><i class="starIco"></i><b id="starTotal">0</b><i class="starIco gold"></i><b id="goldTotal">0</b></div><button class="round" id="rankBtn" aria-label="Ranking"><svg class="ico" viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0z M7 5H3.5a3.5 3.5 0 0 0 4 4.4 M17 5h3.5a3.5 3.5 0 0 1-4 4.4 M12 13v4 M8 20.5h8 M9.5 17h5v3.5h-5z"/></svg></button><button class="round" id="goalBtn" aria-label="Goals"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z M8 8.5l1.6 1.6 3-3 M8 15l1.6 1.6 3-3 M14.5 9h2 M14.5 15.5h2"/></svg></button><button class="round" id="setBtn" aria-label="Settings"><span class="ico-gear"></span></button></div>
   <div id="mapScroll"><div id="map"></div></div>
   <div class="mapBar"><div class="sel" id="sel"></div><div class="mbBtns"><button class="sub trGo" id="trBtn"><span id="trBtnT"></span><span class="cn"><i class="coin"></i><b id="trBtnC">0</b></span></button><button class="go" id="playBtn"></button></div></div>
 </section>
@@ -62,7 +63,7 @@
     <div class="table" id="resTable"></div>
     <div class="stars" id="resStars"></div>
     <div class="golds" id="resGold"></div>
-    <div class="coinRow" id="resCoins"><i class="coin"></i><b id="resCoinN"></b></div>
+    <div class="coinRow" id="resCoins"><i class="coin"></i><b id="resCoinN"></b><button class="x2 hide" id="coinAd"></button></div>
     <button class="go" id="nextBtn"></button>
     <button class="sub ad hide" id="moreBtn"></button>
     <div class="row"><button class="sub" id="retryBtn"></button><button class="sub" id="mapBtn"></button><button class="sub trGo" id="resTrain"></button></div>
@@ -95,7 +96,7 @@
 <script>
 (function () {
   var started = false
-  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=69097e4'; document.body.appendChild(s) }
+  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=ff8fdc5'; document.body.appendChild(s) }
   // The portal bridge is only loaded inside a portal (an iframe) or with ?bridge: a plain web address never reaches Playgama.
   var want = /[?&]bridge/.test(location.search) || (window.self !== window.top && !/[?&]nobridge/.test(location.search))
   if (!want) { window.__noBridge = true; go(); return }

@@ -1,8 +1,8 @@
 // Mochi Baseball: the kids. Round chibi players about 2.5 heads tall, toon shading (three light steps) + a dark outline shell + a rim light.
 // A kid faces +z in its own space (its left hand is +x). Everything is built from a few shared shapes; a team only brings colours.
-import * as THREE from './vendor/three.module.min.js?v=69097e4'
+import * as THREE from './vendor/three.module.min.js?v=ff8fdc5'
 export { THREE }
-import { seamPoint } from './grip.js?v=69097e4'
+import { seamPoint } from './grip.js?v=ff8fdc5'
 const TOON_STEPS = new THREE.DataTexture(new Uint8Array([165, 218, 255]), 3, 1, THREE.RedFormat)
 TOON_STEPS.minFilter = TOON_STEPS.magFilter = THREE.NearestFilter; TOON_STEPS.needsUpdate = true
 const rimLight = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);\noutgoingLight += vec3(1.0, 0.97, 0.9) * smoothstep(0.62, 0.95, rimK) * 0.28;\n#include <opaque_fragment>') }
@@ -34,6 +34,9 @@ const DARK = basic(0x2a1e30), WHITE_B = basic(0xffffff), PINK = basic(0xff8f9a, 
 const IRISES = [0x5b3f8c, 0x2f7fd0, 0x3f9c5a, 0x9c5a2f].map((c) => basic(c))
 const WOOD = toon(0xe7b46a), LEATHER = toon(0xa5612f), SHOE = toon(0x333a4d), WHITE_T = toon(0xffffff), GEAR = toon(0x39425a)
 const numTex = {}
+// shared by every kid (a new one per kid was never freed when a rival team left: +2 geometries a match, 11-29 mem_check)
+const NUMG = new THREE.CylinderGeometry(0.268, 0.25, 0.2, 10, 1, true, Math.PI - 0.62, 1.24), MASKG = new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38)
+export const numberTextures = () => Object.keys(numTex).length // a cache: one per shirt number and colour seen, never more
 export function numberTexture(n, color) {
   const key = n + ':' + color; if (numTex[key]) return numTex[key]
   const cv = document.createElement('canvas'); cv.width = 128; cv.height = 96; const g = cv.getContext('2d')
@@ -68,7 +71,7 @@ export function makeKid(M, role = 'field') {
   torso.add(tp(PEAR, M.jersey, 0, 0.235, 0, 1, 1, 1, 1, 0.27, 0.235, 0.27))
   { const belt = new THREE.Mesh(RING, M.trim); belt.rotation.x = Math.PI / 2; belt.scale.set(0.262, 0.262, 0.2); belt.position.y = 0.085; torso.add(belt) }
   for (const y of [0.3, 0.2]) torso.add(tp(BALL_S, M.trim, 0, y, Math.sqrt(Math.max(0, 0.27 ** 2 - (y - 0.14) ** 2 * 0.9)) - 0.004, 0.022, 0.022, 0.012, 0))
-  k.num = new THREE.Mesh(new THREE.CylinderGeometry(0.268, 0.25, 0.2, 10, 1, true, Math.PI - 0.62, 1.24), basic(0xffffff, { transparent: true, depthWrite: false })); k.num.position.y = 0.23; torso.add(k.num)
+  k.num = new THREE.Mesh(NUMG, basic(0xffffff, { transparent: true, depthWrite: false })); k.num.position.y = 0.23; torso.add(k.num)
   // arms: sleeve, arm, hand. Built along +z so a pose only says where the hand points.
   k.arms = [1, -1].map((s) => {
     const g = new THREE.Group(); g.position.set(0.215 * s, 0.37, 0); g.rotation.order = 'YXZ'
@@ -138,7 +141,7 @@ function extras(k, head, cap, M) {
   if (x === 'glasses') { for (const s of [-1, 1]) { const g = new THREE.Mesh(RING, DARK); g.scale.set(0.085, 0.085, 0.03); g.position.set(0.135 * s, -0.045, F(0.135, -0.045) + 0.02); g.rotation.y = 0.36 * s; add(g) } add(tp(CYL, DARK, 0, -0.03, F(0, -0.03) + 0.02, 0.008, 0.1, 0.008, 0)).rotation.z = Math.PI / 2 }
   if (x === 'black') for (const s of [-1, 1]) { const b = new THREE.Mesh(BROW, DARK); b.scale.set(0.9, 1.5, 1); b.position.set(0.15 * s, -0.135, F(0.15, -0.135) + 0.004); b.rotation.y = 0.4 * s; add(b) }
   if (x === 'band') { const b = new THREE.Mesh(RING, M.trim); b.rotation.x = Math.PI / 2; b.scale.set(RX + 0.03, RZ + 0.03, 0.25); b.position.y = 0.085; add(b); for (const s of [-1, 1]) { const t = tp(BALL_S, M.trim, 0.06 * s, 0.0, -0.4, 0.035, 0.11, 0.02, 0.6); t.rotation.z = 0.3 * s; t.rotation.x = -0.4; add(t) } }
-  if (x === 'mask') { const m = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8, 0, Math.PI * 2, Math.PI * 0.62, Math.PI * 0.38), M.cap); m.scale.set(RX + 0.012, RY + 0.012, RZ + 0.014); add(m); k.masked = true }
+  if (x === 'mask') { const m = new THREE.Mesh(MASKG, M.cap); m.scale.set(RX + 0.012, RY + 0.012, RZ + 0.014); add(m); k.masked = true }
   if (x === 'star') { cap.visible = false; add(tp(CYL, M.cap, 0, 0.22, 0, 0.42, 0.03, 0.42, 1, 0.42, 0.03, 0.42)); add(tp(CYL, M.cap, 0, 0.42, 0, 0.26, 0.4, 0.26, 1, 0.26, 0.2, 0.26)); const b = new THREE.Mesh(RING, M.trim); b.rotation.x = Math.PI / 2; b.scale.set(0.265, 0.265, 0.3); b.position.y = 0.29; add(b) }
   if (x === 'crown') { for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2, c = tp(CONE, toon(0xffe27a), Math.sin(a) * 0.15, 0.45, Math.cos(a) * 0.15 - 0.005, 0.05, 0.14, 0.05, 1, 0.05, 0.07, 0.05); add(c) } const b = new THREE.Mesh(RING, toon(0xffe27a)); b.rotation.x = Math.PI / 2; b.scale.set(0.16, 0.16, 0.35); b.position.set(0, 0.385, -0.005); add(b) }
 }

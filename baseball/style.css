@@ -309,3 +309,26 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
   .trCards { gap: 8px 6px; padding-top: 6px } .tcard { gap: 1px; padding: 4px 4px 6px } .tcard svg { width: 28px; height: 22px } .tcard b { min-height: 0; font-size: 12px } .trBar .go { height: 44px }
   .medal { width: 44px; height: 44px } .medal::after { inset: 10px } .trPop { gap: 2px; padding: 6px } .trPop .pn { font-size: 18px } .trPop .go { height: 42px }
 }
+
+/* goals (과제) and the ranking: two round buttons in the map's top bar, their lists in the panel; coins x2 on the result */
+.mapTop .round .ico { width: 24px; height: 24px; fill: none; stroke: var(--ink); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round }
+.round.dot { position: relative } .round.dot::after { content: ''; position: absolute; top: -4px; right: -4px; width: 14px; height: 14px; border-radius: 50%; background: #ff3b4f; border: 2px solid #fff }
+#panelBody.list { max-height: calc(100dvh - 170px - var(--sat) - var(--sab)); overflow-y: auto; overscroll-behavior: contain; gap: 6px }
+.gl { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px; background: #fff; border: 2px solid #e6dcc6; flex: none }
+.gl.ready { background: #fff3c4; border-color: var(--go2) } .gl.done { opacity: .55 }
+.gt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left } .gt b { font-size: 15px } .gt small { font-size: 12px; opacity: .75; line-height: 1.2 }
+.gbar { display: block; height: 6px; border-radius: 3px; background: #e9e0cc; overflow: hidden; margin-top: 2px } .gbar i { display: block; height: 100%; background: var(--sky) }
+.gc { flex: none; width: 74px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #efe6d2; border: 3px solid var(--ink); color: var(--ink); pointer-events: auto; font-size: 14px }
+.gc .cn { display: inline-flex; align-items: center; gap: 3px; font-weight: 800 } .gc .coin { width: 15px; height: 15px; border-width: 1.5px } .gc small { font-size: 12px; white-space: nowrap }
+.gl.ready .gc { background: linear-gradient(var(--go), var(--go2)); box-shadow: 0 3px 0 var(--ink) } .gc:disabled { border-color: #cfc4ad; color: var(--ink) }
+.rkTabs { display: flex; gap: 6px; flex: none } .rkTabs button { flex: 1; min-width: 0; height: 40px; border-radius: 12px; background: #efe6d2; border: 3px solid var(--ink); font-size: 15px; pointer-events: auto; color: var(--ink); white-space: nowrap }
+.rkTabs button.on { background: var(--go) }
+.rkList, .rkMe { display: flex; flex-direction: column; gap: 4px; flex: none } .rkMe:empty { display: none }
+.rk { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 12px; background: #fff; font-size: 15px; min-height: 34px }
+.rk b { width: 26px; text-align: center; flex: none } .rk span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: left } .rk em { font-style: normal; font-weight: 800; flex: none }
+.rk.me { background: #fff3c4; box-shadow: inset 0 0 0 2px var(--go2) } .rk.none { justify-content: center; opacity: .7 }
+.coinRow .x2 { margin-left: 6px; height: 34px; padding: 0 10px; border-radius: 12px; background: #c8f3ff; color: var(--ink); border: 3px solid #fff; font-size: 14px; pointer-events: auto; white-space: nowrap }
+.coinRow .x2 i { font-style: normal; font-size: 11px; background: var(--ink); color: #fff; border-radius: 6px; padding: 1px 4px; margin-right: 5px }
+.coinRow .x2:disabled { background: #6c6480; color: #fff }
+@media (orientation: portrait) { .mapTop { gap: 7px } .mapTop .round { width: 40px; height: 40px } .mapTop .logo { font-size: 22px } .starBox { padding: 5px 9px; font-size: 16px; gap: 3px } }
+#toast.top { top: calc(10px + var(--sat)); bottom: auto; background: #3a2f52; border-color: var(--go) } /* a goal reached: at the top, clear of the result buttons */

@@ -1,7 +1,7 @@
 // Mochi Baseball: the training ground's rules (no drawing): the six drills, how a stat grows, what a session costs, the coins a match pays,
 // and how the trained stats change the match. The game, tools/balance.mjs and tools/check.mjs share it. Every number is in BALANCE.md '훈련'.
 // P = training points of a stat (0..50), the screen shows 50 + P (50 at the start, 100 at the end); f = P / 50 is what the rules use.
-import { K, PITCH, inZone } from './sim.js?v=69097e4'
+import { K, PITCH, inZone } from './sim.js?v=ff8fdc5'
 export const STATS = ['cmd', 'vel', 'brk', 'con', 'pow', 'eye']
 export const PMAX = 50
 // one drill = one stat. arm = a throwing drill (the arm rests after it). n = balls, max = best score, medal = gold / silver / bronze scores

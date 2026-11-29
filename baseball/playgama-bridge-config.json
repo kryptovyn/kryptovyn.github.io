@@ -11,6 +11,9 @@
 		"backfillId": ""
 	},
 	"payments": [],
-	"leaderboards": [],
+	"leaderboards": [
+		{ "id": "total_stars" },
+		{ "id": "longest_homer" }
+	],
 	"sendAnalyticsEvents": true
 }
