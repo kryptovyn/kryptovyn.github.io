@@ -1,6 +1,6 @@
 // Mochi Baseball: how a right-handed pitcher holds each pitch (a cartoon drawn on a 2D canvas, no picture files),
 // and the real baseball seam curve that the 3D ball in flight uses too. No THREE here: kid.js builds the 3D seam from seamPoint.
-import { PITCH } from './sim.js?v=73abd29'
+import { PITCH } from './sim.js?v=437e6b4'
 
 // the seam of a baseball: one closed curve on the unit sphere (two "tongues" that hug each other)
 const SB = 0.3, SA = 1 - SB, SC = 2 * Math.sqrt(SA * SB), S2 = Math.SQRT1_2
@@ -206,7 +206,7 @@ function ballArt(g, cx, cy, R, pts, lw) {
 
 // ---- grip, then throw: a 1.3 s loop through the pitcher's own eyes, drawn next to the grip. Hold the grip, the hand drives forward (up the
 // card), the wrist does what that pitch does at release, the ball leaves the fingers turning about the same axis as the ball in flight (SPIN), a pause.
-export const THROW_T = 1.3
+export const THROW_T = 1.65
 // The fastball family (four-seam, sinker, cutter, changeup, splitter) shares one arm + wrist action: the fingers pull straight down behind
 // the ball. Only the grip and where the ball leaves the fingers differ (the changeup's palm turns out at the very end). Curve, slider and
 // knuckleball need a different hand at release. rot = wrist turn (+ = fingers to the arm side, right for a right hander), sq = fingers pulling
@@ -220,7 +220,7 @@ const ACT = {
   ch: { ...FAST, end: 0.5, drift: 0.35, spin: 0.8 },    // the same throw, the palm turns out at the end
   fk: { ...FAST, drift: 0.05, spin: 0.35 },             // the same throw, squeezed out between the spread fingers: little spin
   cv: { rot: -0.22, sq: 0.6, drift: -0.1, drop: 1.6, spin: 1 }, // the fingers come over the top and pull down in front of the ball (the hand folds forward): topspin, it climbs then falls
-  sl: { ...FAST, sq: 0.12, off: 0.3, rot: -0.18, drift: -0.9, spin: 1 }, // fastball arm, no wrist twist: the fingers sit on the outer side and slice past the ball (football spiral), it slides away flat
+  sl: { ...FAST, sq: 0.12, off: 0.3, rot: 0, dx: 0.06, drift: -0.9, spin: 1 }, // fastball arm, no wrist twist: the fingers sit on the outer side and slice past the ball (football spiral), it slides away flat
   kn: { rot: 0, sq: -0.08, push: 0.04, drift: 0, spin: 0.1, wob: 1 }, // stiff wrist, the fingertips push it out: it hardly turns, it wobbles
 }
 const ease = (x) => x <= 0 ? 0 : x >= 1 ? 1 : x * x * (3 - 2 * x)
@@ -235,7 +235,7 @@ function pose(A, size, t) {
   }
 }
 export function drawThrow(g, type, size, t) {
-  const A = ACT[type] || ACT.fb, d = GRIP[type] || GRIP.fb, sp = SPIN[type] || SPIN.fb, px = size * 0.5, py = size * 0.98
+  const A = { ...(ACT[type] || ACT.fb), type }, d = GRIP[type] || GRIP.fb, sp = SPIN[type] || SPIN.fb, px = size * 0.5, py = size * 0.98
   t = ((t % THROW_T) + THROW_T) % THROW_T
   const p = pose(A, size, t), out = t >= LET_GO
   // the ball is beyond the hand (further from your eyes), so it goes first and the fingers cover it as they let go
@@ -247,11 +247,18 @@ export function drawThrow(g, type, size, t) {
 }
 function throwBall(g, A, d, sp, size, px, py, t) {
   // the ball: from where the fingers let go, up the card (towards the plate), getting small, turning about its pitch's spin axis
-  const fl = clamp01((t - LET_GO) / 0.42); if (fl >= 1) return
+  const fl = clamp01((t - LET_GO) / 0.75); if (fl >= 1) return
   const q = pose(A, size, LET_GO), bx = size * 0.47 - px, by = size * 0.36 - py, cr = Math.cos(q.rot), sr = Math.sin(q.rot)
   let x0 = px + q.x + (bx * q.sx) * cr - (by * q.sy) * sr, y0 = py + q.y + (bx * q.sx) * sr + (by * q.sy) * cr, R0 = size * 0.3 * q.sy
   x0 += (A.off || 0) * R0
-  const e = 1 - (1 - fl) * (1 - fl) * (1 - fl), R1 = R0 * (1 - 0.7 * e), x = x0 + (A.drift || 0) * R0 * e * e, y = y0 - size * 0.24 * e + (A.drop || 0) * R0 * e * e * e * e
+  // the path: away up the card, and late in the flight the pitch's own break from sim.js (the same numbers as the arrow under the card):
+  // + bx = towards first base = the pitcher's left, + by = up. A slider slides right to left late, a curve climbs then drops.
+  const P = PITCH[A.type] || PITCH.fb, at = (u) => { const e = 1 - (1 - u) * (1 - u), late = Math.pow(u, 2.6)
+    return [x0 - P.bx * size * 0.62 * late, y0 - size * 0.28 * e - P.by * size * 0.62 * late, e] }
+  const [x, y, e] = at(fl), R1 = R0 * (1 - 0.7 * e)
+  g.save(); g.fillStyle = 'rgba(43,36,56,.22)' // the trail, so the bend reads in a still frame too
+  for (let i = 1; i < 9; i++) { const [tx, ty, te] = at(fl * i / 9); g.beginPath(); g.arc(tx, ty, R0 * (1 - 0.7 * te) * 0.28, 0, Math.PI * 2); g.fill() }
+  g.restore()
   // spin axis in picture space (x right, y up, z towards you): world x (the catcher's right) = picture left, world z (to the plate) = picture up, world up = towards you
   const w = sp.w, k = norm([-w[0], w[2], w[1]]), th = Math.PI * 2 * (A.spin || 1) * 2.2 * fl * (sp.rps / 3.2)
   const wob = A.wob ? Math.sin(fl * 19) * 0.35 : 0, cw = Math.cos(wob), sw = Math.sin(wob)
@@ -263,8 +270,6 @@ function throwBall(g, A, d, sp, size, px, py, t) {
     return [qx * c + ux * s + k[0] * kd * (1 - c), -(qy * c + uy * s + k[1] * kd * (1 - c)), qz * c + uz * s + k[2] * kd * (1 - c)]
   })
   g.save(); g.globalAlpha = fl > 0.8 ? (1 - fl) / 0.2 : 1
-  g.strokeStyle = 'rgba(43,36,56,.35)'; g.lineWidth = Math.max(1, size * 0.016); g.lineCap = 'round' // two speed lines behind it
-  for (const o of [-0.5, 0.5]) { g.beginPath(); g.moveTo(x + o * R1, y + R1 * 1.3); g.lineTo(x + o * R1 * 0.8, y + R1 * (1.3 + 1.6 * (1 - fl))); g.stroke() }
   ballArt(g, x, y, R1, pts, Math.max(0.8, size * 0.013 * R1 / R0))
   g.restore()
 }
