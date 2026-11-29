@@ -1,8 +1,8 @@
 // Mochi Baseball: the kids. Round chibi players about 2.5 heads tall, toon shading (three light steps) + a dark outline shell + a rim light.
 // A kid faces +z in its own space (its left hand is +x). Everything is built from a few shared shapes; a team only brings colours.
-import * as THREE from './vendor/three.module.min.js?v=437e6b4'
+import * as THREE from './vendor/three.module.min.js?v=69097e4'
 export { THREE }
-import { seamPoint } from './grip.js?v=437e6b4'
+import { seamPoint } from './grip.js?v=69097e4'
 const TOON_STEPS = new THREE.DataTexture(new Uint8Array([165, 218, 255]), 3, 1, THREE.RedFormat)
 TOON_STEPS.minFilter = TOON_STEPS.magFilter = THREE.NearestFilter; TOON_STEPS.needsUpdate = true
 const rimLight = (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <opaque_fragment>', 'float rimK = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);\noutgoingLight += vec3(1.0, 0.97, 0.9) * smoothstep(0.62, 0.95, rimK) * 0.28;\n#include <opaque_fragment>') }
@@ -196,11 +196,12 @@ export const POSE = {
     k.torso.rotation.y = yaw; k.torso.rotation.x = 0.12; k.torso.position.y += wait ? Math.sin(k.t * 2.5) * 0.012 - 0.03 : -0.03
     k.head.rotation.y = 1.25 - yaw * 0.85; k.head.rotation.x = -0.04
     k.legs[0].rotation.z = 0.3; k.legs[1].rotation.z = -0.3; k.legs[0].rotation.x = wait ? 0 : -Math.sin(sat(w / 0.3) * Math.PI) * 0.5
-    // hands: by the back shoulder -> out over the plate -> around the front shoulder
-    const hx = lerp(lerp(-0.2, 0.0, c), 0.2, f), hy = lerp(lerp(0.5, 0.28, c), 0.5, f), hz = lerp(lerp(0.16, 0.36, c), 0.2, f)
+    // hands: below the back ear -> out over the plate -> past the front shoulder. The big round head (r 0.37 at y 0.74) stays clear of the bat
+    // in every frame: the bat starts at the hands and leans away from the head (checked against the head sphere + 0.05 for the cap; the follow-through stays low and wide for the square voxel head)
+    const hx = lerp(lerp(-0.36, 0.0, c), 0.42, f), hy = lerp(lerp(0.42, 0.28, c), 0.3, f), hz = lerp(lerp(0.12, 0.36, c), 0.05, f)
     k.bat.position.set(hx, hy + wig * 0.3, hz)
-    // bat: up and back -> flat, pointing out -> up behind the front shoulder
-    dirV.set(lerp(lerp(-0.35 + wig, -0.75, c), 0.75, f), lerp(lerp(1, -0.12, c), 0.75, f), lerp(lerp(-0.25, 0.9, c), -0.55, f)).normalize()
+    // bat: up and back, leaning away from the head -> flat, pointing out -> up and out past the front shoulder
+    dirV.set(lerp(lerp(-0.7 + wig, -0.75, c), 0.75, f), lerp(lerp(0.65, -0.12, c), 0.3, f), lerp(lerp(-0.3, 0.9, c), -0.75, f)).normalize()
     k.bat.quaternion.setFromUnitVectors(UP, dirV)
     for (let i = 0; i < 2; i++) { const a = k.arms[i], dx = hx - a.position.x + (i ? 0.03 : -0.03), dy = hy - a.position.y, dz = hz - a.position.z, d = Math.hypot(dx, dy, dz); aim(k, i, dx, dy, dz, Math.max(0.6, d / 0.3)) }
   },

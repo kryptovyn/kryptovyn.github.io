@@ -1,13 +1,13 @@
 // Mochi Baseball: the training ground's rules (no drawing): the six drills, how a stat grows, what a session costs, the coins a match pays,
 // and how the trained stats change the match. The game, tools/balance.mjs and tools/check.mjs share it. Every number is in BALANCE.md '훈련'.
 // P = training points of a stat (0..50), the screen shows 50 + P (50 at the start, 100 at the end); f = P / 50 is what the rules use.
-import { K, PITCH, inZone } from './sim.js?v=437e6b4'
+import { K, PITCH, inZone } from './sim.js?v=69097e4'
 export const STATS = ['cmd', 'vel', 'brk', 'con', 'pow', 'eye']
 export const PMAX = 50
 // one drill = one stat. arm = a throwing drill (the arm rests after it). n = balls, max = best score, medal = gold / silver / bronze scores
 export const DRILLS = {
   bullpen: { stat: 'cmd', arm: true, side: 'pit', n: 10, max: 30, medal: [28, 24, 17] },
-  longtoss: { stat: 'vel', arm: true, side: 'pit', n: 8, max: 27, medal: [21, 17, 11] },
+  longtoss: { stat: 'vel', arm: true, side: 'pit', n: 8, max: 100, medal: [80, 70, 55] }, // the farthest throw that reached the partner, metres
   spin: { stat: 'brk', arm: true, side: 'pit', n: 8, max: 24, medal: [20, 17, 12] },
   fronttoss: { stat: 'con', arm: false, side: 'bat', n: 15, max: 60, medal: [44, 38, 28] },
   bp: { stat: 'pow', arm: false, side: 'bat', n: 10, max: 0, medal: [950, 800, 600] }, // metres on screen (game metres x DIST), home run +20
@@ -84,9 +84,12 @@ export const bullpenSweep = (i) => 0.8 * Math.pow(0.94, Math.floor(i / 3)) // le
 // in the mitt (0.06 m) 3 "POP!" · next to it (0.15 m) 2 · a strike 1 · a ball 0
 export function scoreMitt(cx, cy, tx, ty) { const d = Math.hypot(cx - tx, cy - ty); return d <= 0.06 ? 3 : d <= 0.15 ? 2 : inZone(cx, cy) ? 1 : 0 }
 // 2. long toss (velocity): 5 stretch-out throws (high arc, the partner steps back on a clean one), then 3 pull-downs (on a line, speed gun)
-export const LT = { stretch: 5, d0: 20, step: 3, pull: 15, sweep: 0.72, faster: 0.05 }
-export const ltSweep = (i) => LT.sweep * Math.pow(1 - LT.faster, i)
-export const ltScore = (i, cls) => i < LT.stretch ? (cls === 'perfect' ? 3 : cls === 'good' ? 1 : 0) : (cls === 'perfect' ? 4 : cls === 'good' ? 2 : 0)
+// long toss: the partner starts at catch-play distance and backs up after each throw that reaches him (gold = in the glove +10 m, green = one hop +5 m),
+// a short one brings him one step back in (-5 m). The needle quickens as the gap grows. Score = the farthest throw that reached him (screen metres)
+export const LT = { d0: 20, up: { perfect: 10, good: 5 }, back: 5, max: 100, sweep: 0.72, faster: 0.02 }
+export const ltSweep = (d) => LT.sweep * Math.pow(1 - LT.faster, (d - LT.d0) / 5)
+export const ltNext = (d, cls) => LT.up[cls] ? Math.min(LT.max, d + LT.up[cls]) : Math.max(LT.d0, d - LT.back)
+export const ltScore = (d, cls) => LT.up[cls] ? d : 0
 // 3. spin work (break): two of each breaking ball; the mitt sits on the corner it breaks into, the ring where it starts (mitt - the break)
 export const SPIN_TYPES = ['cv', 'sl', 'ch', 'fk']
 export const spinType = (i) => SPIN_TYPES[Math.floor(i / 2) % SPIN_TYPES.length]
