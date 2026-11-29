@@ -321,7 +321,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 .gc { flex: none; width: 74px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #efe6d2; border: 3px solid var(--ink); color: var(--ink); pointer-events: auto; font-size: 14px }
 .gc .cn { display: inline-flex; align-items: center; gap: 3px; font-weight: 800 } .gc .coin { width: 15px; height: 15px; border-width: 1.5px } .gc small { font-size: 12px; white-space: nowrap }
 .gl.ready .gc { background: linear-gradient(var(--go), var(--go2)); box-shadow: 0 3px 0 var(--ink) } .gc:disabled { border-color: #cfc4ad; color: var(--ink) }
-.rkTabs { display: flex; gap: 6px; flex: none } .rkTabs button { flex: 1; min-width: 0; height: 40px; border-radius: 12px; background: #efe6d2; border: 3px solid var(--ink); font-size: 15px; pointer-events: auto; color: var(--ink); white-space: nowrap }
+.rkTabs { display: flex; gap: 6px; flex: none } .rkTabs button { flex: 1; min-width: 0; height: 40px; border-radius: 12px; background: #efe6d2; border: 3px solid var(--ink); font-size: min(15px, 3.4vw); padding: 0 3px; pointer-events: auto; color: var(--ink); line-height: 1.05; overflow: hidden; word-break: keep-all }
 .rkTabs button.on { background: var(--go) }
 .rkList, .rkMe { display: flex; flex-direction: column; gap: 4px; flex: none } .rkMe:empty { display: none }
 .rk { display: flex; align-items: center; gap: 8px; padding: 5px 10px; border-radius: 12px; background: #fff; font-size: 15px; min-height: 34px }
@@ -332,3 +332,8 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 .coinRow .x2:disabled { background: #6c6480; color: #fff }
 @media (orientation: portrait) { .mapTop { gap: 7px } .mapTop .round { width: 40px; height: 40px } .mapTop .logo { font-size: 22px } .starBox { padding: 5px 9px; font-size: 16px; gap: 3px } }
 #toast.top { top: calc(10px + var(--sat)); bottom: auto; background: #3a2f52; border-color: var(--go) } /* a goal reached: at the top, clear of the result buttons */
+/* drill bests: on each card (medal colour + best) and under the score in the result */
+.tcard .tbst { display: flex; align-items: center; gap: 3px; font-size: 11px; font-weight: 700; white-space: nowrap; line-height: 13px }
+.tmd { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--ink); background: radial-gradient(circle at 35% 32%, #fff3a0 0 30%, #ffc61a 70%) }
+.tmd.silver { background: radial-gradient(circle at 35% 32%, #fff 0 30%, #aeb8cc 70%) } .tmd.bronze { background: radial-gradient(circle at 35% 32%, #ffd9b8 0 30%, #d0844a 70%) } .tmd.none { background: #ddd3bf }
+.trPop .prec { font-size: 14px; font-weight: 700; color: #6b6275; white-space: nowrap } .trPop .prec.new { color: #e0457b; font-size: 16px; animation: precIn .5s cubic-bezier(.2, 1.6, .4, 1) both } @keyframes precIn { 0% { transform: scale(.4) } 100% { transform: scale(1) } }

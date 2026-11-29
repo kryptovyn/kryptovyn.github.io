@@ -13,7 +13,8 @@
 	"payments": [],
 	"leaderboards": [
 		{ "id": "total_stars" },
-		{ "id": "longest_homer" }
+		{ "id": "longest_homer" },
+		{ "id": "longest_toss" }
 	],
 	"saas": {
 		"publicToken": "cmx1wiw5m3n2tn70hhl06w5bm",

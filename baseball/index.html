@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="build" content="54738f9">
+<meta name="build" content="3fae571">
 <title>Mochi Baseball</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=54738f9">
-<link rel="modulepreload" href="vendor/three.module.min.js?v=54738f9">
-<link rel="modulepreload" href="game.js?v=54738f9">
-<link rel="modulepreload" href="kid.js?v=54738f9">
-<link rel="modulepreload" href="voxel.js?v=54738f9">
-<link rel="modulepreload" href="stadium.js?v=54738f9">
-<link rel="modulepreload" href="sim.js?v=54738f9">
-<link rel="modulepreload" href="teams.js?v=54738f9">
-<link rel="modulepreload" href="text.js?v=54738f9">
-<link rel="modulepreload" href="sound.js?v=54738f9">
-<link rel="modulepreload" href="grip.js?v=54738f9">
-<link rel="modulepreload" href="notes.js?v=54738f9">
-<link rel="modulepreload" href="train.js?v=54738f9">
-<link rel="modulepreload" href="goals.js?v=54738f9">
+<link rel="stylesheet" href="style.css?v=3fae571">
+<link rel="modulepreload" href="vendor/three.module.min.js?v=3fae571">
+<link rel="modulepreload" href="game.js?v=3fae571">
+<link rel="modulepreload" href="kid.js?v=3fae571">
+<link rel="modulepreload" href="voxel.js?v=3fae571">
+<link rel="modulepreload" href="stadium.js?v=3fae571">
+<link rel="modulepreload" href="sim.js?v=3fae571">
+<link rel="modulepreload" href="teams.js?v=3fae571">
+<link rel="modulepreload" href="text.js?v=3fae571">
+<link rel="modulepreload" href="sound.js?v=3fae571">
+<link rel="modulepreload" href="grip.js?v=3fae571">
+<link rel="modulepreload" href="notes.js?v=3fae571">
+<link rel="modulepreload" href="train.js?v=3fae571">
+<link rel="modulepreload" href="goals.js?v=3fae571">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -75,7 +75,7 @@
   <div class="trMid"><div class="trStage" id="trStage"></div><svg id="trHex" viewBox="-150 -118 300 236"></svg></div>
   <div class="trCards" id="trCards"></div>
   <div class="trBar"><button class="sub rest hide" id="trRest"></button><button class="go" id="trPlay"></button></div>
-  <div class="trPop hide" id="trPop"><i class="medal" id="popMedal"></i><b class="pn" id="popName"></b><span class="pt" id="popScore"></span><span class="up" id="popUp"></span><div class="row"><button class="go" id="popAgain"></button><button class="sub" id="popBack"></button></div></div>
+  <div class="trPop hide" id="trPop"><i class="medal" id="popMedal"></i><b class="pn" id="popName"></b><span class="pt" id="popScore"></span><span class="prec" id="popRec"></span><span class="up" id="popUp"></span><div class="row"><button class="go" id="popAgain"></button><button class="sub" id="popBack"></button></div></div>
 </section>
 
 <section id="panel" class="screen hide">
@@ -96,7 +96,7 @@
 <script>
 (function () {
   var started = false
-  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=54738f9'; document.body.appendChild(s) }
+  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=3fae571'; document.body.appendChild(s) }
   // The portal bridge is only loaded inside a portal (an iframe) or with ?bridge: a plain web address never reaches Playgama.
   var want = /[?&]bridge/.test(location.search) || (window.self !== window.top && !/[?&]nobridge/.test(location.search))
   if (!want) { window.__noBridge = true; go(); return }

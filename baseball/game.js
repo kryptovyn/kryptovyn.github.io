@@ -1,18 +1,18 @@
 // Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
-import { makeVoxelKid } from './voxel.js?v=54738f9'
-import { numberTextures, THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=54738f9'
-import { buildStadium } from './stadium.js?v=54738f9'
-import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, botGaugeU, extend, fenceR } from './sim.js?v=54738f9'
-import { TEAMS, LEAGUES, MINE, rivalSide, mySide, myLineup, lineupOf } from './teams.js?v=54738f9'
+import { makeVoxelKid } from './voxel.js?v=3fae571'
+import { numberTextures, THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=3fae571'
+import { buildStadium } from './stadium.js?v=3fae571'
+import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, botGaugeU, extend, fenceR } from './sim.js?v=3fae571'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide, myLineup, lineupOf } from './teams.js?v=3fae571'
 import { STATS, PMAX, DRILLS, DRILL_KEYS, TR, fresh, meanF, capOf, medalOf, gainOf, grow, costOf, matchCoins, nextDrill, trainedPit, trainedLineup, winKOf, ringOf, eyeOf, kingsTrain,
-  bullpenMitt, bullpenSweep, scoreMitt, LT, ltSweep, ltScore, ltNext, spinType, spinSweep, spinMitt, SPIN_GREEN, scoreSpin, tossPitch, scoreToss, bpPitch, bpScore, BP_FLAGS, TRACK_PIT, trackDot, scoreTrack } from './train.js?v=54738f9'
-import { TEXT, LANGS } from './text.js?v=54738f9'
-import { audio } from './sound.js?v=54738f9'
-import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=54738f9'
-import { NOTES } from './notes.js?v=54738f9'
-import { GOALS, ST0, BOARDS, LOCAL_BOARD } from './goals.js?v=54738f9'
+  bullpenMitt, bullpenSweep, scoreMitt, LT, ltSweep, ltScore, ltNext, spinType, spinSweep, spinMitt, SPIN_GREEN, scoreSpin, tossPitch, scoreToss, bpPitch, bpScore, BP_FLAGS, TRACK_PIT, trackDot, scoreTrack } from './train.js?v=3fae571'
+import { TEXT, LANGS } from './text.js?v=3fae571'
+import { audio } from './sound.js?v=3fae571'
+import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=3fae571'
+import { NOTES } from './notes.js?v=3fae571'
+import { GOALS, ST0, BOARDS, LOCAL_BOARD } from './goals.js?v=3fae571'
 
-const BUILD = '54738f9'
+const BUILD = '3fae571'
 const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
 // the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
 const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
@@ -27,6 +27,7 @@ const save = { stars: {}, gold: {}, music: 0.6, sfx: 0.8, lang: '', shake: true,
 try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')) } catch {}
 // an older save (before the training ground) keeps its stars and settings and starts at the base stats with no coins
 save.coins = Math.max(0, Math.floor(+save.coins || 0)); save.train = Object.fromEntries(STATS.map((s) => [s, Math.max(0, Math.min(PMAX, Math.round(+(save.train && save.train[s]) || 0)))]))
+save.best = Object.fromEntries(DRILL_KEYS.map((k) => [k, Math.max(0, Math.floor(+(save.best && save.best[k]) || 0))])) // each drill's best score (older saves: none yet)
 save.armRest = !!save.armRest; save.trDone = Array.isArray(save.trDone) ? save.trDone.filter((k) => DRILLS[k]) : []; save.drills = +save.drills || 0
 // goals (goals.js): counters and the goals whose coins were taken
 save.st = Object.fromEntries(Object.keys(ST0).map((k) => [k, Math.max(0, Math.floor(+(save.st && save.st[k]) || 0))])); save.goals = save.goals && typeof save.goals === 'object' ? save.goals : {}
@@ -967,8 +968,9 @@ function stepWalk(dt) {
 function drillDone() {
   const k = drill.key, D = drill.D, before = save.train[D.stat], medal = medalOf(k, drill.score), after = grow(before, medal, trCap())
   save.coins = Math.max(0, save.coins - drill.cost); save.train[D.stat] = after; if (!save.trDone.includes(k)) save.trDone.push(k); save.armRest = D.arm; save.drills++; if (medal === 'gold') save.st.goldMedals++
-  writeSave(); applyTraining()
-  const res = game.lastDrill = { key: k, score: drill.score, medal, stat: D.stat, before, after, cost: drill.cost }
+  const was = save.best[k], rec = drill.score > was; if (rec) save.best[k] = drill.score
+  const res = game.lastDrill = { key: k, score: drill.score, medal, stat: D.stat, before, after, cost: drill.cost, was, rec }
+  writeSave(); applyTraining(); if (rec && k === 'longtoss') ranks.send()
   platform.track('drill_done', { drill: k, score: drill.score, medal })
   drillClear(); showHub(res); goalsNews()
 }
@@ -1009,13 +1011,15 @@ function hexTween(stat, from, to) {
   }
   requestAnimationFrame(step)
 }
+// drill scores in their own units: long toss and batting practice in metres, the rest in points
+const drillUnit = (k, v) => k === 'bp' || k === 'longtoss' ? `${v} m` : t('pts', { v })
 function renderCards() {
   const nx = nextDrill(save.train, save.armRest, trCap()), cap = trCap()
   $('trRest').classList.toggle('hide', !save.armRest); $('trRest').innerHTML = `<i class="ice"></i>${t('rest')}`
   $('trCards').innerHTML = DRILL_KEYS.map((k) => {
     const D = DRILLS[k], p = save.train[D.stat], why = drillBlock(k), cost = drillCost(k), full = p >= cap
     const cls = ['tcard', D.side, k === nx ? 'next' : '', why === 'tr_rest' ? 'rest' : '', why === 'poor' ? 'poor' : '', full ? 'max' : ''].join(' ')
-    return `<button class="${cls}" data-k="${k}" data-next="${t('tr_next')}">${why === 'tr_rest' ? '<i class="ice"></i>' : ''}${HUB_ICON[k]}<b>${t('tr_' + k)}</b><span class="sv">${t('st_' + D.stat)} <em>${50 + p}</em></span><span class="bar"><i style="width:${50 + p}%"></i>${cap < PMAX ? `<s style="left:${50 + cap}%"></s>` : ''}</span><span class="cost">${full ? t('tr_max') + (cap < PMAX ? ' ' + (50 + cap) : '') : cost ? `<i class="coin"></i>${cost}` : t('free')}</span></button>`
+    return `<button class="${cls}" data-k="${k}" data-next="${t('tr_next')}">${why === 'tr_rest' ? '<i class="ice"></i>' : ''}${HUB_ICON[k]}<b>${t('tr_' + k)}</b><span class="sv">${t('st_' + D.stat)} <em>${50 + p}</em></span><span class="bar"><i style="width:${50 + p}%"></i>${cap < PMAX ? `<s style="left:${50 + cap}%"></s>` : ''}</span><span class="tbst"><i class="tmd ${save.best[k] ? medalOf(k, save.best[k]) || 'none' : 'none'}"></i>${t('tr_best')} ${save.best[k] ? drillUnit(k, save.best[k]) : '–'}</span><span class="cost">${full ? t('tr_max') + (cap < PMAX ? ' ' + (50 + cap) : '') : cost ? `<i class="coin"></i>${cost}` : t('free')}</span></button>`
   }).join('')
 }
 // the camera puts my kid in the middle of the stage box (the scene shows through it), big enough to fill it
@@ -1043,7 +1047,8 @@ function showHub(res) {
 function showPop(res) {
   const D = DRILLS[res.key]
   $('popMedal').className = 'medal ' + (res.medal || 'none'); $('popName').textContent = t(res.medal ? 'md_' + res.medal : 'md_none')
-  $('popScore').textContent = `${t('tr_' + res.key)} · ${res.key === 'bp' ? res.score + ' m' : res.score + ' / ' + D.max}`
+  $('popScore').textContent = `${t('tr_' + res.key)} · ${drillUnit(res.key, res.score)}`
+  const pr = $('popRec'); pr.classList.toggle('new', !!res.rec); pr.textContent = res.rec ? (res.was ? `${t('newRec')} (${t('recWas', { v: drillUnit(res.key, res.was) })})` : t('newRec')) : `${t('tr_best')} ${drillUnit(res.key, Math.max(res.was || 0, res.score))}`
   $('popUp').innerHTML = `${t('st_' + res.stat)} ${50 + res.before} → <em>${50 + res.after}</em> (+${res.after - res.before})`
   const nx = nextDrill(save.train, save.armRest, trCap()), again = !drillBlock(res.key) ? res.key : nx && !drillBlock(nx) ? nx : '', a = $('popAgain')
   a.dataset.k = again; a.innerHTML = again ? `${again === res.key ? t('tr_again') : t('tr_' + again)} <span class="cn">${drillCost(again) ? `<i class="coin"></i>${drillCost(again)}` : t('free')}</span>` : t('play')
@@ -1094,7 +1099,7 @@ const ranks = {
   tab: 0, cache: {},
   // Playgama: in_game = we draw the board, native_popup = the portal's own window, native = scores only; anything else = our local board
   type() { try { return platform.ready ? window.bridge.leaderboards?.type || 'not_available' : 'not_available' } catch { return 'not_available' } },
-  local(i) { return i ? save.st.longHr : totalStars() },
+  local(i) { return [totalStars(), save.st.longHr, save.best.longtoss][i] || 0 },
   send() {
     if (this.type() === 'not_available') return
     this.cache = {}
@@ -1129,7 +1134,7 @@ function renderRank() {
   ranks.entries(b.id).then((all) => {
     let me = null; try { me = window.bridge.player?.id ?? null } catch {}
     const row = (all || []).find((r) => me !== null && String(r.id) === String(me))
-    if (row && tab && (+row.score || 0) > save.st.longHr) { save.st.longHr = +row.score; writeSave() } // a longer homer from another device
+    if (row && tab && (+row.score || 0) > ranks.local(tab)) { if (tab === 1) save.st.longHr = +row.score; else save.best.longtoss = +row.score; writeSave() } // a longer homer / throw from another device
     let name = row?.name; try { name = name || window.bridge.player?.name || '' } catch {}
     draw((all || []).filter((r) => r !== row), name)
   }).catch(() => draw(kids(), ''))

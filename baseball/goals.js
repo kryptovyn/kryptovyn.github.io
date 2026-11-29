@@ -28,6 +28,6 @@ export const GOALS = [
 export const ST0 = { hits: 0, hr: 0, ks: 0, wins: 0, shutout: 0, mercy: 0, walkoff: 0, slam: 0, kside: 0, cycle: 0, longHr: 0, goldMedals: 0 }
 
 // Playgama leaderboards (the ids the console must have): total stars (0..36) and the longest homer in on-screen metres.
-export const BOARDS = [{ id: 'total_stars', key: 'rk_stars', unit: '' }, { id: 'longest_homer', key: 'rk_hr', unit: ' m' }]
+export const BOARDS = [{ id: 'total_stars', key: 'rk_stars', unit: '' }, { id: 'longest_homer', key: 'rk_hr', unit: ' m' }, { id: 'longest_toss', key: 'rk_toss', unit: ' m' }]
 // with no portal board (plain web, a portal without leaderboards, an error) the board shows these kids and my own best
-export const LOCAL_BOARD = { total_stars: [34, 31, 28, 25, 22, 19, 16, 12, 8, 5], longest_homer: [171, 163, 157, 151, 147, 143, 139, 134, 129, 124] }
+export const LOCAL_BOARD = { total_stars: [34, 31, 28, 25, 22, 19, 16, 12, 8, 5], longest_homer: [171, 163, 157, 151, 147, 143, 139, 134, 129, 124], longest_toss: [97, 93, 90, 86, 83, 80, 76, 72, 68, 63] }

@@ -27,7 +27,7 @@ export const TEXT = {
     coins: '코인', free: '무료', poor: '코인 부족', tr_again: '한 번 더', tr_play: '경기', tr_back: '훈련장', md_gold: '금메달', md_silver: '은메달', md_bronze: '동메달', md_none: '메달 없음', tr_max: '최고', tr_coin: '+{n} 코인',
     pop: '팡!', lt_catch: '쏙!', lt_bounce: '원 바운드', lt_short: '짧음', sp_clean: '깨끗한 회전', sp_mixed: '덜 꺾임', sp_slip: '빠짐', ft_square: '정타!', tk_swing: '좋은 스윙', tk_take: '잘 참음', tk_chase: '유인구', tk_lookK: '칠 공', tKingsTr: '킹즈도 훈련 중',
     // goals (과제) and the leaderboards
-    goals: '과제', rank: '순위', you: '나', noRecord: '아직 기록 없음', claim: '받기', claimed: '받음', goalDone: '과제 달성!', rk_stars: '별 합계', rk_hr: '최장 홈런', coinX2: '코인 ×2', coinX2done: '×2 받음', adTag: 'AD',
+    goals: '과제', rank: '순위', you: '나', noRecord: '아직 기록 없음', claim: '받기', claimed: '받음', goalDone: '과제 달성!', rk_stars: '별 합계', rk_hr: '최장 홈런', rk_toss: '최장 롱토스', tr_best: '최고', newRec: '새 기록!', recWas: '전 {v}', pts: '{v}점', coinX2: '코인 ×2', coinX2done: '×2 받음', adTag: 'AD',
     g_first_hit: '첫 안타', gd_first_hit: '안타 치기', g_first_win: '첫 승리', gd_first_win: '경기 이기기', g_first_hr: '첫 홈런', gd_first_hr: '홈런 치기',
     g_k10: '탈삼진 10개', gd_k10: '삼진 10개 잡기', g_drill10: '연습 벌레', gd_drill10: '훈련 10번', g_hits30: '안타 제조기', gd_hits30: '안타 30개',
     g_kside: '삼자 연속 삼진', gd_kside: '한 이닝 세 타자 모두 삼진', g_shutout: '완봉승', gd_shutout: '0점으로 막고 이기기', g_mercy: '콜드승', gd_mercy: '7점 차로 이기기',
@@ -63,7 +63,7 @@ export const TEXT = {
     coins: 'Coins', free: 'Free', poor: 'Not enough coins', tr_again: 'Again', tr_play: 'Play', tr_back: 'Training', md_gold: 'Gold', md_silver: 'Silver', md_bronze: 'Bronze', md_none: 'No medal', tr_max: 'Max', tr_coin: '+{n} coins',
     pop: 'POP!', lt_catch: 'CAUGHT!', lt_bounce: 'One hop', lt_short: 'Short', sp_clean: 'CLEAN SPIN', sp_mixed: 'Mixed spin', sp_slip: 'Slipped', ft_square: 'SQUARED UP!', tk_swing: 'Good swing', tk_take: 'Good take', tk_chase: 'Chased', tk_lookK: 'Hittable', tKingsTr: 'Kings train too',
     // goals and the leaderboards
-    goals: 'Goals', rank: 'Ranking', you: 'You', noRecord: 'No records yet', claim: 'Claim', claimed: 'Done', goalDone: 'Goal complete!', rk_stars: 'Total stars', rk_hr: 'Longest homer', coinX2: 'Coins ×2', coinX2done: '×2 received', adTag: 'AD',
+    goals: 'Goals', rank: 'Ranking', you: 'You', noRecord: 'No records yet', claim: 'Claim', claimed: 'Done', goalDone: 'Goal complete!', rk_stars: 'Total stars', rk_hr: 'Longest homer', rk_toss: 'Longest toss', tr_best: 'Best', newRec: 'New best!', recWas: 'was {v}', pts: '{v} pts', coinX2: 'Coins ×2', coinX2done: '×2 received', adTag: 'AD',
     g_first_hit: 'First Hit', gd_first_hit: 'Get a hit', g_first_win: 'First Win', gd_first_win: 'Win a match', g_first_hr: 'First Homer', gd_first_hr: 'Hit a home run',
     g_k10: '10 Strikeouts', gd_k10: 'Strike out 10 batters', g_drill10: 'Gym Rat', gd_drill10: 'Finish 10 drills', g_hits30: 'Hit Machine', gd_hits30: 'Get 30 hits',
     g_kside: 'Struck Out the Side', gd_kside: 'Three strikeouts in one inning', g_shutout: 'Shutout', gd_shutout: 'Win without giving up a run', g_mercy: 'Mercy Rule', gd_mercy: 'Win by 7 runs',
