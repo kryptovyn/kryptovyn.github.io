@@ -15,5 +15,11 @@
 		{ "id": "total_stars" },
 		{ "id": "longest_homer" }
 	],
+	"saas": {
+		"publicToken": "cmx1wiw5m3n2tn70hhl06w5bm",
+		"leaderboards": {
+			"platforms": ["playgama", "qa_tool"]
+		}
+	},
 	"sendAnalyticsEvents": true
 }

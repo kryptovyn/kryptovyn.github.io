@@ -3,23 +3,23 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="build" content="ff8fdc5">
+<meta name="build" content="54738f9">
 <title>Mochi Baseball</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=ff8fdc5">
-<link rel="modulepreload" href="vendor/three.module.min.js?v=ff8fdc5">
-<link rel="modulepreload" href="game.js?v=ff8fdc5">
-<link rel="modulepreload" href="kid.js?v=ff8fdc5">
-<link rel="modulepreload" href="voxel.js?v=ff8fdc5">
-<link rel="modulepreload" href="stadium.js?v=ff8fdc5">
-<link rel="modulepreload" href="sim.js?v=ff8fdc5">
-<link rel="modulepreload" href="teams.js?v=ff8fdc5">
-<link rel="modulepreload" href="text.js?v=ff8fdc5">
-<link rel="modulepreload" href="sound.js?v=ff8fdc5">
-<link rel="modulepreload" href="grip.js?v=ff8fdc5">
-<link rel="modulepreload" href="notes.js?v=ff8fdc5">
-<link rel="modulepreload" href="train.js?v=ff8fdc5">
-<link rel="modulepreload" href="goals.js?v=ff8fdc5">
+<link rel="stylesheet" href="style.css?v=54738f9">
+<link rel="modulepreload" href="vendor/three.module.min.js?v=54738f9">
+<link rel="modulepreload" href="game.js?v=54738f9">
+<link rel="modulepreload" href="kid.js?v=54738f9">
+<link rel="modulepreload" href="voxel.js?v=54738f9">
+<link rel="modulepreload" href="stadium.js?v=54738f9">
+<link rel="modulepreload" href="sim.js?v=54738f9">
+<link rel="modulepreload" href="teams.js?v=54738f9">
+<link rel="modulepreload" href="text.js?v=54738f9">
+<link rel="modulepreload" href="sound.js?v=54738f9">
+<link rel="modulepreload" href="grip.js?v=54738f9">
+<link rel="modulepreload" href="notes.js?v=54738f9">
+<link rel="modulepreload" href="train.js?v=54738f9">
+<link rel="modulepreload" href="goals.js?v=54738f9">
 </head>
 <body>
 <canvas id="view"></canvas>
@@ -96,7 +96,7 @@
 <script>
 (function () {
   var started = false
-  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=ff8fdc5'; document.body.appendChild(s) }
+  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=54738f9'; document.body.appendChild(s) }
   // The portal bridge is only loaded inside a portal (an iframe) or with ?bridge: a plain web address never reaches Playgama.
   var want = /[?&]bridge/.test(location.search) || (window.self !== window.top && !/[?&]nobridge/.test(location.search))
   if (!want) { window.__noBridge = true; go(); return }

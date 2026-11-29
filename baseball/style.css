@@ -317,7 +317,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 .gl { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 14px; background: #fff; border: 2px solid #e6dcc6; flex: none }
 .gl.ready { background: #fff3c4; border-color: var(--go2) } .gl.done { opacity: .55 }
 .gt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; text-align: left } .gt b { font-size: 15px } .gt small { font-size: 12px; opacity: .75; line-height: 1.2 }
-.gbar { display: block; height: 6px; border-radius: 3px; background: #e9e0cc; overflow: hidden; margin-top: 2px } .gbar i { display: block; height: 100%; background: var(--sky) }
+.gprog { display: block; height: 6px; border-radius: 3px; background: #e9e0cc; overflow: hidden; margin-top: 2px } .gprog i { display: block; height: 100%; background: var(--sky) }
 .gc { flex: none; width: 74px; min-height: 48px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; border-radius: 14px; background: #efe6d2; border: 3px solid var(--ink); color: var(--ink); pointer-events: auto; font-size: 14px }
 .gc .cn { display: inline-flex; align-items: center; gap: 3px; font-weight: 800 } .gc .coin { width: 15px; height: 15px; border-width: 1.5px } .gc small { font-size: 12px; white-space: nowrap }
 .gl.ready .gc { background: linear-gradient(var(--go), var(--go2)); box-shadow: 0 3px 0 var(--ink) } .gc:disabled { border-color: #cfc4ad; color: var(--ink) }
