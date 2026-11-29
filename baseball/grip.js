@@ -36,8 +36,8 @@ const V2 = [0, 0, 1], U2 = [-S2, S2, 0]   // two-seam look: the two narrow seams
 export const GRIP = {
   // four-seam: index + middle together straight across the horseshoe, ball out in the fingertips
   fb: { look: [V4, U4, 0, 0], hand: [0, 0, 0], fingers: [[-0.17, -0.54, 0], [0.19, -0.62, 0]] },
-  // curve: middle finger along the long seam, index tight beside it, the hand turned a little
-  cv: { look: [V2, U2, 0.3, -0.35], hand: [0, 0, -0.35], fingers: [[-0.84, -0.12, 0], [-0.58, -0.42, 0]] },
+  // curve: index + middle together, the middle finger lying along one long seam, the hand turned (karate-chop angle), the ball a bit deeper
+  cv: { look: [V2, U2, 0.3, -0.35], hand: [0.62, -0.2, -0.35], fingers: [[-0.19, -0.24, 0], [0.11, -0.45, 0]] },
   // slider: fingers together but off to the outside of the ball, the middle finger riding the right-hand seam
   sl: { look: [V2, U2, 0, 0.3], hand: [-0.11, 0, 0.3], fingers: [[0.18, -0.42, 0], [0.54, -0.42, 0]] },
   // circle change: index + thumb close an O on the side, middle + ring over the top, the ball deep in the palm
@@ -132,7 +132,8 @@ export function drawGrip(g, type, size, ox = 0, oy = 0) {
   const back = new Path2D(), bk = [H(-0.5, 1.06), H(-0.46, 1.4), H(-0.34, 1.78), H(0.6, 1.78), H(0.9, 1.4), H(0.96, 1.12), H(0.76, 0.9), H(0.44, 0.84), H(0.1, 0.8), H(-0.26, 0.84)]
   smooth(back, bk.concat([bk[0], bk[1]]), true); back.closePath()
   const keepOff = new Path2D(); keepOff.rect(ox - size, oy - size, size * 3, size * 3); keepOff.addPath(back)
-  const curl = (b, dx, dy, w) => { const e = [b[0] + S(dx), b[1] + S(dy)]; return { path: tube([b, lerp(b, e, 0.5), e], [S(w), S(w), S(w * 0.96)]), b, e, w: S(w) } }
+  const curl = (b, dx, dy, w) => { const e = [b[0] + S(dx * hc - dy * hs), b[1] + S(dx * hs + dy * hc)]; // turned with the hand
+    return { path: tube([b, lerp(b, e, 0.5), e], [S(w), S(w), S(w * 0.96)]), b, e, w: S(w) } }
   const curled = [curl(MCP[3], 0.2, -0.22, 0.3)]; if (!d.change) curled.unshift(curl(MCP[2], 0.22, -0.32, 0.35)) // for the change the ring finger is on top
   const work = d.fingers.map(([tx, ty, bow], i) => {
     const b = MCP[d.change ? i + 1 : i], e = P(tx, ty)

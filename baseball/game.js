@@ -1,14 +1,14 @@
 // Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
-import { makeVoxelKid } from './voxel.js?v=211d44c'
-import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=211d44c'
-import { buildStadium } from './stadium.js?v=211d44c'
-import { K, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=211d44c'
-import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=211d44c'
-import { TEXT, LANGS } from './text.js?v=211d44c'
-import { audio } from './sound.js?v=211d44c'
-import { drawGrip, SPIN, SEAM_AXIS } from './grip.js?v=211d44c'
+import { makeVoxelKid } from './voxel.js?v=d246072'
+import { THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=d246072'
+import { buildStadium } from './stadium.js?v=d246072'
+import { K, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, extend, fenceR } from './sim.js?v=d246072'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide } from './teams.js?v=d246072'
+import { TEXT, LANGS } from './text.js?v=d246072'
+import { audio } from './sound.js?v=d246072'
+import { drawGrip, SPIN, SEAM_AXIS } from './grip.js?v=d246072'
 
-const BUILD = '211d44c'
+const BUILD = 'd246072'
 const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
 // the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
 const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
