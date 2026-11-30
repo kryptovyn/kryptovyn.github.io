@@ -1,18 +1,18 @@
 // Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
-import { makeVoxelKid } from './voxel.js?v=7cb8d38'
-import { numberTextures, THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=7cb8d38'
-import { buildStadium } from './stadium.js?v=7cb8d38'
-import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, botGaugeU, extend, fenceR } from './sim.js?v=7cb8d38'
-import { TEAMS, LEAGUES, MINE, rivalSide, mySide, myLineup, lineupOf } from './teams.js?v=7cb8d38'
+import { makeVoxelKid } from './voxel.js?v=8bd5893'
+import { numberTextures, THREE, makeKid, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=8bd5893'
+import { buildStadium } from './stadium.js?v=8bd5893'
+import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, botGaugeU, extend, fenceR } from './sim.js?v=8bd5893'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide, myLineup, lineupOf } from './teams.js?v=8bd5893'
 import { STATS, PMAX, DRILLS, DRILL_KEYS, TR, fresh, meanF, capOf, medalOf, gainOf, grow, costOf, matchCoins, nextDrill, trainedPit, trainedLineup, winKOf, ringOf, eyeOf, kingsTrain,
-  bullpenMitt, bullpenSweep, scoreMitt, LT, ltSweep, ltScore, ltNext, spinType, spinSweep, spinMitt, SPIN_GREEN, scoreSpin, tossPitch, scoreToss, bpPitch, bpScore, BP_FLAGS, TRACK_PIT, trackDot, scoreTrack } from './train.js?v=7cb8d38'
-import { TEXT, LANGS } from './text.js?v=7cb8d38'
-import { audio } from './sound.js?v=7cb8d38'
-import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=7cb8d38'
-import { NOTES } from './notes.js?v=7cb8d38'
-import { GOALS, ST0, BOARDS, LOCAL_BOARD } from './goals.js?v=7cb8d38'
+  bullpenMitt, bullpenSweep, scoreMitt, LT, ltSweep, ltScore, ltNext, spinType, spinSweep, spinMitt, SPIN_GREEN, scoreSpin, tossPitch, scoreToss, bpPitch, bpScore, BP_FLAGS, TRACK_PIT, trackDot, scoreTrack } from './train.js?v=8bd5893'
+import { TEXT, LANGS } from './text.js?v=8bd5893'
+import { audio } from './sound.js?v=8bd5893'
+import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=8bd5893'
+import { NOTES } from './notes.js?v=8bd5893'
+import { GOALS, ST0, BOARDS, LOCAL_BOARD } from './goals.js?v=8bd5893'
 
-const BUILD = '7cb8d38'
+const BUILD = '8bd5893'
 const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
 // the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
 const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
