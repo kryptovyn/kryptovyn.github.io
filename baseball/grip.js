@@ -1,6 +1,6 @@
 // Mochi Baseball: how a right-handed pitcher holds each pitch (a cartoon drawn on a 2D canvas, no picture files),
 // and the real baseball seam curve that the 3D ball in flight uses too. No THREE here: kid.js builds the 3D seam from seamPoint.
-import { PITCH } from './sim.js?v=3fae571'
+import { PITCH } from './sim.js?v=7cb8d38'
 
 // the seam of a baseball: one closed curve on the unit sphere (two "tongues" that hug each other)
 const SB = 0.3, SA = 1 - SB, SC = 2 * Math.sqrt(SA * SB), S2 = Math.SQRT1_2
