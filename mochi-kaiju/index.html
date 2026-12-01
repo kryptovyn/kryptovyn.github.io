@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mochi Kaiju</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hit"></div>
+<div id="stick"><div id="knob"></div></div>
+<div id="pops"></div>
+
+<div id="hud">
+  <div id="lvbox">
+    <div id="lv">Lv 1</div>
+    <div class="bar grow"><i id="grow"></i></div>
+    <div class="bar hp"><i id="hp"></i></div>
+  </div>
+  <button class="round" id="muteBtn" aria-label="Sound">♪</button>
+  <button class="round" id="retryBtn" aria-label="Retry">↻</button>
+  <div id="dest">
+    <div class="drow"><span id="destLabel"></span> <b id="destPct">0%</b><span id="timer">2:30</span></div>
+    <div class="bar wide"><i id="destBar"></i><s style="left:30%"></s><s style="left:55%"></s><s style="left:80%"></s></div>
+  </div>
+  <div id="hint"></div>
+</div>
+
+<section id="title" class="screen">
+  <div class="logo">MOCHI<br>KAIJU</div>
+  <div class="tap" id="tapText"></div>
+</section>
+
+<section id="cards" class="screen hide">
+  <div class="ctitle" id="cardTitle"></div>
+  <div id="cardList"></div>
+</section>
+
+<section id="result" class="screen hide">
+  <div class="panel">
+    <div class="big" id="resTitle"></div>
+    <div class="stars" id="resStars"></div>
+    <div class="sub" id="resSub"></div>
+    <button class="btn" id="resBtn"></button>
+  </div>
+</section>
+
+<script type="module" src="game.js"></script>
+<script src="/count.js" defer></script></body>
+</html>
