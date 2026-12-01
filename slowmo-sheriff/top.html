@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Slowmo Sheriff Patrol</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<style>
+#hearts { position: absolute; top: calc(14px + env(safe-area-inset-top)); left: 14px; padding: 6px 10px; border-radius: 14px; background: rgba(20,30,50,.45); font-size: 24px; letter-spacing: 2px; color: #ff4d5e; }
+#hearts .off { color: #5b6475; }
+#stick { position: fixed; width: 110px; height: 110px; margin: -55px 0 0 -55px; border-radius: 50%; border: 3px solid rgba(255,255,255,.7); background: rgba(20,30,50,.25); pointer-events: none; display: none; }
+#knob { position: absolute; left: 30px; top: 30px; width: 44px; height: 44px; border-radius: 50%; background: rgba(255,255,255,.9); }
+#hit { position: fixed; inset: 0; pointer-events: none; background: radial-gradient(ellipse at center, rgba(255,0,0,0) 40%, rgba(255,30,30,.6) 100%); opacity: 0; transition: opacity .25s; }
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="vignette"></div>
+<div id="hit"></div>
+<div id="stick"><div id="knob"></div></div>
+
+<div id="hud">
+  <div id="hearts"></div>
+  <div id="left"><span id="leftLabel"></span> <b id="leftNum">7</b></div>
+  <button class="round" id="muteBtn" aria-label="Sound">♪</button>
+  <button class="round" id="retryBtn" aria-label="Retry">↻</button>
+  <div id="hint"></div>
+</div>
+
+<section id="title" class="screen">
+  <div class="logo">SLOWMO<br>SHERIFF</div>
+  <div class="tap" id="tapText"></div>
+</section>
+
+<section id="result" class="screen hide">
+  <div class="panel">
+    <div class="big" id="resTitle"></div>
+    <div class="stars" id="resStars"></div>
+    <div class="sub" id="resSub"></div>
+    <button class="btn" id="resBtn"></button>
+  </div>
+</section>
+
+<script type="module" src="top.js"></script>
+</body>
+</html>
