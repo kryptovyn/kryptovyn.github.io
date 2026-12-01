@@ -12,6 +12,32 @@
 		"backfillId": ""
 	},
 	"payments": [],
-	"leaderboards": [],
-	"sendAnalyticsEvents": true
+	"leaderboards": [
+		{
+			"id": "best_power",
+			"isMain": true
+		},
+		{
+			"id": "meadow_endless"
+		},
+		{
+			"id": "graveyard_endless"
+		},
+		{
+			"id": "inferno_endless"
+		},
+		{
+			"id": "tundra_endless"
+		}
+	],
+	"sendAnalyticsEvents": true,
+	"saas": {
+		"publicToken": "cmvxqo4701llzjm0hmm83m0r2",
+		"leaderboards": {
+			"platforms": [
+				"playgama",
+				"qa_tool"
+			]
+		}
+	}
 }
