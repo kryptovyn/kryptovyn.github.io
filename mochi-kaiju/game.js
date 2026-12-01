@@ -521,23 +521,23 @@ function loop(now) {
     const m = Math.hypot(stick.dx, stick.dy), moving = stick.on && m > 8
     K.step = moving ? K.step + dt : 0
     if (moving) {
-      const sp = (3.2 + K.R * 1.3) * (1 + 0.25 * K.cards.speed) * Math.min(1, m / 40) * dt
+      const sp = (3.2 + K.R * 1.3) * (1 + 0.25 * K.cards.speed) * Math.min(1, m / 40) * (K.wade ? 0.6 : 1) * dt
       K.x += (stick.dx / m) * sp; K.z += (stick.dy / m) * sp; K.a = Math.atan2(stick.dy, stick.dx)
       if ((K.stompT += dt) > 0.85) { K.stompT = 0; stomp() }
     }
     // touch: eat or crush what fits, bump into what does not
     const reach = K.R * 0.6 * K.cards.mouth
+    let wade = false
     for (const o of [...objs, ...army]) {
       if (!o.alive) continue
       if (o.tier <= K.L) { if (touching(o, o.tier <= 2 ? reach : 0) && (o.kind !== 'heli' || K.L >= 4)) destroy(o, 'eat') }
       else if (o.city && o.tier >= 3 && touching(o)) {
-        const cx = Math.max(o.x - o.hw, Math.min(K.x, o.x + o.hw)), cz = Math.max(o.z - o.hd, Math.min(K.z, o.z + o.hd))
-        let dx = K.x - cx, dz = K.z - cz, d = Math.hypot(dx, dz); if (d < 0.001) { dx = K.x - o.x; dz = K.z - o.z; d = Math.hypot(dx, dz) || 1 }
-        const push = K.R * 0.85 - d; if (push > 0) { K.x += (dx / d) * push; K.z += (dz / d) * push }
+        wade = true // big ones no longer block: the kaiju wades through slower
         if (G.lockPop <= 0 && o.tier > K.L + 1) { G.lockPop = 1.2; popText(o.x, 3, o.z, TEXT.need(o.tier), 'lock') }
       }
     }
     G.lockPop -= dt
+    K.wade = wade
     K.x = Math.max(-EDGE, Math.min(EDGE, K.x)); K.z = Math.max(-EDGE, Math.min(EDGE, K.z))
     if (K.cards.fire && (K.fireT -= dt) <= 0) { K.fireT = Math.max(0.9, 2.4 - 0.35 * K.cards.fire); breathe() }
     if (K.cards.tail && (K.tailT -= dt) <= 0) { K.tailT = Math.max(1.2, 3.2 - 0.4 * K.cards.tail); swipe() }
