@@ -12,17 +12,19 @@ const lang = (Q.get('lang') || (navigator.language || 'en')).slice(0, 2) === 'ko
 // ---------- text ----------
 const TEXT = {
   ko: {
-    goal: '목표: 3경기 합계 1등',
-    steps: ['👆 좌우로 끌어 내 모찌 몰기 · 톡 = 점프', '🟡 범퍼 · 망치 피하기, 낭떠러지 조심', '⚡ 경기 사이 카드 하나 골라 강해지기'],
-    tap: '눌러서 시작', hint: '좌우로 끌기 · 톡 = 점프', of: '/8', go: '출발!', photo: '사진 판정!', close: '막판!',
+    goal: '목표: 내 모찌가 3경기 합계 1등',
+    steps: ['🍡 모찌 하나 고르기 · 나머지는 저절로 굴러감', '📣 톡 누르면 응원 · 잠깐 빨라짐', '⚡ 경기 사이 카드 하나 골라 강해지기'],
+    tap: '눌러서 시작', hint: '톡 = 응원', pickTitle: '내 모찌 고르기', pickGo: '출발', cheer: '응원!',
+    traits: ['무난', '허세', '겁쟁이', '먹보', '계산', '졸림', '투덜', '신남'], of: '/8', go: '출발!', photo: '사진 판정!', close: '막판!',
     race: (n, name) => `${n}/3 · ${name}`, after: (n) => `${n}경기 결과`, final: '최종 순위', next: '다음 경기', pick: '카드 하나 고르기', again: '다시 하기',
     win: '우승!', place: (r) => `${r}등`, pts: '점', you: '나',
     courses: ['사탕 언덕', '얼음 계곡', '화산 내리막'],
   },
   en: {
-    goal: 'Goal: win the 3-race cup',
-    steps: ['👆 Drag to steer · tap to hop', '🟡 Dodge bumpers and hammers, mind the edges', '⚡ Pick one card between races'],
-    tap: 'Tap to start', hint: 'Drag to steer · tap = hop', of: '/8', go: 'GO!', photo: 'PHOTO FINISH!', close: 'NECK AND NECK!',
+    goal: 'Goal: your mochi wins the 3-race cup',
+    steps: ['🍡 Pick a mochi · it rolls by itself', '📣 Tap to cheer · a short burst of speed', '⚡ Pick one card between races'],
+    tap: 'Tap to start', hint: 'Tap = cheer', pickTitle: 'Pick your mochi', pickGo: 'GO', cheer: 'Go go!',
+    traits: ['Steady', 'Show-off', 'Scaredy', 'Foodie', 'Brainy', 'Sleepy', 'Grumpy', 'Hyper'], of: '/8', go: 'GO!', photo: 'PHOTO FINISH!', close: 'NECK AND NECK!',
     race: (n, name) => `${n}/3 · ${name}`, after: (n) => `Race ${n}`, final: 'Final standings', next: 'Next race', pick: 'Pick one card', again: 'Play again',
     win: 'CHAMPION!', place: (r) => `#${r}`, pts: 'pt', you: 'You',
     courses: ['Candy Hill', 'Ice Canyon', 'Volcano Run'],
@@ -218,16 +220,19 @@ function makeMochi(i) {
   for (const [x, y, z] of [[0.3, 0.25, 0.2], [-0.28, -0.1, 0.3], [0.05, -0.32, -0.3], [-0.2, 0.3, -0.25]]) { const d = mesh(SPH, new THREE.Color(MOCHI[i].c).multiplyScalar(0.82).getHex(), roll, false); d.scale.setScalar(0.07); d.position.set(x, y, z) }
   const face = new THREE.Group(); g.add(face)
   for (const sx of [-1, 1]) { const e = mesh(SPH, 0x23304a, face, false); e.scale.set(0.055, 0.075, 0.04); e.position.set(sx * 0.15, 0.08, 0.46); const ch = mesh(SPH, 0xff8fb1, face, false); ch.scale.set(0.07, 0.04, 0.02); ch.position.set(sx * 0.26, -0.04, 0.42) }
-  const mine = i === 0 && !WATCH
-  const tag = document.createElement('div'); tag.className = 'tag' + (mine ? ' me' : ''); tag.style.borderBottom = `3px solid ${hex(i)}`; tags.appendChild(tag)
-  const dot = document.createElement('i'); dot.className = 'dot' + (mine ? ' me' : ''); dot.style.background = hex(i); $('track').appendChild(dot)
-  return { i, g, roll, tag, dot, label: mine ? TEXT.you : nameOf(i), shown: '', s: 0, u: 0, y: 0, vs: 0, vu: 0, vy: 0, mass: 1, grip: 1, hopP: 1, dash: 0, draftK: 1, boostK: 1, steer: 0, state: 'run', fallT: 0, ghost: 0, fin: 0, place: 0, got: 0, pts: 0, skill: 0.8, line: 0, hopCd: 0, bub: '', bubT: 0, saidT: -9, boosted: new Set(), squash: 0, falls: 0, passes: 0, prevRank: 9 }
+  const tag = document.createElement('div'); tag.className = 'tag'; tag.style.borderBottom = `3px solid ${hex(i)}`; tags.appendChild(tag)
+  const dot = document.createElement('i'); dot.className = 'dot'; dot.style.background = hex(i); $('track').appendChild(dot)
+  return { i, g, roll, tag, dot, label: nameOf(i), cheerT: 0, cheerCd: 0, shown: '', s: 0, u: 0, y: 0, vs: 0, vu: 0, vy: 0, mass: 1, grip: 1, hopP: 1, dash: 0, draftK: 1, boostK: 1, steer: 0, state: 'run', fallT: 0, ghost: 0, fin: 0, place: 0, got: 0, pts: 0, skill: 0.8, line: 0, hopCd: 0, bub: '', bubT: 0, saidT: -9, boosted: new Set(), squash: 0, falls: 0, passes: 0, prevRank: 9 }
 }
 
 // ---------- game state ----------
 const G = { state: 'title', race: 0, t: 0, speed: 1, slow: 1, slowT: 0, bot: false, picked: [], pick: null, pool: [], closeShown: false, photo: false, camFocus: 0, focusT: 0, firstFin: 0, hintT: 0, steered: false }
 for (let i = 0; i < 8; i++) marbles.push(makeMochi(i))
-const me = marbles[0]
+let me = marbles[0]
+function setMine(m) {
+  me = m
+  for (const x of marbles) { const mine = x === me && !WATCH; x.tag.classList.toggle('me', mine); x.dot.classList.toggle('me', mine); x.label = mine ? TEXT.you : nameOf(x.i); x.shown = '' }
+}
 const human = () => !WATCH && !G.bot
 
 function placeGrid() {
@@ -236,7 +241,8 @@ function placeGrid() {
   order.forEach((m, k) => {
     Object.assign(m, { s: 1 + Math.floor(k / 4) * 1.6, u: ((k % 4) - 1.5) * 1.3, y: 0, vs: 0, vu: 0, vy: 0, state: 'run', fin: 0, place: 0, ghost: 0, fallT: 0, prevRank: 9, bubT: 0 })
     m.boosted.clear()
-    m.skill = m === me && human() ? 1 : 0.72 + ((m.i * 37 + G.race * 11) % 23) / 100
+    m.skill = m === me && human() ? 0.84 : 0.72 + ((m.i * 37 + G.race * 11) % 23) / 100
+    m.cheerT = 0; m.cheerCd = 0
     m.line = ((m.i * 53 + G.race * 7) % 10) / 10 - 0.5
   })
 }
@@ -247,7 +253,25 @@ function applyCards() {
   // watch mode: every mochi gets a card per race so later races differ
   if (WATCH) for (const m of marbles) for (let r = 0; r < G.race; r++) give(m, CARDS[(m.i * 5 + r * 3) % CARDS.length].id)
 }
-function newCup() { G.race = 0; G.picked = []; for (const m of marbles) m.pts = 0; startRace() }
+function newCup() { G.race = 0; G.picked = []; for (const m of marbles) m.pts = 0; if (human()) showPick(); else startRace() }
+// before the cup: eight mochi to choose from, a trait word each
+function showPick() {
+  $('title').classList.add('hide'); $('hud').classList.add('hide')
+  $('boardTitle').textContent = TEXT.pickTitle; $('boardRows').innerHTML = ''; $('boardSub').textContent = ''
+  const cards = $('cards'), btn = $('boardBtn'); cards.innerHTML = ''; cards.classList.add('pick')
+  for (const m of marbles) {
+    const b = document.createElement('button'); b.className = 'card'
+    b.innerHTML = `<div class="ball" style="background:${hex(m.i)}"></div><div class="nm">${nameOf(m.i)}</div><div class="ds">${TEXT.traits[m.i]}</div>`
+    b.onclick = () => { setMine(m); for (const x of cards.children) x.classList.toggle('on', x === b); btn.disabled = false; tone(500 + m.i * 60, 0.1, 'sine', 0.1) }
+    cards.appendChild(b)
+  }
+  btn.textContent = TEXT.pickGo; btn.disabled = true; btn.onclick = () => { cards.classList.remove('pick'); startRace() }
+  $('board').classList.remove('hide'); G.state = 'pick'
+}
+function cheer() {
+  if (G.state !== 'race' || me.cheerCd > 0 || me.fin) return
+  me.cheerT = 0.9; me.cheerCd = 3; SND.boost(); if (me.bubT <= 0) { me.bub = TEXT.cheer; me.bubT = 0.9 }
+}
 function startRace() {
   buildCourse(G.race); applyCards(); placeGrid()
   Object.assign(G, { state: 'count', t: -3, firstFin: 0, closeShown: false, photo: false, slow: 1, slowT: 0 })
@@ -258,17 +282,12 @@ function startRace() {
 }
 
 // ---------- input ----------
-let ptr = null
 addEventListener('pointerdown', (e) => {
   if (e.target.closest('button,.card')) return
   if (G.state === 'title') { newCup(); return }
-  ptr = { x: e.clientX, t: performance.now(), moved: false }
+  cheer(); G.steered = true
 })
-addEventListener('pointermove', (e) => { if (!ptr) return; const d = e.clientX - ptr.x; if (Math.abs(d) > 8) { ptr.moved = true; G.steered = true } me.steer = Math.max(-1, Math.min(1, d / (innerWidth * 0.14))) })
-addEventListener('pointerup', () => { if (ptr && !ptr.moved && performance.now() - ptr.t < 220) hop(me); ptr = null; me.steer = 0 })
-const keys = {}
-addEventListener('keydown', (e) => { keys[e.key] = true; if (e.key === ' ' || e.key === 'ArrowUp') hop(me); if (G.state === 'title' && (e.key === 'Enter' || e.key === ' ')) newCup() })
-addEventListener('keyup', (e) => { keys[e.key] = false; if (['ArrowLeft', 'ArrowRight', 'a', 'd'].includes(e.key)) me.steer = 0 })
+addEventListener('keydown', (e) => { if (e.repeat) return; if (G.state === 'title' && (e.key === 'Enter' || e.key === ' ')) newCup(); else if (e.key === ' ' || e.key === 'ArrowUp') cheer() })
 function hop(m) { if (G.state !== 'race' || m.state !== 'run' || m.y > 0.05 || m.hopCd > 0) return; m.vy = 4.2 * Math.sqrt(m.hopP); m.hopCd = 1.2 / m.hopP; if (m === me) SND.hop() }
 $('muteBtn').onclick = () => { muted = !muted; $('muteBtn').classList.toggle('off', muted) }
 $('retryBtn').onclick = newCup
@@ -309,6 +328,7 @@ function step(dt) {
   }
   if (G.state !== 'race' && G.state !== 'after') return
   const ice = C.th.grip < 1
+  if (G.bot && G.state === 'race') cheer()
   for (const m of marbles) {
     if (m.hopCd > 0) m.hopCd -= dt
     if (m.ghost > 0) m.ghost -= dt
@@ -321,12 +341,12 @@ function step(dt) {
       continue
     }
     if (m.fin && m.s > C.L - 3) { m.vs *= 0.9; continue }
-    if (m !== me || !human()) aiSteer(m)
-    else if (keys.ArrowLeft || keys.a) me.steer = -1
-    else if (keys.ArrowRight || keys.d) me.steer = 1
+    aiSteer(m)
+    if (m.cheerCd > 0) m.cheerCd -= dt
     const slope = -at(C.T, m.s).y
     let acc = GRAV * slope * 0.85 - 0.005 * m.vs * m.vs - 0.15
     if (m.dash && G.t < m.dash) acc += 3.5
+    if (m.cheerT > 0) { m.cheerT -= dt; acc += 3.2 }
     if (m.fin) acc = -4
     for (const o of marbles) if (o !== m && o.state === 'run') { const ds = o.s - m.s; if (ds > 0.6 && ds < 3.5 && Math.abs(o.u - m.u) < 0.75) { acc += 0.9 * m.draftK; break } }
     m.vs = Math.max(0, m.vs + acc * dt)
@@ -475,6 +495,7 @@ function draw(dt) {
   }
   $('rank').textContent = ranking().indexOf(human() ? me : marbles[G.camFocus]) + 1
   $('timer').textContent = Math.max(0, G.t).toFixed(1)
+  $('cheerBtn').classList.toggle('cd', me.cheerCd > 0); $('cheerBtn').classList.toggle('hot', me.cheerT > 0)
   if (G.hintT > 0) { G.hintT -= dt; if (G.hintT <= 0 || G.steered) $('hint').classList.add('gone') }
 }
 
@@ -486,7 +507,7 @@ $('goalText').textContent = TEXT.goal
 $('steps').innerHTML = TEXT.steps.map((s) => `<li>${s}</li>`).join('')
 $('tapText').textContent = TEXT.tap
 buildCourse(0); placeGrid()
-if (WATCH) { $('rankBox').style.display = 'none'; newCup() }
+if (WATCH) { $('rankBox').style.display = 'none'; $('cheerBtn').style.display = 'none'; newCup() }
 
 let lastT = performance.now(), fpsN = 0, fpsT = 0, fps = 0
 function loop(now) {
@@ -504,6 +525,7 @@ requestAnimationFrame(loop)
 // test / recording hooks
 window.__r = {
   start: newCup,
+  pick(i) { setMine(marbles[i]); $('cards').classList.remove('pick'); startRace() },
   bot() { G.bot = true },
   speed(v) { G.speed = v },
   next(card) { if (G.state !== 'board') return false; G.pick = card || G.pool[0]?.id || null; $('boardBtn').disabled = false; $('boardBtn').click(); return true },
