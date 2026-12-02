@@ -10,11 +10,23 @@ const LANG = (Q.get('lang') || navigator.language || 'en').startsWith('ko') ? 'k
 const TEXT = {
   ko: {
     tap: '탭해서 시작', hint1: '물건을 눌러 씌기', hint2: '끌어서 흔들기 · 휙 던지기', out: '쫓아냄', win: '다 쫓아냄!', lose: '퇴마됨', timeup: '시간 끝', retry: '다시 하기',
-    res: (n) => `손님 ${n}/3 쫓아냄`, boo: ['꺅!', '헉!', '으악!', '엄마야!'], run: '살려줘!', bored: '시큰둥', exo: '퇴마사 등장!', caught: '들킴!', dizzy: '어질어질', weak: '약점!',
+    res: (n) => `손님 ${n}/3 쫓아냄`, goal: '목표: 손님 3명 쫓아내기', banner: '손님 3명을 쫓아내라!', weak2: '약점 ×2',
+    steps: ['👆 물건을 눌러 씌기', '👋 손님 앞에서 흔들기 · 던지기', '🍳 머리 위 그림 = 약점 물건(2배)'], exoHmm: '흠…?', exoGot: '찾았다!',
+    voices: [
+      { low: ['방금 뭐지?', '기분 탓…'], mid: ['꺅!', '엄마야!'], high: ['집에 갈래', '으아앙!'], run: '엄마아아!' },
+      { low: ['별거 아니네', '바람이겠지'], mid: ['어… 어?', '잠깐만'], high: ['안 무서… 으악!', '이건 반칙'], run: '나 먼저 간다!' },
+      { low: ['진동 현상', '미세 지진'], mid: ['설명 불가', '데이터 오류?'], high: ['과학이 졌다', '논문 취소!'], run: '연구 중단!' },
+    ], bored: '시큰둥', exo: '퇴마사 등장!', caught: '들킴!', dizzy: '어질어질', weak: '약점!',
   },
   en: {
     tap: 'Tap to start', hint1: 'Tap a thing to possess it', hint2: 'Drag to shake, flick to throw', out: 'out', win: 'All scared off!', lose: 'Exorcised', timeup: "Time's up", retry: 'Retry',
-    res: (n) => `${n}/3 guests scared off`, boo: ['Eek!', 'Gasp!', 'Yikes!', 'Nope!'], run: 'Help!', bored: 'Meh', exo: 'Exorcist!', caught: 'Caught!', dizzy: 'Dizzy', weak: 'Weak spot!',
+    res: (n) => `${n}/3 guests scared off`, goal: 'Goal: scare 3 guests out', banner: 'Scare all 3 guests out!', weak2: 'Weak spot x2',
+    steps: ['👆 Tap a thing to possess it', '👋 Shake or throw it at guests', '🍳 Icon on a head = weak spot (x2)'], exoHmm: 'Hmm...?', exoGot: 'Gotcha!',
+    voices: [
+      { low: ['What was that?', 'Just me...'], mid: ['Eek!', 'Mommy!'], high: ['I want home', 'Waaah!'], run: 'MOMMY!' },
+      { low: ['No big deal', 'Just the wind'], mid: ['Uh... huh?', 'Wait a sec'], high: ['Not scared... AAH!', 'Unfair!'], run: 'Every man for himself!' },
+      { low: ['Vibration, obviously', 'Tiny quake'], mid: ['Unexplained...', 'Data error?'], high: ['Science lost', 'Paper retracted!'], run: 'Study cancelled!' },
+    ], bored: 'Meh', exo: 'Exorcist!', caught: 'Caught!', dizzy: 'Dizzy', weak: 'Weak spot!',
   },
 }[LANG]
 const KIND_ICON = { kitchen: '🍳', toy: '🧸', light: '💡', furn: '🪑' }
@@ -129,6 +141,12 @@ const eyes = new THREE.Group()
 for (const s of [-1, 1]) { ball(eyes, 0xffffff, s * 0.13, 0, 0, 0.11, 0.13, 0.06, false); ball(eyes, 0x1d2538, s * 0.13, -0.01, 0.04, 0.06, 0.08, 0.03, false) }
 const aura = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 36), new THREE.MeshBasicMaterial({ color: 0xb48cff, transparent: true, opacity: 0.7, depthWrite: false })); aura.rotation.x = -Math.PI / 2; aura.visible = false; scene.add(aura)
 let held = null
+const sugRing = new THREE.Mesh(new THREE.RingGeometry(0.75, 1, 36), new THREE.MeshBasicMaterial({ color: 0xffd24a, transparent: true, opacity: 0.9, depthWrite: false })); sugRing.rotation.x = -Math.PI / 2; sugRing.visible = false; scene.add(sugRing)
+let suggest = null
+function pickSuggest() {
+  let bd = 1e9
+  for (const o of props) for (const g of guests) { const d = Math.hypot(o.x - g.x, o.z - g.z) + (o.heavy ? 2 : 0); if (d < bd) { bd = d; suggest = o } }
+}
 
 // ---------- guests ----------
 const POI = [
@@ -136,7 +154,7 @@ const POI = [
   { x: 2.6, z: 2.2, a: Math.PI }, { x: 1.4, z: 6.2, a: 0 }, { x: 0, z: 5.0, a: Math.PI / 2 }, { x: -2.6, z: 2.2, a: Math.PI }, { x: 1.2, z: -4.6, a: Math.PI / 2 },
 ]
 const guests = []
-function makeGuest(shirt, hair, weak, poi) {
+function makeGuest(shirt, hair, weak, poi, voice) {
   const g = new THREE.Group(); scene.add(g)
   const body = ball(g, shirt, 0, 0.6, 0, 0.5, 0.58, 0.48)
   ball(g, 0xffe0c4, 0, 1.38, 0, 0.4, 0.38, 0.38)
@@ -146,12 +164,12 @@ function makeGuest(shirt, hair, weak, poi) {
   ball(g, 0x3a3f5a, 0.2, 0.1, 0.05, 0.16, 0.1, 0.2, false); ball(g, 0x3a3f5a, -0.2, 0.1, 0.05, 0.16, 0.1, 0.2, false)
   const tag = document.createElement('div'); tag.className = 'tag'; tag.innerHTML = `<span class="ic">${KIND_ICON[weak]}</span><span class="fb"><i></i></span>`; $('tags').appendChild(tag)
   const p = POI[poi]
-  const o = { g, body, hairM, eL, eR, mouth, tag, bar: tag.querySelector('i'), weak, x: p.x, z: p.z, a: p.a, poi, state: 'idle', t: 1 + Math.random() * 3, fear: 0, calm: 9, hop: 0, vy: 0, notice: 0, tx: 0, tz: 0, spd: 1.3, src: null }
+  const o = { g, body, hairM, eL, eR, mouth, tag, bar: tag.querySelector('i'), weak, voice: TEXT.voices[voice], said: '', x: p.x, z: p.z, a: p.a, poi, state: 'idle', t: 1 + Math.random() * 3, fear: 0, calm: 9, hop: 0, vy: 0, notice: 0, tx: 0, tz: 0, spd: 1.3, src: null }
   guests.push(o); return o
 }
 {
   const kinds = ['kitchen', 'toy', 'light', 'furn'].sort(() => Math.random() - 0.5)
-  makeGuest(0xff8a5a, 0x5a3a2a, kinds[0], 1); makeGuest(0x6cc27a, 0x1d2538, kinds[1], 4); makeGuest(0xb48cff, 0xf2c14a, kinds[2], 6)
+  makeGuest(0xff8a5a, 0x5a3a2a, kinds[0], 1, 0); makeGuest(0x6cc27a, 0x1d2538, kinds[1], 4, 1); makeGuest(0xb48cff, 0xf2c14a, kinds[2], 6, 2)
 }
 const active = (g) => g.state !== 'flee' && g.state !== 'out'
 
@@ -293,11 +311,14 @@ function spike(g, amt, o) {
 }
 function startle(g, o, weak) {
   g.state = 'startle'; g.t = 0.6; g.vy = 4.5; g.src = o; g.a = Math.atan2(o.z - g.z, o.x - g.x)
-  popText(g.x, 2.4, g.z, weak ? TEXT.weak : TEXT.boo[Math.floor(Math.random() * TEXT.boo.length)], weak ? 'big' : '')
+  // each guest has a voice: doubt while calm, shock in the middle, panic near the top (근거: speech/CONCEPTS 13 · 15 · 19 · 20 · 34)
+  const set = g.fear < 35 ? g.voice.low : g.fear < 70 ? g.voice.mid : g.voice.high
+  let line = set[Math.floor(Math.random() * set.length)]; if (line === g.said) line = set[(set.indexOf(line) + 1) % set.length]; g.said = line
+  popText(g.x, 2.4, g.z, line, weak ? 'big' : ''); if (weak) setTimeout(() => popText(g.x, 3.1, g.z, TEXT.weak2, 'dim'), 250)
   sfx('boo')
 }
 function flee(g) {
-  g.state = 'flee'; g.spd = 4.2; g.vy = 5; popText(g.x, 2.5, g.z, TEXT.run, 'big'); sfx('scream'); G.shake = 0.4
+  g.state = 'flee'; g.spd = 4.2; g.vy = 5; popText(g.x, 2.5, g.z, g.voice.run, 'big'); sfx('scream'); G.shake = 0.4
   for (const h of guests) if (h !== g && active(h) && Math.hypot(h.x - g.x, h.z - g.z) < 6) { h.fear = Math.min(99, h.fear + 8); h.calm = 0 }
 }
 const sees = (g, o) => {
@@ -423,7 +444,8 @@ function stepExo(dt) {
   const caught = held && ghost.state === 'in' && e.cool <= 0 && inCone(e, held.x, held.z)
   e.sus = Math.max(0, Math.min(1, e.sus + (caught ? dt * 1.0 : -dt * 0.8)))
   e.fan.material.color.setHex(e.sus > 0.05 ? 0xff5a5a : 0xfff08a); e.fan.material.opacity = 0.3 + e.sus * 0.35
-  if (e.sus >= 1) { e.sus = 0; e.cool = 3; expel() }
+  if (e.sus > 0.3 && !e.said) { e.said = true; popText(e.x, 2.7, e.z, TEXT.exoHmm, 'dim') } else if (e.sus === 0) e.said = false
+  if (e.sus >= 1) { e.sus = 0; e.cool = 3; popText(e.x, 2.7, e.z, TEXT.exoGot, 'bad'); expel() }
   e.g.position.set(e.x, Math.abs(Math.sin(G.t * 10)) * 0.08, e.z); e.g.rotation.y = Math.atan2(Math.cos(e.look), Math.sin(e.look))
   e.fanG.position.set(e.x, 0, e.z); e.fanG.rotation.y = -e.look
 }
@@ -485,8 +507,8 @@ function up() { if (G.bot) return; if (drag.on) { drag.on = false; letGo() } }
 addEventListener('pointerup', up); addEventListener('pointercancel', up)
 
 // ---------- HUD / flow ----------
-$('tapText').textContent = TEXT.tap; $('hint').textContent = TEXT.hint1; $('resBtn').textContent = TEXT.retry
-function start() { if (G.state !== 'title') return; $('title').classList.add('hide'); G.state = 'play'; if (!muted) try { ac = ac || new AudioContext() } catch {} }
+$('tapText').textContent = TEXT.tap; $('goalText').textContent = TEXT.goal; $('steps').innerHTML = TEXT.steps.map((s) => `<li>${s}</li>`).join(''); $('banner').textContent = TEXT.banner; $('hint').textContent = TEXT.hint1; $('resBtn').textContent = TEXT.retry
+function start() { if (G.state !== 'title') return; $('title').classList.add('hide'); G.state = 'play'; $('banner').classList.add('show'); $('hint').classList.remove('gone'); setTimeout(() => $('banner').classList.remove('show'), 2400); pickSuggest(); if (!muted) try { ac = ac || new AudioContext() } catch {} }
 $('title').addEventListener('pointerdown', start)
 $('retryBtn').addEventListener('pointerdown', (e) => { e.stopPropagation(); location.reload() })
 $('resBtn').addEventListener('click', () => location.reload())
@@ -558,6 +580,12 @@ function loop(now) {
     else if (G.left <= 0) finish()
   } else { stepGhost(rdt); for (const g of guests) g.g.position.set(g.x, 0, g.z) }
   if (doorT > 0) { doorT -= dt; const d = scene.userData.door; d.scale.x = doorT > 0 ? 0.25 : 1; d.position.x = DOOR.x + (doorT > 0 ? 0.55 : 0) }
+  const showSug = G.state === 'play' && G.hint === 0 && suggest && suggest.alive && !held
+  sugRing.visible = showSug; $('finger').style.display = showSug ? 'block' : 'none'
+  if (showSug) {
+    const o = suggest, k = 1 + Math.sin(now / 150) * 0.12; sugRing.position.set(o.x, o.y + 0.04, o.z); sugRing.scale.setScalar((o.r + 0.35) * k)
+    v3.set(o.x, o.y + o.h + 0.4, o.z).project(camera); $('finger').style.left = ((v3.x + 1) / 2 * innerWidth) + 'px'; $('finger').style.top = ((1 - v3.y) / 2 * innerHeight - Math.abs(Math.sin(now / 200)) * 12) + 'px'
+  }
   stepChunks(dt); stepBooms(dt); stepCamera(rdt); hud()
   renderer.render(scene, camera); requestAnimationFrame(loop)
 }
