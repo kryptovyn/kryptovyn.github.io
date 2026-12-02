@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Boo House</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="hit"></div>
+<div id="tags"></div>
+<div id="pops"></div>
+
+<div id="hud">
+  <div id="lvbox">
+    <div id="hearts"></div>
+    <div id="count"></div>
+  </div>
+  <div id="timerBox"><span id="timer">2:00</span></div>
+  <button class="round" id="muteBtn" aria-label="Sound">♪</button>
+  <button class="round" id="retryBtn" aria-label="Retry">↻</button>
+  <div id="hint"></div>
+</div>
+
+<section id="title" class="screen">
+  <div class="logo">BOO!<br>HOUSE</div>
+  <div class="tap" id="tapText"></div>
+</section>
+
+<section id="result" class="screen hide">
+  <div class="panel">
+    <div class="big" id="resTitle"></div>
+    <div class="stars" id="resStars"></div>
+    <div class="sub" id="resSub"></div>
+    <button class="btn" id="resBtn"></button>
+  </div>
+</section>
+
+<script type="module" src="game.js"></script>
+<script src="/count.js" defer></script></body>
+</html>
