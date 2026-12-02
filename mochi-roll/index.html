@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Mochi Roll</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="tags"></div>
+
+<div id="hud" class="hide">
+  <div id="rankBox"><b id="rank">-</b><small id="rankOf"></small></div>
+  <div id="raceBox"><div id="raceName"></div><div id="timer">0.0</div></div>
+  <button class="round" id="muteBtn" aria-label="Sound">♪</button>
+  <button class="round" id="retryBtn" aria-label="Retry">↻</button>
+  <div id="track"><i id="trackFill"></i></div>
+  <div id="hint" class="gone"></div>
+  <div id="banner"></div>
+  <div id="count"></div>
+</div>
+
+<section id="title" class="screen">
+  <div class="logo">MOCHI<br>ROLL</div>
+  <div class="goal" id="goalText"></div>
+  <ol class="steps" id="steps"></ol>
+  <div class="tap" id="tapText"></div>
+</section>
+
+<section id="board" class="screen hide">
+  <div class="panel">
+    <div class="big" id="boardTitle"></div>
+    <ol class="rows" id="boardRows"></ol>
+    <div class="cards" id="cards"></div>
+    <div class="sub" id="boardSub"></div>
+    <button class="btn" id="boardBtn"></button>
+  </div>
+</section>
+
+<script type="module" src="game.js"></script>
+<script src="/count.js" defer></script></body>
+</html>
