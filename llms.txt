@@ -1,0 +1,33 @@
+# KRYPTOVYN Games
+
+> KRYPTOVYN이 만든 무료 웹 게임 모음. 설치 없이 PC · 폰 브라우저에서 바로 한다. 게임마다 소개 · 조작 · 묻고 답하기 페이지와 개발 진행기가 있다.
+
+## 게임 (소개 · 조작 · 묻고 답하기)
+- [Mochi Baseball](https://kryptovyn.github.io/games/baseball.html): 던지고 쳐서 3이닝 승부. 플레이 https://playgama.ai/play/gfi4s3sqqbjl3c
+- [Bonk Golf](https://kryptovyn.github.io/games/golf.html): 한 번 휘둘러 홀컵까지. 플레이 https://kryptovyn.github.io/golf/
+- [Claw Pop](https://kryptovyn.github.io/games/claw.html): 새벽 3시, 뽑기방에 갇혔다. 플레이 https://playgama.ai/play/ny4y672bgn55pk
+- [Gulp Town](https://kryptovyn.github.io/games/gulp.html): 구멍 하나로 마을을 통째로. 플레이 https://playgama.ai/play/rp5hg7v2xbxrec
+- [Snowball Bear](https://kryptovyn.github.io/games/snow.html): 눈덩이 굴려 마을에서 제일 큰 눈사람. 플레이 https://playgama.ai/play/rdtskf6x3lowde
+- [Squeeze Lift](https://kryptovyn.github.io/games/squeeze.html): 문 닫히기 전에 다 태워. 플레이 https://playgama.ai/play/6ucj7qs4r2pgpw
+- [AI Invasion](https://kryptovyn.github.io/games/melt.html): 레이저로 세계 도시를 녹여라. 플레이 https://playgama.ai/play/kkguhmxusq3gz5
+- [Night Market Tycoon: Baekho Pocha](https://kryptovyn.github.io/games/pocha.html): 백호가 밤 골목에서 포장마차를 연다. 플레이 https://playgama.ai/play/bgsvq4druc36jg
+- [+99 Sword Up](https://kryptovyn.github.io/games/sword.html): 버튼 하나로 칼을 +99까지. 플레이 https://playgama.ai/play/devc6h5w6yqknp
+- [Skyfall Squad](https://kryptovyn.github.io/games/sky.html): 영웅 여섯, 하늘 다섯 곳. 플레이 https://playgama.ai/play/kna2vvtacb5og5
+- [Bumpy Delivery](https://kryptovyn.github.io/games/bumpy.html): 결혼식 5분 전, 케이크 배달. 플레이 https://playgama.ai/play/2wv7rvomm4jnra
+- [Mythic Drop](https://kryptovyn.github.io/games/mythic.html): 몹으로 꽉 찬 화면, 디아블로식 장비. 플레이 https://playgama.ai/play/d7iuylpphlv6wb
+- [Hero Swarm](https://kryptovyn.github.io/games/swarm.html): 문을 골라 영웅 군단 키우기. 플레이 https://playgama.ai/play/33snqmhvxssrfx
+- [Random Defense](https://kryptovyn.github.io/games/random.html): 뽑고 합쳐서 60웨이브. 플레이 https://playgama.ai/play/zfcdzajva7jixb
+- [Weird Tower Defense](https://kryptovyn.github.io/games/tower.html): 뻥튀기 · 청소기로 막는 디펜스. 플레이 https://playgama.ai/play/lw3zpk6rowh5en
+- [Yes No Detective](https://kryptovyn.github.io/games/detective.html): 예 · 아니오로 범인 찾기. 플레이 https://playgama.ai/play/7g3k2mruqqvpy7
+
+## 개발 진행기 (회의 기록 · 정한 것 · 커밋)
+- [백호 포장마차, 어떻게 만들어졌나요?](https://kryptovyn.github.io/devlog/baekho-pocha.html)
+- [Claw Pop, 어떻게 만들어졌나요?](https://kryptovyn.github.io/devlog/claw-pop.html)
+- [Gulp Town, 어떻게 만들어졌나요?](https://kryptovyn.github.io/devlog/gulp-town.html)
+- [AI Invasion: Melt the World, 어떻게 만들어졌나요?](https://kryptovyn.github.io/devlog/melt-bot.html)
+- [+99 Sword Up, 어떻게 만들어졌나요?](https://kryptovyn.github.io/devlog/sword-up.html)
+
+## 채널
+- [YouTube](https://www.youtube.com/@KRYPTOVYN)
+- [Instagram](https://www.instagram.com/kryptovyn/)
+- [TikTok](https://www.tiktok.com/@kryptovyn)

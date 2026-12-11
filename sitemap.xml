@@ -1,12 +1,30 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-  <url><loc>https://kryptovyn.github.io/</loc><lastmod>2026-11-08</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
-  <url><loc>https://kryptovyn.github.io/privacy.html</loc><lastmod>2026-11-07</lastmod><changefreq>yearly</changefreq><priority>0.2</priority></url>
-  <url><loc>https://kryptovyn.github.io/terms.html</loc><lastmod>2026-11-07</lastmod><changefreq>yearly</changefreq><priority>0.2</priority></url>
-  <url><loc>https://kryptovyn.github.io/devlog/</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
-  <url><loc>https://kryptovyn.github.io/devlog/claw-pop.html</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://kryptovyn.github.io/devlog/baekho-pocha.html</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
-  <url><loc>https://kryptovyn.github.io/devlog/gulp-town.html</loc><lastmod>2026-11-14</lastmod><changefreq>weekly</changefreq><priority>0.5</priority></url>
+  <url><loc>https://kryptovyn.github.io/</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>1.0</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/baseball.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/bumpy.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/claw.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/detective.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/golf.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/gulp.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/melt.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/mythic.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/pocha.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/random.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/sky.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/snow.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/squeeze.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/swarm.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/sword.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/games/tower.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/devlog/</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://kryptovyn.github.io/devlog/baekho-pocha.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://kryptovyn.github.io/devlog/claw-pop.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://kryptovyn.github.io/devlog/gulp-town.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://kryptovyn.github.io/devlog/melt-bot.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
+  <url><loc>https://kryptovyn.github.io/devlog/sword-up.html</loc><lastmod>2026-12-12</lastmod><changefreq>weekly</changefreq><priority>0.6</priority></url>
   <url><loc>https://kryptovyn.github.io/golf/</loc><lastmod>2026-11-29</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
   <url><loc>https://kryptovyn.github.io/baseball/</loc><lastmod>2026-11-29</lastmod><changefreq>weekly</changefreq><priority>0.8</priority></url>
+  <url><loc>https://kryptovyn.github.io/privacy.html</loc><lastmod>2026-11-07</lastmod><changefreq>weekly</changefreq><priority>0.2</priority></url>
+  <url><loc>https://kryptovyn.github.io/terms.html</loc><lastmod>2026-11-07</lastmod><changefreq>weekly</changefreq><priority>0.2</priority></url>
 </urlset>
