@@ -1,7 +1,9 @@
 // Click + source tracking for kryptovyn.github.io (served as /track.js; written by gamedev-kit/tools/hub_track.py).
 // Service-free: it only calls window.kvTrack(name, params), which the head block defines when a measurement id is set
 // (gamedev-kit/web/hub_analytics.json). No id = no kvTrack = this script stops at once: no event, no storage, no error.
-//   visit           once per tab session on landing: source_group (search · ai · youtube · other · direct), landing page, referrer host
+//   page_view       every page, with source_group (the service's own page_view is off, so the first hit carries the source)
+//   visit           on landing: source_group (search · ai · youtube · other · direct), landing page, referrer host. Landing = first
+//                   page of the tab session, a page opened with utm_source, or a page reached again from another site
 //   <data-track>    a click on any [data-track] element: link_url, page_path, game (data-game), source_group
 (function () {
   var AI = ['chatgpt.com', 'chat.openai.com', 'perplexity.ai', 'gemini.google.com', 'copilot.microsoft.com', 'claude.ai']
@@ -26,18 +28,16 @@
   }
   window.kvSourceGroup = group
   if (typeof window.kvTrack !== 'function') return
-  var sg = ''
+  var sg = '', utm = '', rh = host(document.referrer), visit = false
   try { sg = sessionStorage.getItem('kv_sg') || '' } catch (e) {}
-  if (!sg) {
-    var rh = host(document.referrer), utm = ''
-    try { utm = new URLSearchParams(location.search).get('utm_source') || '' } catch (e) {}
-    if (rh && rh === location.hostname && !utm) sg = 'internal'  // opened from our own page (new tab): not a new visit
-    else {
-      sg = group(document.referrer, utm)
-      window.kvTrack('visit', { source_group: sg, landing_page: location.pathname, referrer_host: rh })
-    }
+  try { utm = new URLSearchParams(location.search).get('utm_source') || '' } catch (e) {}
+  if (!sg || utm || (rh && rh !== location.hostname)) {
+    if (rh && rh === location.hostname && !utm) sg = sg || 'internal'  // opened from our own page (new tab): not a new visit
+    else { sg = group(document.referrer, utm); visit = true }
     try { sessionStorage.setItem('kv_sg', sg) } catch (e) {}
   }
+  window.kvTrack('page_view', { source_group: sg })
+  if (visit) window.kvTrack('visit', { source_group: sg, landing_page: location.pathname, referrer_host: rh })
   function click(e) {
     var a = e.target && e.target.closest ? e.target.closest('[data-track]') : null
     if (!a) return
