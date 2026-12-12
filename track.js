@@ -2,9 +2,12 @@
 // Service-free: it only calls window.kvTrack(name, params), which the head block defines when a measurement id is set
 // (gamedev-kit/web/hub_analytics.json). No id = no kvTrack = this script stops at once: no event, no storage, no error.
 //   page_view       every page, with source_group (the service's own page_view is off, so the first hit carries the source)
-//   visit           on landing: source_group (search · ai · youtube · other · direct), landing page, referrer host. Landing = first
-//                   page of the tab session, a page opened with utm_source, or a page reached again from another site
-//   <data-track>    a click on any [data-track] element: link_url, page_path, game (data-game), source_group
+//   site_visit      on landing: source_group (search · ai · youtube · other · direct). Landing = first page of the tab session,
+//                   a page opened with utm_source (classified again every time), or a page reached again from another site
+//   site_click      a click on any [data-track] element: track_name (the mark), link_url, source_group, game (data-game, hub only)
+//   play            also sent for track_name play: game, source_group (mark it as a key event)
+// The three sites (game hub · 주식 · 아이티) share one measurement id and these names (2026-12-12 코디네이터 지시).
+// Clicks go with transport_type beacon so a link that leaves the page at once still sends.
 (function () {
   var AI = ['chatgpt.com', 'chat.openai.com', 'perplexity.ai', 'gemini.google.com', 'copilot.microsoft.com', 'claude.ai']
   var AI_UTM = /^(chatgpt(\.com)?|chat\.openai\.com|openai|perplexity(\.ai)?|gemini(\.google\.com)?|copilot(\.microsoft\.com)?|claude(\.ai)?)$/
@@ -37,13 +40,15 @@
     try { sessionStorage.setItem('kv_sg', sg) } catch (e) {}
   }
   window.kvTrack('page_view', { source_group: sg })
-  if (visit) window.kvTrack('visit', { source_group: sg, landing_page: location.pathname, referrer_host: rh })
+  if (visit) window.kvTrack('site_visit', { source_group: sg })
   function click(e) {
     var a = e.target && e.target.closest ? e.target.closest('[data-track]') : null
     if (!a) return
     var name = a.getAttribute('data-track')
     if (!/^[a-z][a-z0-9_]{1,30}$/.test(name)) return
-    window.kvTrack(name, { link_url: a.href || '', page_path: location.pathname, game: a.getAttribute('data-game') || '', source_group: sg })
+    var game = a.getAttribute('data-game') || ''
+    window.kvTrack('site_click', { track_name: name, link_url: a.href || '', source_group: sg, game: game, transport_type: 'beacon' })
+    if (name === 'play') window.kvTrack('play', { game: game, source_group: sg, transport_type: 'beacon' })
   }
   document.addEventListener('click', click, true)
   document.addEventListener('auxclick', function (e) { if (e.button === 1) click(e) }, true)
