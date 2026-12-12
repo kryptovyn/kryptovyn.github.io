@@ -5,6 +5,7 @@
 //   play-<game>-YYYYMMDD, drill-<game>-YYYYMMDD  matches / drills started (the game calls window.kvCount)
 (function () {
   if (location.hostname !== 'kryptovyn.github.io') return
+  try { if (localStorage.getItem('kv_off') === '1') return } catch (e) {}  // ?kv_off=1: the owner's own and test visits are not counted (head block sets the mark)
   var NS = 'kryptovyn-hub', BASE = 'https://abacus.jasoncameron.dev/hit/' + NS + '/'
   var d = new Date(Date.now() + 9 * 3600e3), day = d.toISOString().slice(0, 10).replace(/-/g, '')
   var seg = location.pathname.split('/')[1] || '', game = /^[a-z0-9-]{2,40}$/.test(seg) && seg !== 'devlog' ? seg : ''
