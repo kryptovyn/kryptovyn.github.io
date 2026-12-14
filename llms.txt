@@ -7,6 +7,7 @@
 - [Bonk Golf](https://kryptovyn.github.io/games/golf.html): 한 번 휘둘러 홀컵까지. 플레이 https://kryptovyn.github.io/golf/
 - [Scrap Arena](https://kryptovyn.github.io/games/scrap.html): 움직이기만 해, 쏘는 건 로봇이. 플레이 https://playgama.ai/play/6u6ogy7vqqmuz2
 - [Ashwood Lantern](https://kryptovyn.github.io/games/ashwood.html): 재의 숲, 일곱 등불을 켜라. 플레이 https://playgama.ai/play/ygpozgjqfws46x
+- [Last Makeup](https://kryptovyn.github.io/games/lastmakeup.html): 마지막 화장, 닦아서 여는 공포. 플레이 https://kryptovyn.github.io/last-makeup/
 - [Midnight Boarding House](https://kryptovyn.github.io/games/midnight.html): 할머니에게 들키기 전에 하숙집 탈출. 플레이 https://playgama.ai/play/j6tyatunhsia4n
 - [Claw Pop](https://kryptovyn.github.io/games/claw.html): 새벽 3시, 뽑기방에 갇혔다. 플레이 https://playgama.ai/play/ny4y672bgn55pk
 - [Gulp Town](https://kryptovyn.github.io/games/gulp.html): 구멍 하나로 마을을 통째로. 플레이 https://playgama.ai/play/rp5hg7v2xbxrec
