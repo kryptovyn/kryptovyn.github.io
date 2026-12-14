@@ -616,11 +616,19 @@
 			if (!response.ok || !response.body) {
 				throw new Error('no index.wasm.xz');
 			}
-			return new Response(new xzwasm.XzReadableStream(response.body), { headers: { 'Content-Type': 'application/wasm' } });
+			// Two xzwasm streams at once break each other (the shared memory grows under the other one: "detached
+			// ArrayBuffer", 2026-12-05): index.pck.xz waits for this one to end (xzDone).
+			var ended = new TransformStream({ flush: function () { xzEnd(); } });
+			return new Response(new xzwasm.XzReadableStream(response.body).pipeThrough(ended), { headers: { 'Content-Type': 'application/wasm' } });
 		});
 	}
+	var xzEnd;
+	var xzDone = new Promise(function (resolve) { xzEnd = resolve; });
 	function wasmFile() {
-		return xzFile().catch(gzFile);
+		return xzFile().catch(function () {
+			xzEnd();
+			return gzFile();
+		});
 	}
 	function gzFile() {
 		if (typeof DecompressionStream === 'undefined') {
@@ -630,7 +638,29 @@
 			return slow();
 		});
 	}
-	var early = { 'index.wasm': wasmFile(), 'index.pck': plain.call(window, 'index.pck') };
+	// index.pck the same way (index.pck.xz, 2026-12-05): no .xz, no xzwasm or no stream, the plain index.pck.
+	// A stream that breaks on the way fails the download, and the engine's retry below takes the plain file.
+	// It downloads alongside the engine and is unpacked whole once the engine's xz stream has ended (or failed).
+	function pckFile() {
+		if (typeof xzwasm === 'undefined' || typeof ReadableStream === 'undefined' || typeof TransformStream === 'undefined') {
+			return plain.call(window, 'index.pck');
+		}
+		return plain.call(window, 'index.pck.xz').then(function (response) {
+			if (!response.ok) {
+				throw new Error('no index.pck.xz');
+			}
+			return Promise.all([response.arrayBuffer(), xzDone]);
+		}).then(function (got) {
+			var packed = new Uint8Array(got[0]);
+			var source = new ReadableStream({ start: function (controller) { controller.enqueue(packed); controller.close(); } });
+			return new Response(new xzwasm.XzReadableStream(source)).arrayBuffer();
+		}).then(function (pck) {
+			return new Response(pck, { headers: { 'Content-Type': 'application/octet-stream', 'Content-Length': String(pck.byteLength) } });
+		}).catch(function () {
+			return plain.call(window, 'index.pck');
+		});
+	}
+	var early = { 'index.wasm': wasmFile(), 'index.pck': pckFile() };
 	window.fetch = function (input) {
 		var waiting = early[input];
 		if (waiting) {
@@ -639,7 +669,8 @@
 			return waiting;
 		}
 		if (input === 'index.wasm') {
-			// A retry: the .gz, which the build check is known to start with.
+			// A retry: the .gz, which the build check is known to start with (and index.pck.xz waits no more).
+			xzEnd();
 			return gzFile();
 		}
 		return plain.apply(window, arguments);
@@ -650,7 +681,7 @@
 </script>
 <script src="index.js"></script>
         <script>
-            const GODOT_CONFIG = Object.assign({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":6076416,"index.wasm":22954954},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, { persistentPaths: [] })
+            const GODOT_CONFIG = Object.assign({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":5777756,"index.wasm":22954954},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4}, { persistentPaths: [] })
             const ENGINE = new Engine(GODOT_CONFIG)
             const CANVAS = document.getElementById('canvas')
 
