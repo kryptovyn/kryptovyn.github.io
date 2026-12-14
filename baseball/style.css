@@ -116,6 +116,11 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 #card { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 12; background: var(--ink); border: 4px solid #fff; border-radius: 22px; padding: 14px 26px; text-align: center; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 0 rgba(0, 0, 0, .3); animation: cardIn .3s cubic-bezier(.2, 1.5, .4, 1); width: max-content; max-width: calc(100vw - 24px); pointer-events: none }
 #card b { font-size: 34px; color: var(--go) } #card small { font-size: 16px }
 #card.off b { color: #8fe0ff }
+/* 12-05 the AUTO half: inning, 'Batting · AUTO', the result in a white pill, the play worth a line, tap = SKIP (mock ③) */
+#card .cline, #card .ckey, #card .ctap { display: none } #card.auto { min-width: min(300px, calc(100vw - 24px)); padding: 18px 22px; gap: 8px }
+#card.auto small { color: var(--go); font-size: 17px } #card.auto .cline { display: block; background: #fff; color: var(--ink); border-radius: 12px; padding: 9px 14px; font-size: 20px; margin-top: 6px }
+#card.auto .ckey { display: block; font-size: 15px; opacity: .9 } #card.auto .ctap { display: block; font-size: 13px; opacity: .75 }
+#card.auto .ctap::before { content: '▶▶ ' }
 @keyframes cardIn { from { transform: translate(-50%, -50%) scale(.4); opacity: 0 } }
 
 /* ---------------- screens */
@@ -137,6 +142,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 #map { position: relative; width: 100%; }
 #map svg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; pointer-events: none }
 .lgHead { position: absolute; left: 50%; transform: translateX(-50%); background: var(--ink); border: 3px solid #fff; border-radius: 16px; padding: 5px 16px; font-size: 16px; white-space: nowrap }
+.lgHead { cursor: pointer; font: inherit; font-weight: 900 } .lgHead.fin { animation: lgFin 1.2s infinite; color: var(--go) } @keyframes lgFin { 50% { box-shadow: 0 0 0 6px rgba(255,200,60,.55) } } #playBtn.fin { animation: lgFin 1.2s infinite; font-size: 15px } .tblNote { margin: 10px 0 6px; text-align: center; font-weight: 800 } #panelBody .go { display: block; margin: 6px auto 0; padding: 10px 22px; border-radius: 16px; border: 3px solid var(--ink); background: var(--go); font: inherit; font-weight: 900; font-size: 17px }
 .lgHead.l1 { color: #9be07a } .lgHead.l2 { color: #8fe0ff } .lgHead.l3 { color: var(--go) }
 .node { position: absolute; width: 96px; margin-left: -48px; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; pointer-events: auto }
 .badge { position: relative; width: 66px; height: 66px; border-radius: 50%; border: 4px solid var(--ink); box-shadow: 0 5px 0 var(--ink); display: grid; place-items: center; font-size: 17px; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; overflow: hidden }
@@ -172,15 +178,25 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 .table span { background: #efe6d2; border-radius: 6px; padding: 3px 0 } .table .h span { background: none; opacity: .6 } .table span.r { background: var(--ink); color: var(--go) } .table span.n { color: #fff }
 .stars { display: flex; gap: 10px; align-items: flex-start }
 .stars div { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 92px; font-size: 11px; text-align: center }
-.stars small { font-size: 11px; opacity: .4 } .stars div.cur small { opacity: 1; background: var(--ink); color: var(--go); border-radius: 8px; padding: 2px 6px }
+.stars small { font-size: 11px; color: #6b6152 } .stars div.cur small { opacity: 1; background: var(--ink); color: var(--go); border-radius: 8px; padding: 2px 6px }
 .stars i.s { width: 46px; height: 46px; background: #cfc6b4 }
 .stars div.on i.s { background: var(--go); filter: drop-shadow(0 2px 0 var(--go2)); animation: starIn .45s cubic-bezier(.2, 1.8, .4, 1) both; animation-delay: var(--d, 0s) }
 @keyframes starIn { from { transform: scale(0) rotate(-90deg) } }
 .golds { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center }
-.golds span { font-size: 12px; border-radius: 10px; padding: 4px 9px; background: #efe6d2; color: #a79d8a; display: flex; align-items: center; gap: 4px; white-space: nowrap }
+.golds span { font-size: 12px; border-radius: 10px; padding: 4px 9px; background: #efe6d2; color: #6b6152; display: flex; align-items: center; gap: 4px; white-space: nowrap }
 .golds span::before { content: ''; width: 13px; height: 13px; background: currentColor; clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%) }
 .golds span.on { background: var(--ink); color: var(--go) }
 .row { display: flex; gap: 8px }
+/* 12-13 the next match: who is next, his stars and what a win opens, over the big button */
+.nextRow { width: 100%; box-sizing: border-box; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 2px 8px; background: #fff; border: 3px solid var(--ink); border-radius: 16px; padding: 6px 10px }
+.nextRow small { grid-column: 1 / -1; font-size: 11px; font-weight: 900; color: var(--pink); letter-spacing: .5px }
+.nextRow .nb { width: 30px; height: 30px; box-sizing: border-box; border-radius: 50%; border: 3px solid var(--ink); display: grid; place-items: center; font-size: 10px; color: #fff; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill }
+.nextRow b { min-width: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.nextRow .nst { display: flex; gap: 1px }
+.nextRow .nst i { width: 15px; height: 15px; background: #cfc6b4; clip-path: polygon(50% 0, 62% 35%, 100% 38%, 70% 60%, 80% 100%, 50% 76%, 20% 100%, 30% 60%, 0 38%, 38% 35%) }
+.nextRow .nst i.on { background: var(--go2) } .nextRow .nst i.g { background: var(--go) }
+.nextRow em { grid-column: 1 / -1; font-style: normal; font-size: 13px; color: #6d6480; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+.nextRow em:empty { display: none }
 
 #panel, #pause { background: rgba(20, 18, 40, .78); justify-content: center; z-index: 30 }
 #panelBody, #pauseOpts { width: 100%; max-width: 360px; background: var(--panel); color: var(--ink); border: 4px solid var(--ink); border-radius: 22px; padding: 12px; display: flex; flex-direction: column; gap: 9px; margin-bottom: 14px }
@@ -208,6 +224,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
   .table { width: 250px }
   .stars div { width: 80px } .stars i.s { width: 34px; height: 34px }
   .go { height: 50px }
+  .nextRow { width: 270px; padding: 4px 9px; gap: 1px 8px }
   .screen h2 { font-size: 28px; margin: 2px 0 6px }
   #panelBody, #pauseOpts { gap: 4px; padding: 8px 12px; margin-bottom: 8px; max-width: 420px }
   .opt { min-height: 34px }
@@ -258,8 +275,6 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 .trTop .ib { position: static; flex: none; width: 30px; height: 30px; font-size: 17px; line-height: 26px }
 .trMid { grid-row: 2; grid-column: 1; display: flex; align-items: center; gap: 2px; min-height: 0 }
 .trStage { flex: 0.72; align-self: stretch; min-width: 0 } /* the 3D kid stands here (the scene shows through) */
-#trHex { flex: 1.28; min-width: 0; height: 100%; max-height: 300px; overflow: visible }
-#trHex text { font-weight: 900; paint-order: stroke fill; stroke: var(--ink); stroke-width: 6px; stroke-linejoin: round }
 .trCards { grid-row: 3; grid-column: 1; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px 7px; padding-top: 8px }
 .tcard { --c: var(--pink); position: relative; pointer-events: auto; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 6px 4px 7px; border-radius: 16px; background: var(--panel); color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink), inset 0 -5px 0 var(--c); font-size: 13px; line-height: 1.1; text-align: center; min-width: 0 }
 .tcard.bat { --c: var(--sky) }
@@ -339,3 +354,80 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 .tmd { flex: none; width: 11px; height: 11px; border-radius: 50%; border: 1.5px solid var(--ink); background: radial-gradient(circle at 35% 32%, #fff3a0 0 30%, #ffc61a 70%) }
 .tmd.silver { background: radial-gradient(circle at 35% 32%, #fff 0 30%, #aeb8cc 70%) } .tmd.bronze { background: radial-gradient(circle at 35% 32%, #ffd9b8 0 30%, #d0844a 70%) } .tmd.none { background: #ddd3bf }
 .trPop .prec { font-size: 14px; font-weight: 700; color: #6b6275; white-space: nowrap } .trPop .prec.new { color: #e0457b; font-size: 16px; animation: precIn .5s cubic-bezier(.2, 1.6, .4, 1) both } @keyframes precIn { 0% { transform: scale(.4) } 100% { transform: scale(1) } }
+
+/* 12-05 roles: the pick screen (mock ①), 'my player' on the map card (mock ②), the training tabs + stat bars (mock ④) */
+#pick { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: calc(10px + var(--sat)) 16px calc(16px + var(--sab)); background: linear-gradient(#3b4fa8, #1b2560); overflow-y: auto }
+#pick .mapTop { width: 100%; max-width: 560px } #pick h2 { margin: 4px 0 2px; font-size: 30px; text-align: center; paint-order: stroke fill; -webkit-text-stroke: 6px var(--ink) }
+.pcard { width: 100%; max-width: 420px; display: flex; align-items: stretch; background: var(--panel); color: var(--ink); border: 4px solid var(--ink); border-radius: 22px; overflow: hidden; box-shadow: 0 6px 0 var(--ink); text-align: left; flex: none }
+.pcard:active { transform: translateY(3px); box-shadow: 0 3px 0 var(--ink) }
+.pcard img { width: 44%; aspect-ratio: 5 / 6; object-fit: cover; background: #6aa3d8; display: block; flex: none }
+.pcard .pt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; padding: 14px 12px }
+.pcard b { font-size: 34px; color: var(--pink) } .pcard.bat b { color: var(--sky) } .pcard small { font-size: 15px; font-weight: 700 } .pcard .chips { margin-top: auto }
+.pcard .chips span { font-size: 13px; padding: 3px 9px }
+.pboth { width: 100%; max-width: 420px; height: 54px; font-size: 19px; flex: none }
+.mapBar .me { display: flex; flex-direction: column; gap: 4px; margin-top: 4px }
+.mapBar .me .mel { font-size: 12px; font-weight: 700; opacity: .8 }
+.seg { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 3px solid var(--ink); border-radius: 12px; overflow: hidden }
+.seg button { height: 34px; font-size: 14px; background: #fff; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0 4px } .seg button + button { border-left: 3px solid var(--ink) }
+.seg button.on { background: var(--go) }
+.xpRow { display: flex; flex-direction: column; gap: 2px } .xpRow small { font-size: 11px; font-weight: 700 }
+.xpRow small { display: flex; justify-content: space-between; align-items: center; gap: 6px } .xpRow .pks { display: flex; gap: 4px; font-weight: 900 } .xpRow .pks em { font-style: normal; font-size: 12px; line-height: 1 } .xpRow .pks sub { font-size: 9px; vertical-align: baseline } .xpRow .pks em.none { font-size: 10px; opacity: .6 }
+/* 12-13 trait cards over a dimmed, blurred screen: the panel of every other box (panel colour, ink border, round corners, drop) */
+.perk { position: fixed; inset: 0; z-index: 55; display: flex; align-items: center; justify-content: center; padding: 12px; background: rgba(30, 24, 44, .62); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px) }
+.perk.hide { display: none }
+.pkBox { width: 100%; max-width: 380px; box-sizing: border-box; background: var(--panel); color: var(--ink); border: 4px solid var(--ink); border-radius: 26px; box-shadow: 0 8px 0 var(--ink); padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: popIn .25s ease-out both }
+.pkBox h3 { margin: 0; font-size: 26px; color: var(--pink); -webkit-text-stroke: 0 } .pkBox > small { font-size: 14px; font-weight: 700; opacity: .75 }
+.pkCards { width: 100%; display: flex; flex-direction: column; gap: 8px; margin-top: 4px }
+.pkc { pointer-events: auto; display: grid; grid-template-columns: 46px 1fr auto; grid-template-rows: auto auto; align-items: center; gap: 2px 10px; text-align: left; padding: 9px 12px; border-radius: 18px; background: #fff; color: var(--ink); border: 3px solid var(--ink); box-shadow: 0 4px 0 var(--ink); font: inherit }
+.pkc:active { transform: translateY(3px); box-shadow: 0 1px 0 var(--ink); background: #fff6d0 }
+.pkc i { grid-row: 1 / 3; font-style: normal; font-size: 28px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: #ffe3e7; border: 3px solid var(--ink); box-sizing: border-box }
+.pkc.bat i { background: #dff1ff }
+.pkc b { font-size: 17px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0 }
+.pkc .lv { font-size: 12px; font-weight: 900; background: var(--ink); color: var(--go); border-radius: 9px; padding: 2px 8px; white-space: nowrap }
+.pkc small { grid-column: 2 / 4; font-size: 13px; color: #6d6480; line-height: 1.25 }
+@media (orientation: landscape) { .pkBox { max-width: 760px } .pkCards { flex-direction: row } .pkc { flex: 1 1 0; min-width: 0; grid-template-columns: 1fr; grid-template-rows: auto; justify-items: center; text-align: center; padding: 10px 8px } .pkc i { grid-row: auto } .pkc small { grid-column: auto } }
+@media (orientation: landscape) and (max-height: 500px) { .pkBox { padding: 8px 12px; gap: 3px } .pkBox h3 { font-size: 20px } .pkc { padding: 6px 6px; gap: 2px } .pkc i { width: 38px; height: 38px; font-size: 22px } }
+.xpRow span { position: relative; height: 9px; border-radius: 5px; background: #e6dcc6; border: 2px solid var(--ink); overflow: hidden } .xpRow span i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--pink) } .xpRow.bat span i { background: var(--sky) }
+.trStats { flex: 1.28; min-width: 0; align-self: center; background: var(--panel); color: var(--ink); border: 4px solid var(--ink); border-radius: 18px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; box-shadow: 0 4px 0 var(--ink) }
+.trStats h3 { margin: 0; font-size: 19px } .trStats .sr { display: flex; flex-direction: column; gap: 2px } .trStats .sr small { font-size: 13px; font-weight: 700; white-space: nowrap } .trStats .sr small em { font-style: normal; color: #d33 }
+.trStats .sr span { position: relative; height: 12px; border-radius: 6px; background: #e6dcc6; border: 2px solid var(--ink); overflow: hidden } .trStats .sr span i { position: absolute; left: 0; top: 0; bottom: 0; background: var(--pink); transition: width .7s cubic-bezier(.2, .8, .3, 1) }
+.trStats.bat .sr span i { background: var(--sky) } .trStats .sr span s { position: absolute; top: 0; bottom: 0; width: 0; border-left: 2px dashed var(--ink); opacity: .5 }
+.trTabs { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr 1fr; border: 3px solid var(--ink); border-radius: 12px; overflow: hidden; pointer-events: auto }
+.trTabs button { height: 36px; font-size: 16px; background: #fff; color: var(--ink) } .trTabs button + button { border-left: 3px solid var(--ink) } .trTabs button.on { background: var(--go) }
+#tapFinger { position: fixed; z-index: 11; width: 46px; height: 60px; margin: -6px 0 0 -14px; pointer-events: none; opacity: 0; transition: opacity .08s }
+#tapFinger.on { opacity: 1; animation: tapPress .32s ease-in-out infinite alternate } #tapFinger svg { width: 100%; height: 100%; filter: drop-shadow(0 3px 0 rgba(0,0,0,.35)) }
+@keyframes tapPress { from { transform: translateY(14px) scale(1.08) } to { transform: translateY(0) scale(1) } }
+
+/* 12-05 the shop: four item cards in a row, pips for the Lv, the gear part of a stat bar in gold */
+.trCards.shop { grid-template-columns: repeat(4, minmax(0, 1fr)) }
+.tcard.gear { --c: var(--go) } .tcard.gear .sv { font-size: 10px; white-space: normal; justify-content: center; flex-wrap: wrap; gap: 0 3px } .tcard.gear .sv em { font-size: 12px; color: #c47f00 }
+.tcard .pips { display: flex; gap: 3px } .tcard .pips i { width: 9px; height: 9px; border-radius: 50%; border: 2px solid var(--ink); background: #fff } .tcard .pips i.on { background: #f2c14e }
+.tcard.gear.g3 { background: linear-gradient(#fff8d6, var(--panel)) }
+.trStats.shop { gap: 3px } .trStats.shop .sr span { height: 9px } .trStats.shop .sr span b { position: absolute; top: 0; bottom: 0; background: #f2c14e } .trStats.shop .sr small em { color: #c47f00 }
+.tcard.gear.max > :not(.cost) { opacity: 1; filter: none } .tcard.gear.max .cost { background: #f2c14e }
+
+/* 12-05 the role buttons on the map card: Lv under the name when the card is narrow (PC 1280x720 cut it to '투수 L…') */
+.me .seg button { height: auto; min-height: 34px; padding: 2px; line-height: 1.05; white-space: normal; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; column-gap: 4px } .me .seg button small { font-size: 12px; font-weight: 700; white-space: nowrap }
+
+/* 12-13 map seasons: the row over the map (Season 1 .. the open ones, the next one locked), each season its own sky */
+.tierRow { width: 100%; max-width: 560px; flex: none; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin-top: 8px; padding: 2px 2px 4px }
+.tierRow::-webkit-scrollbar { display: none }
+.tier { flex: none; font: inherit; font-weight: 900; font-size: 14px; color: #fff; background: var(--ink); border: 3px solid #fff; border-radius: 14px; padding: 5px 12px; display: flex; align-items: center; gap: 6px; cursor: pointer; white-space: nowrap }
+.tier.on { background: var(--go); color: var(--ink); border-color: var(--ink) }
+.tier.lock { background: #4a4360; color: #e4dff0; border-color: #e4dff0 }
+.tier.lock small { font-size: 12px; color: var(--go) }
+.tier .lk { position: relative; width: 11px; height: 9px; margin-top: 4px; background: #e4dff0; border-radius: 2px }
+.tier .lk::before { content: ''; position: absolute; left: 1.5px; top: -7px; width: 4px; height: 5px; border: 2px solid #e4dff0; border-bottom: 0; border-radius: 4px 4px 0 0 }
+#title[data-tier="2"] { background: linear-gradient(#ff8f5a, #ffd08a 55%, #8acb5c 55%, #4f9a40) }
+#title[data-tier="3"] { background: linear-gradient(#232766, #5b4fa8 55%, #3f8d4a 55%, #285f32) }
+#title[data-tier="4"] { background: linear-gradient(#6a2fa0, #e46fae 55%, #5fb6a0 55%, #2f7a6a) }
+/* 12-13 event at-bats: a dark band across the screen before the pitch (gold = my chance, pink = their threat, white = pulled off) */
+#evBand { position: fixed; left: 0; right: 0; top: 27%; z-index: 12; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 12px 8px; background: linear-gradient(90deg, rgba(43,36,56,0), #2b2438 12%, #2b2438 88%, rgba(43,36,56,0)); border-top: 3px solid var(--go); border-bottom: 3px solid var(--go); opacity: 0 }
+#evBand b { font-size: min(36px, 9.5vw); font-weight: 900; font-style: italic; color: var(--go); line-height: 1.1; letter-spacing: .5px; text-align: center }
+#evBand small { font-size: 15px; font-weight: 800; color: #fff; text-align: center }
+#evBand.risk { border-color: #ff6b7d } #evBand.risk b { color: #ff8f9c } #evBand.ok b { color: #fff } #evBand.ok small { color: var(--go) }
+#evBand.on { animation: evIn 2.3s ease both }
+@keyframes evIn { 0% { opacity: 0; transform: scaleY(0) } 9% { opacity: 1; transform: scaleY(1.12) } 15%, 84% { opacity: 1; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
+/* landscape (the Playgama page's small frame, 928 x 460): the two role cards side by side, so both cards and 'both' fit without scrolling (2026-12-13 player_view frame.png) */
+@media (orientation: landscape) { #pick { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: center; column-gap: 14px } #pick .mapTop, #pick h2 { flex: 0 0 100%; max-width: none } #pick .pcard { width: calc(50% - 8px); max-width: 400px } #pick .pcard img { width: 40% } #pick .pboth { width: min(420px, 100%) } }
+@media (orientation: landscape) and (max-height: 500px) { #pick { gap: 8px } #pick h2 { font-size: 24px } #pick .pcard b { font-size: 26px } #pick .pcard small { font-size: 13px } #pick .pcard .pt { padding: 8px 10px } #pick .pboth { height: 44px } }

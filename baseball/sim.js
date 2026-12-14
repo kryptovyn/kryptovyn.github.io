@@ -6,7 +6,7 @@ export const K = {
   ZW: 0.74, ZH: 0.84, ZY: 0.86, // strike zone: width, height, centre height
   WIN: { p: 0.032, g: 0.075, o: 0.12, f: 0.165 }, // swing timing windows (s): perfect, good, weak, foul
   REACT: 0.36, REACH: 0.75, FSPD: 4.6, CATCH_H: 2.1, XFER: 0.3, XFER_OF: 0.6, THROW: 20, RUN: 7.6, LEAD: 0.3, DRAG: 0.0025,
-  MERCY: 7, INNINGS: 3, EXTRA: 2,
+  MERCY: 7, INNINGS: 3, EXTRA: 2, // MERCY counts from inning reg - 2 (a 3-inning game: from the 1st; the 9-inning final: from the 7th)
 }
 // the strike zone of the batter at the plate (official rule: top = halfway between the shoulders and the belt, bottom = under the knees,
 // in his stance): ZONE.y / ZONE.h are a 135 cm kid standing normally, a crouch takes 10 % off. Everything that asks 'strike?' reads ZONE.
@@ -190,9 +190,9 @@ export function resolvePlay(L, ctx, rnd = Math.random) {
 }
 
 // ---------------------------------------------------------------- a match (the player is the home team: pitches the top half, bats the bottom half)
-export function newMatch(rival, mine) {
+export function newMatch(rival, mine, inn = K.INNINGS) { // inn: 9 for a season final (season.js)
   const m = { sides: [rival, mine], inning: 1, half: 0, outs: 0, balls: 0, strikes: 0, bases: [null, null, null], score: [0, 0], line: [[0], []], at: [0, 0],
-    last: K.INNINGS, over: false, result: '', mercy: false, hits: [0, 0], ks: [0, 0], hr: [0, 0], halfK: 0, halfOuts: 0, gold: { slam: false, kside: false, walkoff: false }, pitches: 0 }
+    last: inn, reg: inn, over: false, result: '', mercy: false, hits: [0, 0], ks: [0, 0], hr: [0, 0], halfK: 0, halfOuts: 0, gold: { slam: false, kside: false, walkoff: false, clutch: false }, pitches: 0 }
   useZone(batterOf(m)); return m
 }
 export const batterOf = (m) => m.sides[m.half].lineup[m.at[m.half] % 9]
@@ -247,16 +247,16 @@ export function nextBatter(m) {
   const lead = m.score[1] - m.score[0]
   if (m.half === 0) {
     if (m.inning >= m.last && lead > 0) { finish(m); return 'over' }
-    if (lead >= K.MERCY) { m.mercy = true; finish(m); return 'over' }
+    if (lead >= K.MERCY && m.inning >= m.reg - 2) { m.mercy = true; finish(m); return 'over' }
   } else {
-    if (Math.abs(lead) >= K.MERCY) { m.mercy = true; finish(m); return 'over' }
-    if (m.inning >= m.last) { if (lead !== 0 || m.inning >= K.INNINGS + K.EXTRA) { finish(m); return 'over' } m.last++ }
+    if (Math.abs(lead) >= K.MERCY && m.inning >= m.reg - 2) { m.mercy = true; finish(m); return 'over' }
+    if (m.inning >= m.last) { if (lead !== 0 || m.inning >= m.reg + K.EXTRA) { finish(m); return 'over' } m.last++ }
     m.inning++
   }
   m.half = 1 - m.half; m.outs = 0; m.halfK = 0; m.halfOuts = 0; m.bases = [null, null, null]
   if (m.line[m.half].length < m.inning) m.line[m.half][m.inning - 1] = 0
   // extra innings start with a runner on second
-  if (m.inning > K.INNINGS) m.bases[1] = m.sides[m.half].lineup[(m.at[m.half] + 8) % 9]
+  if (m.inning > m.reg) m.bases[1] = m.sides[m.half].lineup[(m.at[m.half] + 8) % 9]
   useZone(batterOf(m)); return 'half'
 }
 // stars for a finished match: win 1, win by 3 or more 2, shutout or mercy win 3; gold = the spectacular things

@@ -3,23 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="build" content="8bd5893">
+<meta name="build" content="21a0b6a">
 <title>Mochi Baseball</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=8bd5893">
-<link rel="modulepreload" href="vendor/three.module.min.js?v=8bd5893">
-<link rel="modulepreload" href="game.js?v=8bd5893">
-<link rel="modulepreload" href="kid.js?v=8bd5893">
-<link rel="modulepreload" href="voxel.js?v=8bd5893">
-<link rel="modulepreload" href="stadium.js?v=8bd5893">
-<link rel="modulepreload" href="sim.js?v=8bd5893">
-<link rel="modulepreload" href="teams.js?v=8bd5893">
-<link rel="modulepreload" href="text.js?v=8bd5893">
-<link rel="modulepreload" href="sound.js?v=8bd5893">
-<link rel="modulepreload" href="grip.js?v=8bd5893">
-<link rel="modulepreload" href="notes.js?v=8bd5893">
-<link rel="modulepreload" href="train.js?v=8bd5893">
-<link rel="modulepreload" href="goals.js?v=8bd5893">
+<link rel="stylesheet" href="style.css?v=21a0b6a">
+<link rel="modulepreload" href="vendor/three.module.min.js?v=21a0b6a">
+<link rel="modulepreload" href="game.js?v=21a0b6a">
+<link rel="modulepreload" href="kid.js?v=21a0b6a">
+<link rel="modulepreload" href="voxel.js?v=21a0b6a">
+<link rel="modulepreload" href="stadium.js?v=21a0b6a">
+<link rel="modulepreload" href="sim.js?v=21a0b6a">
+<link rel="modulepreload" href="teams.js?v=21a0b6a">
+<link rel="modulepreload" href="text.js?v=21a0b6a">
+<link rel="modulepreload" href="sound.js?v=21a0b6a">
+<link rel="modulepreload" href="grip.js?v=21a0b6a">
+<link rel="modulepreload" href="notes.js?v=21a0b6a">
+<link rel="modulepreload" href="train.js?v=21a0b6a">
+<link rel="modulepreload" href="goals.js?v=21a0b6a">
+<link rel="modulepreload" href="perks.js?v=21a0b6a">
 <!-- kv-track:start --><meta name="kv-game" content="baseball"><script>(function(){try{var q=new URLSearchParams(location.search).get("kv_off");if(q==="1")localStorage.setItem("kv_off","1");if(q==="0")localStorage.removeItem("kv_off");if(localStorage.getItem("kv_off")==="1")return}catch(e){}var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id="+"G-4T5LH9291H";document.head.appendChild(g);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config","G-4T5LH9291H",{send_page_view:false,site:"game"});window.kvTrack=function(n,p){gtag("event",n,Object.assign({site:"game"},p))};})()</script><script src="/track.js" defer></script><!-- kv-track:end --></head>
 <body>
 <canvas id="view"></canvas>
@@ -42,17 +43,28 @@
   <div class="legend hide" id="legend"><i class="hot"></i><span id="hotT"></span><i class="cold"></i><span id="coldT"></span></div>
   <div class="speed" id="speed"></div>
   <div class="hint hide" id="hint"><span id="hintText"></span></div>
+  <div id="tapFinger"><svg viewBox="0 0 40 52"><path d="M15 50 C9 44 4 36 4 30 C4 27 7 26 9 28 L14 33 V8 C14 4.5 19 4.5 19 8 V24 C19 21 24 21 24 24 V26 C24 23 29 23 29 26 V28 C29 25 34 25 34 28 V38 C34 44 31 48 29 50 Z" fill="#fff" stroke="#2b2438" stroke-width="3" stroke-linejoin="round"/></svg></div>
   <div class="pitches hide" id="pitches"></div>
   <div class="grip hide" id="grip"><div class="gp"><canvas id="gripCv"></canvas><canvas id="gripMv"></canvas></div><div class="gn"><canvas id="gripBr"></canvas><div class="gnt"><b id="gripName"></b><s id="gripBrk"></s></div><button class="vs hide" id="gripVs"></button></div><i id="gripTip"></i><button class="gz hide" id="gripZone"></button><button class="ib" id="gripInfo">i</button></div>
   <div class="gauge hide" id="gauge"><div class="gbar"><i id="gaugeGreen"></i><i id="gaugeGold"></i></div><b id="needle"></b></div>
 </div>
 <div id="banner"><b id="bannerText"></b><small id="bannerSub"></small></div>
-<div id="card" class="hide"><b id="cardTitle"></b><small id="cardSub"></small></div>
+<div id="evBand"><b id="evText"></b><small id="evSub"></small></div>
+<div id="card" class="hide"><b id="cardTitle"></b><small id="cardSub"></small><span class="cline" id="cardLine"></span><span class="ckey" id="cardKey"></span><span class="ctap" id="cardTap"></span></div>
 
 <section id="title" class="screen hide">
   <div class="mapTop"><div class="logo">MOCHI<br><span>BASEBALL</span></div><div class="starBox"><i class="starIco"></i><b id="starTotal">0</b><i class="starIco gold"></i><b id="goldTotal">0</b></div><button class="round" id="rankBtn" aria-label="Ranking"><svg class="ico" viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0z M7 5H3.5a3.5 3.5 0 0 0 4 4.4 M17 5h3.5a3.5 3.5 0 0 1-4 4.4 M12 13v4 M8 20.5h8 M9.5 17h5v3.5h-5z"/></svg></button><button class="round" id="goalBtn" aria-label="Goals"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z M8 8.5l1.6 1.6 3-3 M8 15l1.6 1.6 3-3 M14.5 9h2 M14.5 15.5h2"/></svg></button><button class="round" id="setBtn" aria-label="Settings"><span class="ico-gear"></span></button></div>
+  <div class="tierRow" id="tierRow"></div>
   <div id="mapScroll"><div id="map"></div></div>
   <div class="mapBar"><div class="sel" id="sel"></div><div class="mbBtns"><button class="sub trGo" id="trBtn"><span id="trBtnT"></span><span class="cn"><i class="coin"></i><b id="trBtnC">0</b></span></button><button class="go" id="playBtn"></button></div></div>
+</section>
+
+<section id="pick" class="screen hide">
+  <div class="mapTop"><div class="logo">MOCHI<br><span>BASEBALL</span></div></div>
+  <h2 id="pickTitle"></h2>
+  <button class="pcard pit" data-r="pit"><img id="pickImgP" alt=""><span class="pt"><b id="pickP"></b><small id="pickP1"></small><small id="pickP2"></small><span class="chips" id="pickPc"></span></span></button>
+  <button class="pcard bat" data-r="bat"><img id="pickImgB" alt=""><span class="pt"><b id="pickB"></b><small id="pickB1"></small><small id="pickB2"></small><span class="chips" id="pickBc"></span></span></button>
+  <button class="sub pboth" data-r="both" id="pickBoth"></button>
 </section>
 
 <section id="result" class="screen clear hide">
@@ -64,6 +76,7 @@
     <div class="stars" id="resStars"></div>
     <div class="golds" id="resGold"></div>
     <div class="coinRow" id="resCoins"><i class="coin"></i><b id="resCoinN"></b><button class="x2 hide" id="coinAd"></button></div>
+    <div class="nextRow" id="resNext"><small id="nxHead"></small><span class="nb" id="nxBadge"></span><b id="nxName"></b><span class="nst" id="nxSt"></span><em id="nxWin"></em></div>
     <button class="go" id="nextBtn"></button>
     <button class="sub ad hide" id="moreBtn"></button>
     <div class="row"><button class="sub" id="retryBtn"></button><button class="sub" id="mapBtn"></button><button class="sub trGo" id="resTrain"></button></div>
@@ -72,7 +85,7 @@
 
 <section id="train" class="screen hide">
   <div class="trTop"><button class="round" id="trBack" aria-label="Back"><span class="ico-back"></span></button><h2 id="trTitle"></h2><div class="coinBox"><i class="coin"></i><b id="trCoins">0</b></div><button class="ib" id="trInfo">i</button></div>
-  <div class="trMid"><div class="trStage" id="trStage"></div><svg id="trHex" viewBox="-150 -118 300 236"></svg></div>
+  <div class="trMid"><div class="trStage" id="trStage"></div><div class="trStats" id="trStats"></div></div>
   <div class="trCards" id="trCards"></div>
   <div class="trBar"><button class="sub rest hide" id="trRest"></button><button class="go" id="trPlay"></button></div>
   <div class="trPop hide" id="trPop"><i class="medal" id="popMedal"></i><b class="pn" id="popName"></b><span class="pt" id="popScore"></span><span class="prec" id="popRec"></span><span class="up" id="popUp"></span><div class="row"><button class="go" id="popAgain"></button><button class="sub" id="popBack"></button></div></div>
@@ -91,12 +104,14 @@
   <button class="sub" id="quitBtn"></button>
 </section>
 <section id="note" class="note hide"><div class="nbox" id="noteBox"><div class="ntabs" id="noteTabs"></div><h3 id="noteTitle"></h3><div id="noteBody"></div><p class="nclose" id="noteClose"></p></div></section>
+<div id="perk" class="perk hide"><div class="pkBox"><h3 id="pkTitle"></h3><small id="pkSub"></small><div class="pkCards" id="pkCards"></div></div></div>
 <div id="toast"></div>
+
 
 <script>
 (function () {
   var started = false
-  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=8bd5893'; document.body.appendChild(s) }
+  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=21a0b6a'; document.body.appendChild(s) }
   // The portal bridge is only loaded inside a portal (an iframe) or with ?bridge: a plain web address never reaches Playgama.
   var want = /[?&]bridge/.test(location.search) || (window.self !== window.top && !/[?&]nobridge/.test(location.search))
   if (!want) { window.__noBridge = true; go(); return }
