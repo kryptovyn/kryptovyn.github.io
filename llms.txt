@@ -5,6 +5,9 @@
 ## 게임 (소개 · 조작 · 묻고 답하기)
 - [Mochi Baseball](https://kryptovyn.github.io/games/baseball.html): 던지고 쳐서 3이닝 승부. 플레이 https://playgama.ai/play/gfi4s3sqqbjl3c
 - [Bonk Golf](https://kryptovyn.github.io/games/golf.html): 한 번 휘둘러 홀컵까지. 플레이 https://kryptovyn.github.io/golf/
+- [Scrap Arena](https://kryptovyn.github.io/games/scrap.html): 움직이기만 해, 쏘는 건 로봇이. 플레이 https://playgama.ai/play/6u6ogy7vqqmuz2
+- [Ashwood Lantern](https://kryptovyn.github.io/games/ashwood.html): 재의 숲, 일곱 등불을 켜라. 플레이 https://playgama.ai/play/ygpozgjqfws46x
+- [Midnight Boarding House](https://kryptovyn.github.io/games/midnight.html): 할머니에게 들키기 전에 하숙집 탈출. 플레이 https://playgama.ai/play/j6tyatunhsia4n
 - [Claw Pop](https://kryptovyn.github.io/games/claw.html): 새벽 3시, 뽑기방에 갇혔다. 플레이 https://playgama.ai/play/ny4y672bgn55pk
 - [Gulp Town](https://kryptovyn.github.io/games/gulp.html): 구멍 하나로 마을을 통째로. 플레이 https://playgama.ai/play/rp5hg7v2xbxrec
 - [Snowball Bear](https://kryptovyn.github.io/games/snow.html): 눈덩이 굴려 마을에서 제일 큰 눈사람. 플레이 https://playgama.ai/play/rdtskf6x3lowde
@@ -16,6 +19,7 @@
 - [Bumpy Delivery](https://kryptovyn.github.io/games/bumpy.html): 결혼식 5분 전, 케이크 배달. 플레이 https://playgama.ai/play/2wv7rvomm4jnra
 - [Mythic Drop](https://kryptovyn.github.io/games/mythic.html): 몹으로 꽉 찬 화면, 디아블로식 장비. 플레이 https://playgama.ai/play/d7iuylpphlv6wb
 - [Hero Swarm](https://kryptovyn.github.io/games/swarm.html): 문을 골라 영웅 군단 키우기. 플레이 https://playgama.ai/play/33snqmhvxssrfx
+- [Floating Island Defense](https://kryptovyn.github.io/games/island.html): 웨이브를 막을 때마다 섬이 자란다. 플레이 https://playgama.ai/play/zmolxxbhqsi376
 - [Random Defense](https://kryptovyn.github.io/games/random.html): 뽑고 합쳐서 60웨이브. 플레이 https://playgama.ai/play/zfcdzajva7jixb
 - [Weird Tower Defense](https://kryptovyn.github.io/games/tower.html): 뻥튀기 · 청소기로 막는 디펜스. 플레이 https://playgama.ai/play/lw3zpk6rowh5en
 - [Yes No Detective](https://kryptovyn.github.io/games/detective.html): 예 · 아니오로 범인 찾기. 플레이 https://playgama.ai/play/7g3k2mruqqvpy7
