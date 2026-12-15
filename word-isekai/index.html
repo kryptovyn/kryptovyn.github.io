@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#0b1020">
+<title>Word Picker</title>
+<link rel="icon" href="data:,">
+<link rel="preload" as="image" href="img/scn/scn_key_visual.webp">
+<link rel="stylesheet" href="style.css">
+<!-- kv-track:start --><meta name="kv-game" content="wordisekai"><script>(function(){try{var q=new URLSearchParams(location.search).get("kv_off");if(q==="1")localStorage.setItem("kv_off","1");if(q==="0")localStorage.removeItem("kv_off");if(localStorage.getItem("kv_off")==="1")return}catch(e){}var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id="+"G-4T5LH9291H";document.head.appendChild(g);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config","G-4T5LH9291H",{send_page_view:false,site:"game"});window.kvTrack=function(n,p){gtag("event",n,Object.assign({site:"game"},p))};})()</script><script src="/track.js" defer></script><!-- kv-track:end --></head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="bgA" class="bg"></div><div id="bgB" class="bg"></div>
+    <div id="chars"></div>
+    <div id="led"><div id="ledLight"></div><div id="truck"><div id="ledBoard"><div id="ledText"></div></div><div id="bumper"><i></i><i></i></div></div></div>
+    <div id="pic" class="bg"></div>
+    <canvas id="fx"></canvas>
+    <div id="flash"></div>
+  </div>
+  <div id="pouch"></div>
+  <div id="box">
+    <div id="face"></div>
+    <div id="talk"><div id="name"></div><div id="text"></div></div>
+    <div id="next"></div>
+  </div>
+  <div id="toast"></div>
+  <button id="gear" aria-label="settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.4-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.3 2.7a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.4L6.6 11a7.6 7.6 0 0 0 0 2l-2.1 1.6 2 3.4 2.5-1a7.4 7.4 0 0 0 1.7 1l.3 2.7h4l.3-2.7a7.4 7.4 0 0 0 1.7-1l2.5 1 2-3.4zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button>
+
+  <div id="compose" class="screen">
+    <div class="ccard">
+      <h2 data-t="quote"></h2>
+      <div class="slots">
+        <div class="slot" data-s="0"><small data-t="what"></small><b></b></div>
+        <div class="plus">+</div>
+        <div class="slot" data-s="1"><small data-t="how"></small><b></b></div>
+      </div>
+      <p class="hint" data-t="composeHint"></p>
+      <div id="cards"></div>
+      <button id="bCast" class="big primary" data-t="cast"></button>
+    </div>
+  </div>
+
+  <div id="title" class="screen on">
+    <div class="tcol">
+      <h1 data-t="title"></h1>
+      <p class="sub" data-t="sub"></p>
+    </div>
+    <div class="tbtns">
+      <button id="bCont" class="big" data-t="cont"></button>
+      <button id="bStart" class="big primary" data-t="start"></button>
+      <button id="bSet" class="big ghost" data-t="settings"></button>
+      <div class="langs"><button data-lang="ko">KO</button><button data-lang="en">EN</button></div>
+    </div>
+  </div>
+
+  <div id="settings" class="screen">
+    <div class="card">
+      <h2 data-t="settings"></h2>
+      <h3 data-t="secSound"></h3>
+      <label class="row"><span data-t="bgm"></span><input id="sMusic" type="range" min="0" max="100"></label>
+      <label class="row"><span data-t="sfx"></span><input id="sSfx" type="range" min="0" max="100"></label>
+      <label class="row"><span data-t="voice"></span><input id="sVoice" type="range" min="0" max="100"></label>
+      <h3 data-t="secScreen"></h3>
+      <div class="row"><span data-t="lang"></span><div class="seg"><button data-lang="ko">KO</button><button data-lang="en">EN</button></div></div>
+      <div class="row"><span data-t="speed"></span><div class="seg" id="sSpeed"><button data-sp="0" data-t="sp0"></button><button data-sp="1" data-t="sp1"></button><button data-sp="2" data-t="sp2"></button><button data-sp="3" data-t="sp3"></button></div></div>
+      <div class="row"><span data-t="shake"></span><div class="seg"><button id="sShakeOn" data-t="on"></button><button id="sShakeOff" data-t="off"></button></div></div>
+      <div class="row"><span data-t="full"></span><div class="seg"><button id="sFullOn" data-t="on"></button><button id="sFullOff" data-t="off"></button></div></div>
+      <p class="credit" data-t="credits"></p>
+      <div class="btns"><button id="bHome" class="big ghost" data-t="home"></button><button id="bClose" class="big primary" data-t="close"></button></div>
+      <p class="ver"><span data-t="version"></span> <span id="sVer"></span></p>
+    </div>
+  </div>
+
+  <div id="end" class="screen">
+    <div class="card">
+      <p class="dim" data-t="results"></p>
+      <h2 id="endName"></h2>
+      <div id="found"></div>
+      <p class="yt" data-t="endYT"></p>
+      <a id="bYT" class="big primary" href="https://www.youtube.com/@KRYPTOVYN" target="_blank" rel="noopener" data-t="ytBtn"></a>
+      <div class="btns"><button id="bRetry" class="big" data-t="retry"></button><button id="bRestart" class="big ghost" data-t="restart"></button></div>
+      <p class="credit" data-t="credits"></p>
+    </div>
+  </div>
+</div>
+<script src="story/ep01.js"></script>
+<script src="audio.js"></script>
+<script src="game.js"></script>
+<script src="/count.js" defer></script></body>
+</html>
