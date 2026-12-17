@@ -66,6 +66,13 @@ export const audio = {
       case 'cheer': [523, 659, 784, 1047, 1319].forEach((f, i) => { T('triangle', f, f, 0.22, 0.22, i * 0.085); T('sine', f * 2, f * 2, 0.18, 0.07, i * 0.085) }); break
       case 'big': [523, 659, 784, 1047, 784, 1047, 1319, 1568].forEach((f, i) => { T('triangle', f, f, 0.24, 0.24, i * 0.1); T('square', f / 2, f / 2, 0.2, 0.05, i * 0.1) }); break
       case 'aw': T('triangle', 392, 370, 0.2, 0.2); T('triangle', 330, 300, 0.3, 0.2, 0.2); break
+      case 'crowd': // the gallery: short rising "yay"s and claps (noise only in 50 ms bursts)
+        for (let i = 0; i < 10; i++) { const f = 250 + Math.random() * 260, at = Math.random() * 0.3; T('triangle', f, f * 1.45, 0.34, 0.05 * v, at); T('sine', f * 2, f * 2.9, 0.26, 0.025 * v, at) }
+        for (let i = 0; i < 16; i++) H('bandpass', 1300 + Math.random() * 900, 900, 0.05, 0.2 * v, 0.08 + Math.random() * 1.2, 1.4); break
+      case 'oof': T('triangle', 300 * p, 150 * p, 0.16, 0.32 * v); T('sine', 200 * p, 95 * p, 0.2, 0.3 * v); break
+      case 'moo': T('triangle', 118, 150, 0.28, 0.32 * v); T('triangle', 150, 104, 0.6, 0.32 * v, 0.24); T('sine', 75, 52, 0.8, 0.25 * v, 0.05); break
+      case 'baa': for (let i = 0; i < 6; i++) { T('triangle', (540 - i * 10) * p, (520 - i * 10) * p, 0.07, 0.16 * v, i * 0.055); T('sine', (1080 - i * 20) * p, (1040 - i * 20) * p, 0.06, 0.05 * v, i * 0.055) } break
+      case 'quack': for (let k = 0; k < 2; k++) { T('square', 640, 380, 0.1, 0.07 * v, k * 0.15); T('triangle', 900, 520, 0.1, 0.12 * v, k * 0.15) } break
       case 'pop': T('sine', 900 * p, 1500 * p, 0.05, 0.14 * v); break
       case 'intro': T('triangle', 392, 392, 0.14, 0.16); T('triangle', 523, 523, 0.14, 0.16, 0.12); T('triangle', 659, 659, 0.24, 0.18, 0.24); break
     }

@@ -1,9 +1,10 @@
 // Bonk Golf: nine silly holes, one drag. Pull back = power + aim, let go = BONK.
-import * as THREE from './vendor/three.module.min.js?v=0316040'
-import { TEXT, LANGUAGES } from './text.js?v=0316040'
-import { HOLES, THEMES } from './holes.js?v=0316040'
-import { audio } from './sound.js?v=0316040'
-import { makeCourse, stepBall, preview, launch, CLUBS, ORDER, SURF, R, WATER_Y, CUP_R, moverX, MOVER_H, ellD } from './course.js?v=0316040'
+import * as THREE from './vendor/three.module.min.js?v=7dd5104'
+import { TEXT, LANGUAGES } from './text.js?v=7dd5104'
+import { HOLES, THEMES } from './holes.js?v=7dd5104'
+import { audio } from './sound.js?v=7dd5104'
+import { makeLife } from './life.js?v=7dd5104'
+import { makeCourse, stepBall, preview, launch, CLUBS, ORDER, SURF, R, WATER_Y, CUP_R, moverX, MOVER_H, ellD } from './course.js?v=7dd5104'
 
 const Q = new URLSearchParams(location.search)
 const BUILD = '2026-11-28'
@@ -17,11 +18,14 @@ const ease = (t) => t * t * (3 - 2 * t)
 const seeded = (a) => () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296 }
 
 // ---------------------------------------------------------------- save + text
-const save = { music: 0.6, sfx: 0.8, shake: 1, vib: 1, lang: '', best: 0, bestHoles: Array(18).fill(0), runs: 0, hio: 0, hint: 0, bestC: { front: 0, back: 0, full: 0 }, course: 'front', frontDone: 0, stars: [], cleared: [], starRule: 0 }
+const save = { savedAt: 0, music: 0.6, sfx: 0.8, shake: 1, vib: 1, lang: '', best: 0, bestHoles: Array(18).fill(0), runs: 0, hio: 0, hint: 0, bestC: { front: 0, back: 0, full: 0 }, course: 'front', frontDone: 0, stars: [], cleared: [], starRule: 0, betStars: 0 }
 const SAVE_KEY = 'bonk_golf_v1'
-try { const raw = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (raw && typeof raw === 'object') for (const k in save) if (typeof raw[k] === typeof save[k]) save[k] = raw[k] } catch {}
+// the save lives in two places: this device (localStorage) and the portal (Playgama bridge.storage, read in boot()); the newest copy wins
+function takeSave(raw) {
+  if (raw && typeof raw === 'object') for (const k in save) if (typeof raw[k] === typeof save[k]) save[k] = raw[k]
 if (!save.starRule) { save.stars = save.stars.map((s) => (s ? Math.min(3, s + 1) : s)); save.starRule = 1 } // old stars: par 1 / birdie 2 -> par 2 / birdie 3
 if (!Array.isArray(save.bestHoles)) save.bestHoles = []
+save.betStars = Math.max(0, Math.floor(Number(save.betStars) || 0)) // gold stars won (or lost) on last-hole bets, counted with the hole stars
 save.bestHoles = Array.from({ length: 18 }, (_, i) => Number(save.bestHoles[i]) || 0)
 // best per course; the old single best was the front nine. Finishing the front nine once opens the back nine.
 if (!save.bestC || typeof save.bestC !== 'object') save.bestC = {}
@@ -31,7 +35,27 @@ if (save.bestC.front || save.bestC.full) save.frontDone = 1
 if (!['front', 'back', 'full'].includes(save.course)) save.course = 'front'
 for (const k of ['stars', 'cleared']) save[k] = Array.from({ length: HOLES.length }, (_, i) => Number(save[k]?.[i]) || 0)
 for (let i = 0; i < HOLES.length; i++) if (save.bestHoles[i]) save.cleared[i] = 1 // older saves: a hole with a best score was finished
-function writeSave() { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)) } catch {} }
+}
+try { takeSave(JSON.parse(localStorage.getItem(SAVE_KEY) || 'null')) } catch { takeSave(null) }
+function writeSave() {
+  save.savedAt = Date.now()
+  const text = JSON.stringify(save)
+  // always a local copy too, so a portal whose storage failed never loses the save (Melt Bot 11-14)
+  try { localStorage.setItem(SAVE_KEY, text) } catch {}
+  if (platform.ready && window.bridge?.storage) { try { window.bridge.storage.set(SAVE_KEY, text)?.catch?.(() => {}) } catch {} }
+}
+// the portal copy: missing, broken, failing or slower than 1.5 s -> keep the device copy; an older or empty copy never overwrites a newer one
+async function readPortalSave() {
+  if (!platform.ready || !window.bridge?.storage) return
+  let text = null
+  try { text = await Promise.race([window.bridge.storage.get(SAVE_KEY, false), new Promise((r) => setTimeout(() => r(null), 1500))]) } catch {}
+  if (typeof text !== 'string' || !text) return
+  let raw = null
+  try { raw = JSON.parse(text) } catch { return }
+  if (!raw || typeof raw !== 'object' || !(Number(raw.savedAt) > (save.savedAt || 0))) return
+  takeSave(raw)
+  if (!Q.get('lang') && save.lang && TEXT[save.lang]) lang = save.lang
+}
 let lang = Q.get('lang') || save.lang || ((navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en')
 if (!TEXT[lang]) lang = 'en'
 const t = (key) => TEXT[lang][key] ?? TEXT.en[key] ?? key
@@ -54,7 +78,7 @@ const regionOf = (i) => REGIONS.find((r) => i >= r.from && i < r.to) || REGIONS[
 const LONG_PUTT = 15, MAX_STARS = 5
 const TRICK = { bump: 'bBump', pipe: 'bPipe', pad: 'bPad', boost: 'bBoost' }
 const starsFor = (strokes, par) => strokes <= par - 1 ? 3 : strokes === par ? 2 : strokes === par + 1 ? 1 : 0
-const totalStars = () => save.stars.reduce((a, b) => a + b, 0)
+const totalStars = () => save.stars.reduce((a, b) => a + b, 0) + save.betStars
 const starSplit = (arr) => arr.reduce((a, s) => [a[0] + Math.min(3, s || 0), a[1] + Math.max(0, (s || 0) - 3)], [0, 0]) // [three-star part, bonus part]
 const regionOpen = (r) => r.from === 0 || (!!save.cleared[r.from - 1] && totalStars() >= r.need)
 const holeOpen = (i) => regionOpen(regionOf(i)) && (i === regionOf(i).from || !!save.cleared[i - 1])
@@ -62,7 +86,7 @@ const backOpen = () => regionOpen(REGIONS[1])
 const vsPar = (d) => d === 0 ? t('even') : d > 0 ? `+${d}` : `${d}`
 
 // ---------------------------------------------------------------- portal (Playgama bridge)
-const game = { state: 'load', time: 0, hole: 0, course: 'front', first: 0, last: 9, single: false, phase: '', pt: 0, strokes: 0, scores: [], adHold: false, hitstop: 0, shake: 0, punch: 0, freeMull: true, mullUsed: false, canMull: false, lastBad: false }
+const game = { drives: [], state: 'load', time: 0, hole: 0, course: 'front', first: 0, last: 9, single: false, phase: '', pt: 0, strokes: 0, scores: [], adHold: false, hitstop: 0, shake: 0, punch: 0, freeMull: true, mullUsed: false, canMull: false, lastBad: false }
 const platform = {
   ready: false, audioOn: true, paused: false, adOpen: false, adPending: false,
   message(name) { try { if (this.ready) window.bridge?.platform?.sendMessage(name) } catch {} },
@@ -159,7 +183,7 @@ function paintSky(c) { const g = skyCanvas.getContext('2d'), grad = g.createLine
 
 // water + far ground
 const water = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), lam(0x3fb7f2, { transparent: true, opacity: 0.86 })); water.position.y = WATER_Y; scene.add(water)
-const farGround = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), lam(0x55a043)); farGround.position.y = -0.12; scene.add(farGround)
+const farGround = new THREE.Mesh(new THREE.PlaneGeometry(1400, 1400).rotateX(-Math.PI / 2), lam(0x55a043)); farGround.position.y = WATER_Y - 0.35; scene.add(farGround) // under the water line: at -0.12 it covered every pond (fixed 2026-12-10)
 
 // clouds
 const clouds = new THREE.Group(); scene.add(clouds)
@@ -448,6 +472,7 @@ const powerRing = new THREE.Mesh(new THREE.RingGeometry(0.78, 1, 36).rotateX(-Ma
 // ---------------------------------------------------------------- one hole: ground picture, ground mesh, trees, toys
 let course = null, theme = THEMES.meadow
 const holeGroup = new THREE.Group(); scene.add(holeGroup)
+const life = makeLife(scene) // the gallery (life.js)
 const live = { pads: [], boosts: [], movers: [], bumps: [], pipes: [], belts: [], fans: [], arrows: null, fx: null }
 const TORUS = new THREE.TorusGeometry(1, 0.26, 10, 28).rotateX(-Math.PI / 2)
 function stepLive(now, dt) {
@@ -545,7 +570,7 @@ function buildHole(index) {
   const step = 1.7, nx = Math.ceil(W / step), nz = Math.ceil(L / step), pos = new Float32Array((nx + 1) * (nz + 1) * 3), uv = new Float32Array((nx + 1) * (nz + 1) * 2), idx = []
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const k = j * (nx + 1) + i, x = X0 + W * i / nx, z = Z0 + L * j / nz, edge = Math.min(i, j, nx - i, nz - j)
-    pos[k * 3] = x; pos[k * 3 + 1] = C.sea ? C.h(x, z) : Math.max(C.h(x, z) * Math.min(1, edge / 6), edge === 0 ? -0.14 : -3); pos[k * 3 + 2] = z; uv[k * 2] = i / nx; uv[k * 2 + 1] = j / nz
+    pos[k * 3] = x; pos[k * 3 + 1] = C.sea ? C.h(x, z) : Math.max(C.h(x, z) * Math.min(1, edge / 6), edge === 0 ? WATER_Y - 0.37 : -3); pos[k * 3 + 2] = z; uv[k * 2] = i / nx; uv[k * 2 + 1] = j / nz
     if (i < nx && j < nz) idx.push(k, k + nx + 1, k + 1, k + 1, k + nx + 1, k + nx + 2)
   }
   const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals()
@@ -555,15 +580,19 @@ function buildHole(index) {
     for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2 + rand(), r = far + rand() * 80, hh = 34 + rand() * 60, hill = new THREE.Mesh(new THREE.ConeGeometry(hh * (1.1 + rand()), hh, 6), m); hill.position.set(cx + Math.cos(a) * r, hh / 2 - 6, cz + Math.sin(a) * r * 1.2); hill.rotation.y = rand() * 3; hill.userData.ownMat = i === 0; holeGroup.add(hill) } }
   // trees
   const rand = seeded(index * 977 + 13), spots = [], kind = theme.tree
-  const free = (x, z, inside) => {
-    if (Math.hypot(x, z) < 11 || (z > -5 && Math.abs(x) < 16) || ellD(x, z, C.green) < 1.7 || C.fairD(x, z) < 1.35 || C.surf(x, z) !== 'rough' || C.landness(x, z) < 0.999) return false
+  const toyClear = (x, z) => {
     for (const p of [...C.pads, ...C.boosts]) if (Math.hypot(x - p[0], z - p[1]) < p[2] + 3) return false
-    if (z < 0 && z > -30 && Math.abs(x) < 14) return false // the first look down the hole stays open
     for (const u of C.bumpers) if (Math.hypot(x - u[0], z - u[1]) < u[2] + 3) return false
     for (const q of C.pipes) if (Math.hypot(x - q[0], z - q[1]) < 4.5 || Math.hypot(x - q[2], z - q[3]) < 4.5) return false
     for (const w of C.belts) if (Math.hypot(x - w[0], z - w[1]) < w[3] + 3) return false
     for (const w of C.tunnels) if (Math.hypot(x - w[0], z - w[1]) < w[2] + 4) return false
     for (const m of C.movers) if (Math.abs(z - m[1]) < 4 && Math.abs(x - m[0]) < m[2] + m[4] + 2) return false
+    return true
+  }
+  const free = (x, z, inside) => {
+    if (Math.hypot(x, z) < 11 || (z > -5 && Math.abs(x) < 16) || ellD(x, z, C.green) < 1.7 || C.fairD(x, z) < 1.35 || C.surf(x, z) !== 'rough' || C.landness(x, z) < 0.999) return false
+    if (z < 0 && z > -30 && Math.abs(x) < 14) return false // the first look down the hole stays open
+    if (!toyClear(x, z)) return false
     for (const s of spots) if (Math.hypot(x - s.x, z - s.z) < (inside ? 4.2 : 3.2)) return false
     return true
   }
@@ -716,6 +745,10 @@ function buildHole(index) {
     const m = new THREE.Mesh(BOX, lam(0xffffff, { map: tex })); m.scale.set(mv[4] * 2, MOVER_H, 1.4); m.userData.keepGeo = true; m.userData.ownMat = true
     const o = new THREE.Mesh(BOX, OUT); o.scale.set(1.03, 1.06, 1.16); o.userData.keepGeo = true; m.add(o); holeGroup.add(m); live.movers.push({ mv, m })
   }
+  // the gallery and the animals (2026-12-10): fans in the rough only, clear of trees, toys, the tee and the first look down the hole
+  life.build(C, H, seeded(index * 131 + 7), (x, z, room) => !C.out(x, z) && C.surf(x, z) === 'rough' && C.landness(x, z) >= 0.999 && Math.hypot(x, z) > 14 && !(z < 0 && z > -30 && Math.abs(x) < 14)
+    && ellD(x, z, C.green) > 1.18 && C.fairD(x, z) > 1.2 && toyClear(x, z) && !spots.some((s) => Math.hypot(x - s.x, z - s.z) < room + 1.3 * s.s),
+    (x, z, room) => !C.out(x, z) && toyClear(x, z) && !spots.some((s) => Math.hypot(x - s.x, z - s.z) < room + 0.9 * s.s), index) // the animals: where they may walk
   flag.position.set(C.pin[0], C.h(C.pin[0], C.pin[1]), C.pin[1])
 }
 
@@ -822,7 +855,7 @@ function fire() {
 function impact() {
   const d = aimDir(), p = shot.power, putt = shot.club === 'putter', big = putt ? 0.25 : 0.45 + p * 0.55
   game.shotLie = shot.lie; game.shotDist = dist2(ball.x, ball.z, course.pin[0], course.pin[1]); game.trick = ''
-  Object.assign(ball, launch(shot.club, p, shot.lie, d.x, d.z, course.lie(shot.lie)), { t: 0, bounces: 0, hitTree: null, boosted: null, lip: false, dunk: false, rolled: 0 })
+  Object.assign(ball, launch(shot.club, p, shot.lie, d.x, d.z, course.lie(shot.lie)), { t: 0, bounces: 0, lastFan: null, lastPet: null, hitTree: null, boosted: null, lip: false, dunk: false, rolled: 0 })
   game.strokes++; shot.fromTee = false; shot.carryShown = putt; game.phase = 'fly'; game.pt = 0
   // stage 2: the hit itself, all on this frame
   game.hitstop = putt ? 0 : shot.perfect ? 0.085 : 0.05 + p * 0.02
@@ -832,7 +865,8 @@ function impact() {
   ring(ball.x, ball.y - R, ball.z, 0.5, 3 + big * 4, 0.35, shot.perfect ? 0xffe14a : 0xffffff)
   const lieCol = shot.lie === 'bunker' ? [theme.sand, '#fff3c4'] : shot.lie === 'green' ? [theme.green2] : [theme.fair2, theme.rough2, '#6b4a2a']
   if (!putt) { burst(ball.x, ball.y, ball.z, Math.round(8 + big * 16), lieCol, 5 + big * 5, 6 + big * 5, 0.16, 0.7); for (let i = 0; i < 6 + big * 8; i++) spark(ball.x, ball.y, ball.z, d.x * rnd(8, 22) + rnd(-3, 3), rnd(2, 9), d.z * rnd(8, 22) + rnd(-3, 3), shot.perfect ? 0xffe14a : 0xffffff, 0.1, 0.35, 6) }
-  if (shot.lie === 'bunker') burst(ball.x, ball.y, ball.z, 26, [theme.sand, '#fff3c4'], 7, 9, 0.2, 0.8)
+  if (shot.lie === 'bunker') { burst(ball.x, ball.y, ball.z, 26, [theme.sand, '#fff3c4'], 7, 9, 0.2, 0.8); audio.play('sand', 0.7) // 2026-12-18: the sand sprays out after the ball
+    for (let i = 0; i < 40; i++) spark(ball.x, ball.y - 0.05, ball.z, d.x * rnd(3, 11) + rnd(-2.5, 2.5), rnd(3, 10), d.z * rnd(3, 11) + rnd(-2.5, 2.5), [theme.sand, '#fff3c4', '#e8c878'][i % 3], rnd(0.1, 0.2), rnd(0.6, 1.1), 14) }
   if (shot.lie === 'rough' && course.H.rough) burst(ball.x, ball.y, ball.z, 28, [theme.rough, theme.rough2, theme.fair2], 6, 9, 0.15, 1, 14, 1)
   audio.play(putt ? 'putt' : 'crack', putt ? 0.5 + p * 0.5 : 0.55 + p * 0.5, putt ? 1 : 0.9 + p * 0.25)
   if (shot.perfect) { mood('happy', 1.2); audio.play('perfect'); pop(t('perfect'), ball.x, ball.y + 2.2, ball.z, 'gold'); buzz([30, 30, 50]) } else buzz(putt ? 10 : 20 + p * 30)
@@ -902,9 +936,26 @@ function ballEvent(name, a, b) {
   else if (name === 'lip') audio.play('clank', 0.3)
   else if (name === 'holed') holed()
 }
+const LONG_DRIVE = 115 // m from the tee, ending on the fairway (a cheer)
+function nice(k, word = true) { if (!life.cheer(k)) return; setTimeout(() => audio.play('crowd', k), 120); if (word) pop(t('nice'), ball.x, ball.y + 2.6, ball.z, 'gold') }
+function lifeEvent(e) {
+  if (e.kind === 'cow') { audio.play('moo'); audio.play('boing', 0.8, 0.7); pop(t('boing'), e.x, e.y + 1, e.z, 'gold'); ring(ball.x, ball.y, ball.z, 0.5, 3, 0.35, 0xffffff); game.shake = Math.max(game.shake, 0.12); buzz(25) }
+  else if (e.kind === 'sheep') { audio.play('baa', 1, 0.9 + Math.random() * 0.25); audio.play('thud', 0.4); burst(e.x, e.y, e.z, 16, ['#ffffff', '#f6f2e6'], 4, 5, 0.16, 0.7, 8) }
+  else if (e.kind === 'goose') { audio.play('quack'); setTimeout(() => audio.play('quack', 0.8), 160); pop(t('honk'), e.x, e.y + 1, e.z, 'bad'); burst(e.x, e.y - 0.4, e.z, 8, ['#ffffff', '#ff8a1e'], 2.5, 3, 0.1, 0.6, 6); mood('wince', 1.2); buzz(15) }
+  else if (e.kind === 'duck' || e.kind === 'duckUp') { audio.play('quack'); audio.play('whoosh', 0.5, 1.4); burst(e.x, e.y, e.z, 10, ['#ffffff', '#ffd23a'], 3, 4, 0.1, 0.8, 6, 1) }
+  if (e.kind === 'fan') { audio.play('oof', 1, 0.9 + Math.random() * 0.3); audio.play('thud', 0.5); pop(t('fore'), e.x, e.y + 1.4, e.z, 'bad'); burst(e.x, e.y, e.z, 10, ['#ffffff', '#ffe14a'], 3, 4, 0.12, 0.5); ring(ball.x, ball.y, ball.z, 0.3, 1.6, 0.3); mood('wince', 1.2); game.shake = Math.max(game.shake, 0.08); buzz(20) }
+}
+// 2026-12-18: one shot from a bunker that ends on the green (or in the cup) = a sand save, the gallery roars
+function sandSave(x, y, z) {
+  if (life.cheer(1)) { audio.play('crowd', 1); setTimeout(() => audio.play('crowd', 0.8), 420) }
+  audio.play('cheer'); pop(t('sandSave'), x, y + 3, z, 'gold'); burst(x, y, z, 36, [theme.sand, '#ffe14a', '#ffffff'], 8, 11, 0.16, 0.9); ring(x, y, z, 0.6, 6, 0.45, 0xffe14a)
+  mood('happy', 1.6); buzz([30, 30, 60]); platform.track('sand_save', { hole: game.hole + 1 })
+}
 function holed() {
   const C = course, px = C.pin[0], pz = C.pin[1], py = C.h(px, pz), one = game.strokes === 1, d = game.strokes - C.H.par, hole0 = game.hole
   const key = one ? 'hio' : d <= -3 ? 'albatross' : d === -2 ? 'eagle' : d === -1 ? 'birdie' : d === 0 ? 'parR' : d === 1 ? 'bogey' : d === 2 ? 'dbogey' : 'over3'
+  if (chase.on) chase.dropped++
+  chase.on = false; chase.s = 1 // ace cam: normal speed the moment it drops, then the usual party
   game.phase = 'holed'; game.pt = 0; game.result = key; ball.vx = ball.vy = ball.vz = 0; ball.x = px; ball.z = pz; ball.y = py + R
   const good = d <= 0 || one, great = d < 0 || one
   audio.play('cup'); buzz(great ? [40, 40, 40, 40, 80] : 30)
@@ -912,6 +963,7 @@ function holed() {
   if (good) { setTimeout(() => audio.play(great ? 'big' : 'cheer'), 180); for (let k = 0; k < (great ? 3 : 1); k++) setTimeout(() => { for (let i = 0; i < 44; i++) { const a = rnd(0, 6.3), s = rnd(2, 8); spark(px, py + 0.4, pz, Math.cos(a) * s, rnd(9, 18), Math.sin(a) * s, ['#ff4a6a', '#ffe14a', '#4ad2ff', '#7dff6a', '#ffffff', '#b06aff'][i % 6], rnd(0.16, 0.3), rnd(1.2, 2), 12, 1) } audio.play('pop', 1, 1 + k * 0.2) }, k * 260) }
   else { setTimeout(() => audio.play('aw'), 250); mood('sad', 2.4) }
   if (ball.dunk) pop(t('dunk'), px, py + 3.4, pz, 'gold')
+  if (game.shotLie === 'bunker') setTimeout(() => { if (game.phase === 'holed' && game.hole === hole0) sandSave(px, py + 2.5, pz) }, 450) // after the score banner, above the party
   const bonus = []
   if (one) bonus.push(['bHio', 2]); else if (d <= -2) bonus.push(['bEagle', 1])
   if (!one && game.shotLie !== 'green') bonus.push(['bChip', 1]); else if (game.shotLie === 'green' && game.shotDist >= LONG_PUTT) bonus.push(['bLong', 1])
@@ -926,6 +978,7 @@ function holed() {
   }, 650 + i * 520))
   banner(t(key), `${t('hole')} ${game.hole + 1} · ${game.strokes} ${t('stroke')}`, great ? 'great' : good ? 'good' : 'meh', 2.2)
   if (one) { save.hio++; flash(0.5) }
+  if (one || game.shotLie !== 'green') nice(1, false); else if (great) nice(0.6, false) // the gallery goes wild
   swing.cheer = good ? 0.01 : 0; swing.done = true
   finishHole(game.strokes, bonus.reduce((a, b) => a + b[1], 0))
 }
@@ -933,13 +986,35 @@ function finishHole(strokes, extra = 0) {
   game.scores[game.hole - game.first] = strokes
   if (game.hole === 8) save.frontDone = 1
   const base = starsFor(strokes, course.H.par), st = Math.min(MAX_STARS, base + extra), was = save.stars[game.hole] || 0
-  if (extra) game.bonusTotal = (game.bonusTotal || 0) + (st - base)
+  if (extra) { game.bonusTotal = (game.bonusTotal || 0) + (st - base); game.roundBonus = (game.roundBonus || 0) + (st - base) }
   game.starsNow = st; game.starsBase = base; game.starsNew = st > was; game.opened = !save.cleared[game.hole] && game.hole + 1 < HOLES.length ? game.hole + 1 : -1
   if (st > was) save.stars[game.hole] = st
   save.cleared[game.hole] = 1
   if (!save.bestHoles[game.hole] || strokes < save.bestHoles[game.hole]) save.bestHoles[game.hole] = strokes
+  if (game.bet) betSettle(strokes <= course.H.par)
   writeSave(); syncHud()
   platform.track('hole_done', { hole: game.hole + 1, strokes, par: course.H.par })
+}
+// 2026-12-18 last-hole bet: before the last tee shot of a round, bet the gold stars won this round. Par or better wins them again,
+// bogey or worse loses that many from the bet pool only (save.betStars), never so many that an open area locks again.
+const betOffer = () => !game.single && game.hole === game.last - 1 && !game.betAsked && (game.roundBonus || 0) > 0
+function betShow() {
+  game.betAsked = true; game.phase = 'bet'; game.pt = 0; const n = game.roundBonus
+  $('betTitle').textContent = t('betTitle'); $('betSub').textContent = `★${n} → ★${n * 2}`; $('betYes').textContent = t('betYes'); $('betNo').textContent = t('betNo')
+  $('bet').classList.remove('hide'); $('banner').className = ''; audio.play('click'); syncHud()
+}
+function betAnswer(yes) {
+  if (game.phase !== 'bet') return
+  game.bet = yes ? game.roundBonus : 0; $('bet').classList.add('hide'); audio.play(yes ? 'perfect' : 'click')
+  if (yes) { burst(ball.x, ball.y + 1, ball.z, 30, ['#ffe14a', '#ffb020', '#ffffff'], 6, 8, 0.14, 0.7); platform.track('bet', { n: game.bet }) }
+  game.phase = 'aim'; game.pt = 0; syncHud()
+}
+function betSettle(won) {
+  const n = game.bet; game.bet = 0
+  if (won) { save.betStars += n; game.betMsg = `${t('betWin')} +★${n}` }
+  else { const floor = Math.max(...REGIONS.filter(regionOpen).map((r) => r.need)), lose = Math.max(0, Math.min(n, save.betStars, totalStars() - floor)); save.betStars -= lose; game.betMsg = `${t('betLose')} -★${lose}` }
+  setTimeout(() => { if (game.betMsg) toast(game.betMsg) }, 900)
+  platform.track('bet_done', { won, n })
 }
 // a ball must never rest where its next shot ends at once (in water, outside the course): move it to the nearest safe ground
 function safeSpot() {
@@ -957,6 +1032,19 @@ function afterShot() {
   if (game.strokes >= course.H.par + 5) { // enough: pick the ball up and move on
     game.phase = 'holed'; game.pt = 0; game.result = 'pickup'; audio.play('aw'); mood('sad', 2.4); banner(t('pickup'), `${t('hole')} ${game.hole + 1} · ${game.strokes} ${t('stroke')}`, 'meh', 2); finishHole(game.strokes); return
   }
+  // nice shots for the gallery: on the green in regulation, a long drive down the fairway
+  { const H = course.H, s = course.surf(ball.x, ball.z), far = dist2(ball.x, ball.z, shot.from.x, shot.from.z)
+    if (!game.lastBad && s === 'green' && game.shotLie === 'bunker') sandSave(ball.x, ball.y, ball.z)
+    else if (!game.lastBad && s === 'green' && game.strokes <= H.par - 2 && !game.girDone) { game.girDone = true; nice(0.8) }
+    else if (!game.lastBad && shot.prev?.fromTee && H.par >= 4 && s === 'fairway' && far >= LONG_DRIVE) nice(0.8)
+    if (shot.prev?.fromTee) game.drives.push(Math.round(far)) }
+  // 2026-12-18: a ball that stops next to the goat gets picked up and carried off (once a hole, no stroke); afterLand() runs when it is put down
+  if (!game.goatDone && ball.mode === 'rest') { const a = life.goatTake(ball.x, ball.z)
+    if (a) { game.goatDone = true; game.goat = a; game.phase = 'goat'; game.pt = 0; audio.play('baa', 1, 1.35); pop(t('goat'), ball.x, ball.y + 2.2, ball.z, 'bad'); mood('wince', 1.5)
+      setTimeout(() => { if (life.cheer(0.5)) audio.play('crowd', 0.6) }, 900); syncHud(); return } }
+  afterLand()
+}
+function afterLand() {
   safeSpot(); const s = course.surf(ball.x, ball.z); game.canMull = !game.mullUsed && (game.lastBad || s === 'bunker') && (platform.ready || game.freeMull); game.lastBad = false
   setupShot()
 }
@@ -984,12 +1072,12 @@ function startRun(c = save.course) {
   if (c === 'back' && !backOpen()) c = 'front'
   setCourse(c); save.course = c; writeSave()
   audio.unlock(); audio.music(true)
-  game.state = 'run'; game.time = 0; game.scores = []; game.freeMull = true
+  game.state = 'run'; game.time = 0; game.scores = []; game.freeMull = true; game.roundBonus = 0; game.bet = 0; game.betAsked = false
   hideAll(); $('hud').classList.remove('hide'); platform.message('gameplay_started'); platform.track('round_start', { runs: save.runs, course: c })
   loadHole(game.first)
 }
 function loadHole(i) {
-  game.hole = i; game.strokes = 0; game.mullUsed = false; game.canMull = false; game.lastBad = false; shot.prev = null
+  game.hole = i; game.strokes = 0; game.betMsg = ''; game.girDone = false; game.goatDone = false; game.goat = null; game.mullUsed = false; game.canMull = false; game.lastBad = false; shot.prev = null
   buildHole(i)
   Object.assign(ball, { x: 0, z: 0, y: course.h(0, 0) + R, vx: 0, vy: 0, vz: 0, mode: 'rest' }); shot.fromTee = true; trailPts.length = 0
   setupShot(); game.phase = 'intro'; game.pt = 0; swing.done = true; swing.cheer = 0; swing.hop = 0
@@ -1034,7 +1122,7 @@ function endRun(done) {
 const scoreCls = (d) => d <= -2 ? 'eagle' : d === -1 ? 'birdie' : d === 0 ? 'par' : d === 1 ? 'bogey' : 'bad'
 function pauseRun() { if (game.state !== 'run') return; game.state = 'pause'; shot.dragging = false; $('drag').classList.add('hide'); renderPause(); $('pause').classList.remove('hide'); platform.message('gameplay_stopped') }
 function resumeRun() { if (game.state !== 'pause') return; platform.paused = false; audio.unlock(); applyVolume(); $('pause').classList.add('hide'); game.state = 'run'; last = performance.now(); platform.message('gameplay_started') }
-function hideAll() { for (const id of ['title', 'result', 'panel', 'pause', 'holeCard', 'hud']) $(id).classList.add('hide'); $('power').classList.add('hide'); $('drag').classList.add('hide') }
+function hideAll() { for (const id of ['title', 'result', 'panel', 'pause', 'holeCard', 'hud', 'bet']) $(id).classList.add('hide'); $('power').classList.add('hide'); $('drag').classList.add('hide') }
 function showTitle() {
   hideAll(); game.phase = ''; swing.done = true; swing.cheer = 0; swing.hop = 0; swing.idle = 0
   if (!course) buildHole(0)
@@ -1087,7 +1175,7 @@ function syncHud() {
   $('dots').innerHTML = list.map((h, i) => { const s = game.single ? (d0 + i === game.hole ? game.scores[0] : 0) : game.scores[i], st = game.single && d0 + i !== game.hole ? save.stars[d0 + i] : -1
     return `<i class="${d0 + i === game.hole ? 'now ' : ''}${s ? scoreCls(s - h.par) : st > 0 ? 'star' : save.cleared[d0 + i] && game.single ? 'clr' : ''}"></i>` }).join('')
   $('dots').classList.toggle('two', list.length > 9)
-  $('strokeLabel').textContent = t('stroke'); $('strokeN').textContent = Math.min(game.strokes + (game.phase === 'aim' || game.phase === 'intro' ? 1 : 0), 99)
+  $('strokeLabel').textContent = t('stroke'); $('strokeN').textContent = Math.min(game.strokes + (game.phase === 'aim' || game.phase === 'intro' || game.phase === 'bet' ? 1 : 0), 99)
   $('pinDist').textContent = `${Math.round(dist2(ball.x, ball.z, course.pin[0], course.pin[1]))}${t('m')}`
   const wv = Math.hypot(course.wx, course.wz), wb = $('windBox')
   $('windLabel').textContent = t('wind'); $('windNum').textContent = Math.round(wv)
@@ -1143,6 +1231,7 @@ function renderPause() {
   $('pauseTitle').textContent = t('paused'); $('resumeBtn').textContent = t('resume'); $('quitBtn').textContent = t('quit')
   volumeSliders(host); langRow(host, renderPause)
 }
+$('betYes').addEventListener('click', () => betAnswer(true)); $('betNo').addEventListener('click', () => betAnswer(false))
 $('playBtn').addEventListener('click', () => { audio.unlock(); audio.play('click'); showRounds() })
 $('rTabs').addEventListener('click', (e) => { const b = e.target.closest('.rTab'); if (!b) return; audio.unlock(); audio.play('click')
   const reg = $('regions').children[Number(b.dataset.r)], sc = $('mapScroll'); if (reg) sc.scrollTo({ top: reg.offsetTop - 6, behavior: 'smooth' }) })
@@ -1193,6 +1282,34 @@ view.addEventListener('pointerup', (e) => release(e, false)); view.addEventListe
 view.addEventListener('contextmenu', (e) => e.preventDefault())
 
 // ---------------------------------------------------------------- camera
+// ---------------------------------------------------------------- ace cam (2026-12-10 user picked: a scene for the videos)
+// A shot from off the green (tee shot = hole in one, chip-in) that WILL drop: its last 1.2 s follow the ball up close at 0.35x speed.
+// It only starts when playing the ball on from where it is (same 1/120 s steps, same wind and gates) ends in the cup, and it checks
+// again every frame while slow: a ball that will not drop never gets the slow motion.
+const CHASE_T = 1.2, CHASE_SLOW = 0.35, NOOP = () => {}
+const chase = { on: false, s: 1, next: 0, n: 0, dropped: 0, fake: 0, at: 0 }
+function dropIn(maxT) { // seconds until the ball drops if nothing else happens, or -1
+  const C = course, t0 = C.time, b = { ...ball }
+  let out = -1
+  for (let i = 0; i < maxT * 120 && (b.mode === 'air' || b.mode === 'roll'); i++) {
+    C.time = t0 + i / 120; stepBall(b, 1 / 120, C, NOOP, true)
+    if (b.mode === 'air' || b.mode === 'roll') life.hit(b, false)
+    if (b.mode === 'holed') { out = (i + 1) / 120; break }
+  }
+  C.time = t0; return out
+}
+function stepChase() { // once a frame while playing
+  if (game.phase !== 'fly' || !(game.strokes === 1 || game.shotLie !== 'green')) {
+    if (chase.on && game.phase !== 'holed') chase.fake++ // must stay 0 (tools/ace_check.mjs)
+    chase.on = false; chase.next = 0; return
+  }
+  if (chase.on) { if (dropIn(CHASE_T + 0.5) < 0) { chase.on = false; chase.fake++ } return }
+  if (game.time < chase.next) return
+  const left = dropIn(14)
+  if (left < 0) { chase.next = game.time + 0.25; return }
+  if (left > CHASE_T + 0.02) { chase.next = game.time + Math.min(0.25, left - CHASE_T); return }
+  chase.on = true; chase.n++; chase.at = left; audio.play('whoosh', 0.8, 0.6); buzz(15)
+}
 const cam = { pos: new THREE.Vector3(0, 6, 10), look: new THREE.Vector3(0, 1, -10), tp: new THREE.Vector3(), tl: new THREE.Vector3(), orbit: 0 }
 const INTRO = 2.6
 function aimCam(tp, tl) {
@@ -1209,13 +1326,24 @@ function stepCamera(dt) {
     aimCam(v1, v2); const d = shot.dir
     tp.set(lerp(px - d.x * 16, v1.x, u), lerp(py + 16, v1.y, u) + Math.sin(u * Math.PI) * 26, lerp(pz - d.z * 16 + 14, v1.z, u)); tl.set(lerp(px, v2.x, u), lerp(py, v2.y, u), lerp(pz, v2.z, u)); k = 1
   }
-  else if (game.phase === 'aim' || game.phase === 'swing') { aimCam(tp, tl); k = 1 - Math.exp(-(game.pt < 1 ? 3.5 : 9) * dt) }
+  else if (game.phase === 'aim' || game.phase === 'swing' || game.phase === 'bet') { aimCam(tp, tl); k = 1 - Math.exp(-(game.pt < 1 ? 3.5 : 9) * dt) }
+  else if (game.phase === 'fly' && chase.on) { // ace cam: low and close behind the ball, the cup ahead (real time, not the slowed clock)
+    const sp = Math.hypot(ball.vx, ball.vz)
+    if (sp > 0.5) { cam.dx = ball.vx / sp; cam.dz = ball.vz / sp }
+    const dx = cam.dx ?? shot.dir.x, dz = cam.dz ?? shot.dir.z, gy = course.h(ball.x, ball.z)
+    tp.set(ball.x - dx * 3.4 - dz * 0.9, Math.max(ball.y + 1.1, gy + 1.0), ball.z - dz * 3.4 + dx * 0.9); tl.set(ball.x + dx * 1.6, Math.max(ball.y - 0.2, gy + 0.1), ball.z + dz * 1.6)
+    k = 1 - Math.exp(-7 * (game.realDt || dt))
+  }
   else if (game.phase === 'fly') {
     const sp = Math.hypot(ball.vx, ball.vz)
     if (sp > 0.5) { cam.dx = ball.vx / sp; cam.dz = ball.vz / sp }
     const dx = cam.dx ?? shot.dir.x, dz = cam.dz ?? shot.dir.z, far = shot.club === 'putter' ? 7 : 9 + Math.min(sp, 50) * 0.07
     tp.set(ball.x - dx * far, Math.max(ball.y + 3.6, course.h(ball.x, ball.z) + 3.2) + (shot.club === 'putter' ? 1.6 : 0), ball.z - dz * far); tl.set(ball.x + dx * 4, ball.y + 0.4, ball.z + dz * 4)
     k = 1 - Math.exp(-(game.pt < 0.25 ? 2 : 6) * dt)
+  }
+  else if (game.phase === 'goat' && game.goat) { // a short follow of the goat from its side, a little ahead, so the ball in its mouth shows (from behind the goat hid it)
+    const a = game.goat, fx = Math.sin(a.face), fz = Math.cos(a.face), sd = (cam.pos.x - a.x) * fz - (cam.pos.z - a.z) * fx >= 0 ? 1 : -1
+    tp.set(a.x + fz * sd * 6 + fx * 3, a.y + 2.8, a.z - fx * sd * 6 + fz * 3); tl.set(a.x + fx * 0.6, a.y + 0.8, a.z + fz * 0.6); k = 1 - Math.exp(-3 * dt)
   }
   else if (game.phase === 'holed') { cam.orbit += dt * 0.7; const C = course; tp.set(C.pin[0] + Math.sin(cam.orbit) * 8, C.h(C.pin[0], C.pin[1]) + 4.2, C.pin[1] + Math.cos(cam.orbit) * 8); tl.set(C.pin[0], C.h(C.pin[0], C.pin[1]) + 1.6, C.pin[1]); k = 1 - Math.exp(-3 * dt) }
   cam.pos.lerp(tp, k); cam.look.lerp(tl, Math.min(1, k * 1.6))
@@ -1233,12 +1361,12 @@ let last = performance.now(), acc = 0, rollTick = 0
 function simulate(dt) {
   game.time += dt; game.pt += dt; course.time = game.time
   stepSwing(dt)
-  if (game.phase === 'intro' && game.pt >= INTRO) { game.phase = 'aim'; game.pt = 0; $('skip').classList.add('hide'); syncHud() }
+  if (game.phase === 'intro' && game.pt >= INTRO) { game.phase = 'aim'; game.pt = 0; $('skip').classList.add('hide'); if (betOffer()) betShow(); else syncHud() }
   else if (game.phase === 'fly') {
     acc += dt
     while (acc >= 1 / 120 && game.phase === 'fly') {
       acc -= 1 / 120
-      if (ball.mode === 'air' || ball.mode === 'roll') stepBall(ball, 1 / 120, course, ballEvent, true)
+      if (ball.mode === 'air' || ball.mode === 'roll') { stepBall(ball, 1 / 120, course, ballEvent, true); if (ball.mode === 'air' || ball.mode === 'roll') { const e = life.hit(ball, true); if (e) lifeEvent(e) } }
       if (game.hitstop > 0) break
     }
     if (ball.mode === 'roll') { rollTick += Math.hypot(ball.vx, ball.vz) * dt; if (rollTick > 1.6) { rollTick = 0; audio.play('roll', clamp(Math.hypot(ball.vx, ball.vz) / 12, 0.2, 1), 0.8 + Math.hypot(ball.vx, ball.vz) * 0.03) } }
@@ -1249,6 +1377,12 @@ function simulate(dt) {
     const bad = ball.mode === 'water' || ball.mode === 'ob'
     if (game.pt > (bad ? 1.1 : 0.45)) { if (bad) penalty(); else afterShot() }
   }
+  else if (game.phase === 'goat') { // the goat walks to the ball, lifts it, trots off, puts it down (life.js stepHerd moves it)
+    const a = game.goat, c = a?.carry
+    if (c && (c.s === 2 || (c.s === 1 && c.t > 0.12))) { const m = life.mouth(a), u = c.s === 1 ? Math.min(1, (c.t - 0.12) / 0.25) : 1; ball.x = lerp(ball.x, m[0], u); ball.y = lerp(ball.y, m[1], u); ball.z = lerp(ball.z, m[2], u) }
+    else if (c && c.s === 3 && !c.put) { c.put = 1; ball.x = c.tx; ball.z = c.tz; ball.y = course.h(c.tx, c.tz) + R; audio.play('thud', 0.4); audio.play('baa', 0.8, 1.5) }
+    if (!c || game.pt > 14) { if (c) { ball.x = c.tx; ball.z = c.tz; ball.y = course.h(c.tx, c.tz) + R; a.carry = null } game.goat = null; ball.mode = 'rest'; afterLand() }
+  }
   else if (game.phase === 'holed' && game.pt > 2.3 + (game.result === 'pickup' ? 0 : (game.bonus?.length || 0) * 0.5)) {
     game.phase = 'card'; const H = course.H, key = game.result, sofar = game.scores.reduce((s, v) => s + v, 0), parSofar = HOLES.slice(game.first, game.hole + 1).reduce((s, h) => s + h.par, 0)
     $('hcTitle').textContent = t(key); $('hcTitle').className = scoreCls(game.strokes - H.par)
@@ -1256,7 +1390,7 @@ function simulate(dt) {
     $('hcTotalLabel').textContent = t('total'); $('hcTotal').textContent = `${sofar} (${vsPar(sofar - parSofar)})`
     const st = game.starsNow || 0, base = Math.min(3, game.starsBase ?? st), best = save.stars[game.hole] || 0
     $('hcStars').innerHTML = [0, 1, 2].map((k) => `<i class="${k < base ? 'on' : ''}" style="animation-delay:${0.15 + k * 0.22}s"></i>`).join('') + Array.from({ length: Math.max(0, st - base) }, (_, k) => `<i class="on bonus" style="animation-delay:${0.81 + k * 0.22}s"></i>`).join('')
-    $('hcNote').textContent = game.starsNew && best > 0 ? t('newStars') : game.opened >= 0 ? `${t('opened')} ${t('hole')} ${game.opened + 1}` : st ? '' : t('parForStar')
+    $('hcNote').textContent = game.betMsg ? game.betMsg : game.starsNew && best > 0 ? t('newStars') : game.opened >= 0 ? `${t('opened')} ${t('hole')} ${game.opened + 1}` : st ? '' : t('parForStar')
     $('hcNote').classList.toggle('hide', !$('hcNote').textContent)
     $('hcTotal').parentNode.classList.toggle('hide', game.single)
     const nextOk = game.hole + 1 < HOLES.length && holeOpen(game.hole + 1)
@@ -1268,11 +1402,13 @@ function simulate(dt) {
 }
 function frame(now) {
   requestAnimationFrame(frame)
-  const raw = Math.min(0.05, (now - last) / 1000) * (game.slow || 1); last = now
+  const real = Math.min(0.05, (now - last) / 1000); last = now
+  chase.s += ((chase.on ? CHASE_SLOW : 1) - chase.s) * (1 - Math.exp(-9 * real)); game.realDt = real
+  const raw = real * (game.slow || 1) * chase.s
   const frozen = platform.adOpen || platform.paused || game.adHold || document.hidden
   let dt = raw
   if (game.hitstop > 0) { game.hitstop -= raw; dt = raw * 0.04 } // stage 2: the world holds its breath
-  if (game.state === 'run' && !frozen) { for (let i = 0; i < TURBO; i++) simulate(dt) }
+  if (game.state === 'run' && !frozen) { for (let i = 0; i < TURBO; i++) simulate(dt); if (course) stepChase() }
   else if (game.state === 'title') { stepSwing(raw); game.time += 0 }
   if (game.state === 'pause' || frozen) dt = 0
   const fx = game.state === 'pause' || frozen ? 0 : raw
@@ -1298,6 +1434,8 @@ function frame(now) {
   for (const l of live.pipes) { l.kick *= Math.exp(-6 * fx); for (const g of l.ends) g.scale.setScalar(1 + l.kick * 0.25) }
   for (const l of live.pads) { l.kick *= Math.exp(-6 * fx); l.g.scale.set(1 + l.kick * 0.25, 1 - l.kick * 0.5 * Math.cos(l.kick * 9), 1 + l.kick * 0.25) }
   if (course) stepLive(now, Math.min(0.05, raw))
+  life.step(fx, game.time, moving ? ball : null, game.state === 'run' && !moving && game.phase !== 'holed' && game.phase !== 'card' ? ball : null)
+  for (const e of life.drain()) lifeEvent(e)
   for (const l of live.boosts) { l.kick *= Math.exp(-5 * fx); const s = l.p[2] * (1 + l.kick * 0.3 + Math.sin(now * 0.006) * 0.04); l.m.scale.set(s, 1, s) }
   stepCamera(fx || raw * (game.state === 'title' ? 1 : 0))
   // wind arrow turns with the camera; pin distance follows the ball
@@ -1312,6 +1450,7 @@ function frame(now) {
 // ---------------------------------------------------------------- start
 async function boot() {
   await platform.init()
+  await readPortalSave()
   document.documentElement.lang = lang
   game.state = 'title'; showTitle()
   renderer.render(scene, camera)
@@ -1323,18 +1462,34 @@ boot()
 if (DEBUG) window.__dbg = {
   game, shot, ball, save, platform, audio, swing,
   holeOut: (n, lie = 'rough', dist = 5, trick = '') => { game.strokes = n; game.shotLie = lie; game.shotDist = dist; game.trick = trick; game.phase = 'fly'; holed() }, // ?debug: drop the ball in now (bonus star shots)
-  state: () => ({ bonusTotal: game.bonusTotal || 0, state: game.state, phase: game.phase, hole: game.hole, strokes: game.strokes, scores: game.scores.slice(), club: shot.club, lie: shot.lie, ideal: shot.ideal, mode: ball.mode, time: game.time, info: renderer.info.memory }),
+  state: () => ({ ace: chase.n, aceIn: chase.dropped, aceFake: chase.fake, bonusTotal: game.bonusTotal || 0, state: game.state, phase: game.phase, hole: game.hole, strokes: game.strokes, scores: game.scores.slice(), club: shot.club, lie: shot.lie, ideal: shot.ideal, mode: ball.mode, time: game.time, info: renderer.info.memory }),
   start: (c) => startRun(c), course: (c) => setCourse(c),
-  hole: (i) => { if (game.single || i < game.first || i >= game.last) setCourse(regionOf(i).id); game.scores = []; game.state = 'run'; hideAll(); $('hud').classList.remove('hide'); loadHole(i); game.pt = INTRO },
+  hole: (i) => { if (game.single || i < game.first || i >= game.last) setCourse(regionOf(i).id); game.scores = []; game.state = 'run'; hideAll(); $('hud').classList.remove('hide'); game.betAsked = true; loadHole(i); game.pt = INTRO }, // a debug jump never offers the bet
   wind: (x, z) => { course.wx = x; course.wz = z; syncHud() },
   drag: (p, a = 0) => { shot.dragging = true; shot.power = p; shot.angle = a },
+  bet: (n, yes) => { if (n != null) game.roundBonus = n; if (yes != null) betAnswer(yes); return { phase: game.phase, n: game.roundBonus, bet: game.bet || 0, pool: save.betStars, total: totalStars(), msg: game.betMsg || '' } }, // ?debug: round gold stars / answer the bet
   shoot: (p, a = 0) => { if (game.phase !== 'aim') return false; shot.dragging = true; shot.power = p ?? shot.ideal; shot.angle = a; fire(); return true },
-  auto: () => { if (game.state !== 'run') return game.state; if (game.phase === 'intro') game.pt = INTRO; if (game.phase === 'aim') { shot.power = shot.ideal; shot.angle = 0; shot.dragging = true; fire() } if (game.phase === 'card') nextHole(); return game.phase },
+  auto: () => { if (game.state !== 'run') return game.state; if (game.phase === 'intro') game.pt = INTRO; if (game.phase === 'bet') betAnswer(false); if (game.phase === 'aim') { shot.power = shot.ideal; shot.angle = 0; shot.dragging = true; fire() } if (game.phase === 'card') nextHole(); return game.phase },
   holeIn: () => { ball.x = course.pin[0] + 1.2; ball.z = course.pin[1] + 0.2; ball.y = course.h(ball.x, ball.z) + R; shot.fromTee = false; setupShot() },
   put: (x, z) => { ball.x = x; ball.z = z; ball.y = course.h(x, z) + R; shot.fromTee = false; ball.mode = 'rest'; setupShot() },
-  drop: (x, z, vx = 0, vz = 0, vy = -14, hgt = 6) => { Object.assign(ball, { x, z, y: course.h(x, z) + R + hgt, vx, vy, vz, mode: hgt > 0 ? 'air' : 'roll', t: 0, bounces: 0 }); shot.fromTee = false; game.strokes++; game.phase = 'fly'; game.pt = 0 },
-  C: () => course, cam: (f) => { game.camFix = f }, mood: (m, h) => mood(m, h),
+  drop: (x, z, vx = 0, vz = 0, vy = -14, hgt = 6) => { Object.assign(ball, { x, z, y: course.h(x, z) + R + hgt, vx, vy, vz, mode: hgt > 0 ? 'air' : 'roll', t: 0, bounces: 0, lastFan: null, lastPet: null }); shot.fromTee = false; game.strokes++; game.phase = 'fly'; game.pt = 0 },
+  // ?debug: where the ball is drawn on screen, in CSS pixels (centre + radius), for the hint overlap check
+  ballPx: () => { const c = renderer.domElement.getBoundingClientRect(), p = new THREE.Vector3(ball.x, ball.y, ball.z), v = p.clone().project(camera)
+    const u = p.addScaledVector(new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), R * 1.25).project(camera)
+    return { x: c.left + (v.x + 1) / 2 * c.width, y: c.top + (1 - v.y) / 2 * c.height, r: Math.abs(u.x - v.x) / 2 * c.width } },
+  C: () => course, cam: (f) => { game.camFix = f }, mood: (m, h) => mood(m, h), chase, life, nice,
+  // ?debug: power + aim that drops the ball from where it lies (straight at the pin, no wind needed but the hole's wind is used)
+  findAce: (k = 1) => { const d = shot.dir, px = course.pin[0] - ball.x, pz = course.pin[1] - ball.z, l = Math.hypot(px, pz), a0 = Math.atan2(d.z * px / l - d.x * pz / l, d.x * px / l + d.z * pz / l)
+    const t0 = course.time
+    for (const da of [0, 0.003, -0.003, 0.006, -0.006, 0.01, -0.01, 0.015, -0.015]) for (let p = 0.05; p <= 1; p += 0.0008) { const a = a0 + da, c = Math.cos(a), s = Math.sin(a), dx = d.x * c + d.z * s, dz = d.z * c - d.x * s
+      const b = { x: ball.x, y: ball.y, z: ball.z, t: 0, bounces: 0, ...launch(shot.club, p, shot.lie, dx, dz, course.lie(shot.lie)) }
+      for (let i = 0; i < 14 * 120 && (b.mode === 'air' || b.mode === 'roll'); i++) { course.time = t0 + 0.1 + i / 120; stepBall(b, 1 / 120, course, NOOP, true) }
+      course.time = t0; if (b.mode === 'holed' && --k <= 0) return { p, a } } return null },
   pos: () => ({ x: ball.x, y: ball.y, z: ball.z, v: Math.hypot(ball.vx, ball.vy, ball.vz), mode: ball.mode, surf: course.surf(ball.x, ball.z), phase: game.phase, pt: game.pt, power: shot.power, ideal: shot.ideal, club: shot.club }),
   end: endRun, pause: pauseRun, resume: resumeRun, settings: () => $('setBtn').click(), mull: () => { game.canMull = true; syncHud() },
   lang: (l) => { lang = l; document.documentElement.lang = l; syncHud(); if (game.state === 'title') showTitle() }, single: (i) => startHole(i), map: () => toMap(), rounds: () => showRounds(), stars: (arr) => { arr.forEach((v, i) => { save.stars[i] = v; save.cleared[i] = v > 0 ? 1 : 0 }); if (game.state === 'title') showTitle() },
 }
+
+// first-input check (play_check): only the player's drag changes this — strokes, pull power, aim angle
+window.__playType = 'drag'
+window.__play = () => game.state === 'run' ? [game.strokes, Math.round(shot.power * 100), Math.round(shot.angle * 100)] : null

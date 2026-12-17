@@ -50,7 +50,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .power.sweet { box-shadow: 0 4px 0 var(--ink), 0 0 0 5px #6dff7a; }
 .hint { position: absolute; left: 50%; bottom: 11%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .hint span { background: var(--ink); color: #fff; padding: 7px 16px; border-radius: 20px; white-space: nowrap; font-size: 1.05em; }
-.hand { width: 34px; height: 34px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); animation: pull 1.5s ease-in-out infinite; }
+.hand { width: 34px; height: 34px; margin-bottom: 40px; border-radius: 50%; background: #fff; border: 4px solid var(--ink); animation: pull 1.5s ease-in-out infinite; }
 @keyframes pull { 0% { transform: translateY(-46px) scale(1); opacity: 0 } 15% { opacity: 1 } 70% { transform: translateY(40px) scale(.9); opacity: 1 } 80% { transform: translateY(40px) scale(1.25); opacity: 0 } 100% { opacity: 0 } }
 .skip { position: absolute; left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%); background: rgba(29,42,58,.6); color: #fff; padding: 5px 14px; border-radius: 16px; font-size: .85em; white-space: nowrap; }
 
@@ -105,6 +105,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .link { margin-top: 8px; }
 #toast { position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%) translateY(20px); z-index: 40; background: var(--ink); color: #fff; padding: 8px 18px; border-radius: 18px; opacity: 0; transition: .2s; pointer-events: none; white-space: nowrap; }
 #toast.on { opacity: 1; transform: translateX(-50%); }
+
+/* PC / tall landscape: the hint sits at the very bottom so the ball (drawn low on wide screens) never covers it */
+@media (orientation: landscape) and (min-height: 561px) { .hint { bottom: calc(14px + var(--sab)); } }
 
 /* phone held sideways: short screen */
 @media (orientation: landscape) and (max-height: 560px) {
@@ -230,3 +233,7 @@ body:has(#pause:not(.hide)) #holeCard, body:has(#panel:not(.hide)) #holeCard { v
   .mapBar { padding: 6px 16px 8px; }
   .lieTag { bottom: calc(66px + var(--sab)); }
 }
+#bet { background: rgba(29,42,58,.45); }
+.betBox { background: var(--paper); border: 4px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink); padding: 16px 20px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 92vw; }
+.betBox > b { font-size: 1.5em; white-space: nowrap; } #betSub { font-size: 1.6em; color: #c98a00; -webkit-text-stroke: 1px var(--ink); white-space: nowrap; }
+.betBox .go { min-width: min(64vw, 240px); }
