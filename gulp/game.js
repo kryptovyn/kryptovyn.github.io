@@ -2686,7 +2686,7 @@ function openNews() {
   show('news')
 }
 // ---------------------------------------------------------------- daily reward + trophy shelf (11-23, BALANCE.md '출석')
-// Opens on the first screen the moment the game is up, for a new player too (day 1), and again when the day turns while the
+// Opens on the first screen the moment the game is up (a new player: from the title after the first run, 12-18), and again when the day turns while the
 // game is open. Days 1-6 gold (about one run of the furthest open town, 0.6x to 2x), day 7 the lime hole look (gold x3 once owned).
 // A missed day keeps the count (11-23 총괄, same as Mythic comeback.gd); after day 7 a new week starts at day 1.
 const ATT_MULT = [0.6, 0.8, 1, 1.2, 1.5, 2], ATT_SKIN = SKINS.findIndex((x) => x.att)
@@ -2699,7 +2699,9 @@ function attGold(d) {
 const attDue = () => !save.att || save.att.day !== dayIndex()
 let attAfter = null
 function attendOpen(after) {
-  if (BOT || RENDER || Q.has('shot') || (Q.has('debug') && !Q.has('att')) || !attDue() || !$('attend').classList.contains('hide')) return false
+  // a brand-new player's first screen stays clear (12-18: Playgama sessions are 19 s at the median); day 1 waits for the
+  // title after the first run, still claimable that day
+  if (BOT || RENDER || Q.has('shot') || (Q.has('debug') && !Q.has('att')) || !save.runs || !attDue() ||!$('attend').classList.contains('hide')) return false
   const today = dayIndex(), a = save.att, day = a ? (a.n % 7) + 1 : 1, look = !save.skins.includes(ATT_SKIN)
   $('attTitle').textContent = t('attTitle'); $('attSub').textContent = `${day} / 7`
   $('attDays').innerHTML = [1, 2, 3, 4, 5, 6, 7].map((d) => {
@@ -2940,7 +2942,7 @@ async function boot() {
   // a first-time player inside a portal page skips the title: the first run is already on screen and its clock waits for
   // the first touch (11-16: 26% of sessions never pressed PLAY). &autostart forces it for tests; top-level pages keep the title.
   const auto = save.runs === 0 && !BOT && !RENDER && !Q.has('shot') && !Q.has('town') && (Q.has('autostart') || window.top !== window)
-  // the daily reward card comes first (11-23 총괄: a new player gets day 1 at once); the update card, the first talk and the
+  // the daily reward card comes first for a returning player (a new one gets day 1 after the first run, 12-18); the update card, the first talk and the
   // portal auto-start wait until it is claimed, so none of them skips it
   const afterAtt = () => {
     if (news) openNews()
