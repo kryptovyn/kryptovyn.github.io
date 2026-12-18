@@ -1,22 +1,22 @@
 // Mochi Baseball: drawing, feel, cameras, the flow of a match, screens, settings, the portal bridge. The rules live in sim.js.
-import { makeVoxelKid } from './voxel.js?v=21a0b6a'
-import { numberTextures, THREE, makeKid, wearGear, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=21a0b6a'
-import { buildStadium } from './stadium.js?v=21a0b6a'
-import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, aiPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, botGaugeU, extend, fenceR } from './sim.js?v=21a0b6a'
-import { TEAMS, LEAGUES, MINE, rivalSide, mySide, myLineup, lineupOf } from './teams.js?v=21a0b6a'
+import { makeVoxelKid } from './voxel.js?v=8e58e40'
+import { numberTextures, THREE, makeKid, wearGear, teamMats, setVariant, setMood, POSE, makeBall, UMP_LOOK, basic, BALL_S, BOX, DISC, SHADOW_MAT } from './kid.js?v=8e58e40'
+import { buildStadium } from './stadium.js?v=8e58e40'
+import { K, ZONE, useZone, zoneScale, platoon, BASES, FIELDERS, PITCH, TYPES, makePitch, pitchPos, crossNow, inZone, locOf, aiPitch, MAGIC, magicOf, magicPitch, aiSwing, playerSwing, resolvePlay, newMatch, batterOf, countPitch, advance, nextBatter, starsOf, throwAt, qualityOf, botPitch, GAUGE, gaugeSweep, needleAt, gaugeResult, botSwing, botGaugeU, extend, fenceR } from './sim.js?v=8e58e40'
+import { TEAMS, LEAGUES, MINE, rivalSide, mySide, myLineup, lineupOf } from './teams.js?v=8e58e40'
 import { STATS, PMAX, DRILLS, DRILL_KEYS, TR, fresh, meanF, capOf, medalOf, gainOf, grow, costOf, matchCoins, nextDrill, levelOf, LV, SIDE_STATS, sidesOf, trainedPit, trainedLineup, winKOf, ringOf, eyeOf, kingsTrain, GEAR, GEAR_KEYS, GEAR_LV, gearCost, gearP, gearAdd,
-  bullpenMitt, bullpenSweep, scoreMitt, LT, ltSweep, ltScore, ltNext, spinType, spinSweep, spinMitt, SPIN_GREEN, scoreSpin, tossPitch, scoreToss, bpPitch, bpScore, BP_FLAGS, TRACK_PIT, trackDot, scoreTrack } from './train.js?v=21a0b6a'
-import { TEXT, LANGS } from './text.js?v=21a0b6a'
-import { autoHalf, AUTO_SKILL } from './auto.js?v=21a0b6a'
-import { EV, evKind, evStart, evResult } from './events.js?v=21a0b6a'
-import { SEASON, newSeason, recordMine, table, regularDone, myPlace, finalOf, tierSide, tierCoins } from './season.js?v=21a0b6a'
-import { audio } from './sound.js?v=21a0b6a'
-import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=21a0b6a'
-import { NOTES } from './notes.js?v=21a0b6a'
-import { GOALS, ST0, BOARDS, LOCAL_BOARD } from './goals.js?v=21a0b6a'
-import { PERKS, PERK_KEYS, batMod, pitMod, perksOwed, perkDeal, perkClean } from './perks.js?v=21a0b6a'
+  bullpenMitt, bullpenSweep, scoreMitt, LT, ltSweep, ltScore, ltNext, spinType, spinSweep, spinMitt, SPIN_GREEN, scoreSpin, tossPitch, scoreToss, bpPitch, bpScore, BP_FLAGS, TRACK_PIT, trackDot, scoreTrack } from './train.js?v=8e58e40'
+import { TEXT, LANGS } from './text.js?v=8e58e40'
+import { autoHalf, AUTO_SKILL } from './auto.js?v=8e58e40'
+import { EV, evKind, evStart, evResult } from './events.js?v=8e58e40'
+import { SEASON, newSeason, recordMine, table, regularDone, myPlace, finalOf, tierSide, tierCoins } from './season.js?v=8e58e40'
+import { audio } from './sound.js?v=8e58e40'
+import { drawGrip, drawThrow, drawBreak, SPIN, SEAM_AXIS } from './grip.js?v=8e58e40'
+import { NOTES } from './notes.js?v=8e58e40'
+import { GOALS, ST0, BOARDS, LOCAL_BOARD } from './goals.js?v=8e58e40'
+import { PERKS, PERK_KEYS, batMod, pitMod, perksOwed, perkDeal, perkClean } from './perks.js?v=8e58e40'
 
-const BUILD = '21a0b6a'
+const BUILD = '8e58e40'
 const Q = new URLSearchParams(location.search), DEBUG = Q.has('debug'), TURBO = Math.max(1, +Q.get('turbo') || 1) // ?turbo=6: the check tool plays six times faster
 // the kids' look: 'round' (live default) or 'voxel'; ?chars=voxel / ?chars=round overrides it (2026-11-29 the user is choosing)
 const CHARS_DEFAULT = 'round', CHARS = Q.get('chars') === 'voxel' || Q.get('chars') === 'round' ? Q.get('chars') : CHARS_DEFAULT
@@ -212,6 +212,8 @@ function stepCamera(dt) {
     case 'mound': cam.tp.set(1.9, 1.3, -4.6); cam.tl.set(0, P ? 1.25 : 0.8, -9.2); cam.tf = P ? 50 : 44; cam.rate = 6; break // my pitcher throws: seen from the front, face and all
     // 12-05 the show: close on the fielder (from the home side, a little to his right) or on the plate for a slide
     case 'show': { const w = cam.who.root.position, d = Math.hypot(w.x, w.z) || 1, ux = w.x / d, uz = w.z / d; cam.tp.set(w.x - ux * 7.8 + uz * 0.6, 2.2, w.z - uz * 7.8 - ux * 0.6); cam.tl.set(w.x + ux * 0.6, 0.35, w.z + uz * 0.6); cam.tf = P ? 50 : 34; cam.rate = 5; break }
+    // 12-18 the foul-ball fan: from the field, a little below and to the side, his reach in the middle of the picture
+    case 'fan': { const w = cam.who.position, d = Math.hypot(w.x, w.z) || 1, ux = w.x / d, uz = w.z / d; cam.tp.set(w.x - ux * 7 + uz * 1.2, w.y + 1.0, w.z - uz * 7 - ux * 1.2); cam.tl.set(w.x, w.y + (P ? 1.9 : 1.6), w.z); cam.tf = P ? 56 : 40; cam.rate = 7; break }
     case 'slide': { cam.tp.set(2.6, 1.5, 3.4); cam.tl.set(0, 0.35, -0.2); cam.tf = P ? 52 : 36; cam.rate = 6; break }
     case 'play': { const d = Math.hypot(ball.x, ball.z); cam.tp.set(ball.x * 0.55, 3.6 + ball.y * 0.5 + d * 0.13, ball.z * 0.55 + 8.5); cam.tl.set(ball.x, Math.max(0.6, ball.y), ball.z); cam.tf = P ? 62 : 40; cam.rate = 4.5; break }
     case 'cele': { const d = P ? 3.2 + cam.n * 0.85 : 4.6; cam.tp.set(cam.focus.x + d * 0.5, 1.3, cam.focus.z + d * 0.9) } cam.tl.set(cam.focus.x, P ? 2.0 : 1.5, cam.focus.z); cam.tf = P ? 50 + cam.n * 3.5 : 34; cam.rate = 5; break
@@ -251,7 +253,7 @@ let toastT = 0
 function toast(s, top = false) { const e = $('toast'); e.textContent = s; e.classList.toggle('top', top); e.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => e.classList.remove('on'), 1600) }
 function flash() { const f = $('flash'); f.className = ''; void f.offsetWidth; f.className = 'on' }
 let speedT = 0
-function speedTag(p) { const e = $('speed'); e.textContent = `${p.kmh} ${t('kmh')} · ${t(p.type)}`; e.classList.add('on'); clearTimeout(speedT); speedT = setTimeout(() => e.classList.remove('on'), 1500) }
+function speedTag(p) { const e = $('speed'); e.textContent = `${p.kmh} ${t('kmh')} · ${t(p.mg ? 'mg_' + p.mg : p.type)}` + (p.slip ? ` · ${t('slip')}` : ''); e.classList.add('on'); clearTimeout(speedT); speedT = setTimeout(() => e.classList.remove('on'), 1500) }
 function hint(key) { $('hint').classList.toggle('hide', !key); if (key) $('hintText').textContent = t(key) }
 function updateHud(bump) {
   $('scA').textContent = M.score[0]; $('scB').textContent = M.score[1]
@@ -334,10 +336,14 @@ function startRun(idx = save.sel, fin = false) {
   // 12-05 roles: the half the player did not pick plays itself (auto.js), as a fair stand-in a little under a good player
   game.role = save.role || 'both'; game.ao = [{ skill: AUTO_SKILL, pit: myPit }, { skill: AUTO_SKILL, eye: eyeOf(playP()), winK: 1 }] // rv.win already has my contact in it
   stadium.setTheme(rv.theme, rv.look)
+  // 12-18 a rain game (RAIN): never the first match ever nor a final; the Raindrops' park always rains. ?rain=1 / ?rain=0 force it (pictures)
+  const rq = Q.get('rain'), wet = !fin && (rq === '1' || (rq !== '0' && save.runs > 0 && (rv.theme === 'rain' || Math.random() < RAIN.p)))
+  game.rain = { on: wet, heavy: false, news: false, slips: 0, log: [], force: null }
+  if (wet) { if (rv.theme !== 'night' && rv.theme !== 'rain') stadium.setTheme('rain', rv.look); stadium.setRain(1) }
   hideAll(); $('hud').classList.remove('hide'); setupHud(); updateHud(); hint('')
-  game.state = 'run'; game.freeMore = true; game.cyc = new Set(); game.x2 = false; game.np = [0, 0]; game.no = [0, 0]; game.gs = { perfect: 0, good: 0, miss: 0 }; game.ev = { done: new Set(), on: null }; game.evCoins = 0; game.evHold = 0; game.prevOuts = 0; game.t0 = game.time; aim.last = ''; aim.rep = 0; timers.length = 0; fl = pl = foul = null
+  game.state = 'run'; game.freeMore = true; game.cyc = new Set(); game.x2 = false; game.np = [0, 0]; game.no = [0, 0]; game.gs = { perfect: 0, good: 0, miss: 0 }; game.ev = { done: new Set(), on: null }; game.lol = { n: 0, b: 0, at: -99, last: '', log: [] }; game.fan = { n: 0, at: -99, log: [], force: null }; fanHide(); game.mgr = { close: 0, out: false, pend: 0, on: 0, force: null }; moodShow(); game.mg = { kind: magicOf(rv.id), n: 0, hr: 0, force: false }; game.evCoins = 0; game.evHold = 0; game.prevOuts = 0; game.t0 = game.time; aim.last = ''; aim.rep = 0; timers.length = 0; fl = pl = foul = null
   setSides(); camMode('intro'); setPhase('intro')
-  card(`${MINE.abbr}  ${t('vs')}  ${rv.abbr}`, teamName(idx) + (save.tier > 1 ? '  ·  ' + t('season', { n: save.tier }) : '') + (myPit.tired ? '  ·  ' + t('tired') : '')); audio.play('intro'); stadium.cheer = 0.6
+  card(`${MINE.abbr}  ${t('vs')}  ${rv.abbr}`, teamName(idx) + (save.tier > 1 ? '  ·  ' + t('season', { n: save.tier }) : '') + (myPit.tired ? '  ·  ' + t('tired') : '') + (game.rain.on ? '  ·  ' + t('rainOn') : '')); audio.play('intro'); stadium.cheer = 0.6
   audio.unlock(); applyVolume(); last = performance.now()
   platform.message('gameplay_started'); platform.track('match_start', { team: rv.id, runs: save.runs }); window.kvCount?.('play')
 }
@@ -362,9 +368,11 @@ function resetField() {
 const autoNow = () => !drill && M && ((game.role === 'pit' && M.half === 1) || (game.role === 'bat' && M.half === 0))
 function beginHalf() {
   setSides(); hideCard(); hint('')
+  const g = game.mgr; if (g) { g.on = 0; if (g.pend && M.half === 1) { g.on = g.pend; g.pend = 0 } const mo = moodNow(); game.ao[1].winK = mo ? mo.win : 1; game.ao[1].pow = mo ? mo.pow : 0; moodShow() }
+  if (rainCheck()) return
   if (autoNow()) return autoRun()
   const mine = M.half === 0, ex = M.inning > M.reg
-  card(t(mine ? 'defTitle' : 'offTitle', { n: M.inning }), ex ? t('extra') : t(mine ? 'defSub' : 'offSub'), !mine)
+  card(t(mine ? 'defTitle' : 'offTitle', { n: M.inning }), (ex ? t('extra') : t(mine ? 'defSub' : 'offSub')) + (game.mgr && game.mgr.on && !mine ? '  ·  ' + t(game.mgr.on > 0 ? 'moodUp' : 'moodDown') : '') + (game.rain && game.rain.news ? '  ·  ' + t('rainHeavy') : ''), !mine); if (game.rain) game.rain.news = false
   camMode(mine ? 'pov' : 'bat'); audio.play(mine ? 'intro' : 'charge'); if (!mine) stadium.cheer = 0.7
   updateHud(); batterIn(); setPhase('half')
 }
@@ -478,12 +486,13 @@ function throwPitch(tx, ty, r) {
   aim.rep = aim.type === aim.last ? aim.rep + 1 : 0; aim.last = aim.type
   const pm = !drill && aim.pm, pit = pm ? { ...myPit, v: myPit.v * pm.v, brk: myPit.brk * pm.brk } : myPit
   let [cx, cy] = throwAt(tx, ty, r.m, myPit.ctrl), brk = pit.brk * (gold ? GAUGE.bonus.brk : 1)
+  const slip = !drill && !gold && slipNow(); if (slip) { const o = { cx, cy }; slipOff(o); cx = o.cx; cy = o.cy } // 12-18 rain: a gold release never slips
   if (drill && drill.key === 'spin' && r.cls === 'good') { // a mixed spin breaks less: it starts on the ring's line and ends next to the mitt
     const f = makePitch(aim.type, myPit.v, tx, ty, brk, 0.2, save.hand); cx = tx - (1 - SPIN_GREEN) * f.bx + rnd(-0.02, 0.02); cy = ty - (1 - SPIN_GREEN) * f.by + rnd(-0.02, 0.02); brk *= SPIN_GREEN }
-  const p = makePitch(aim.type, pit.v * rnd(0.98, 1.03) * (gold ? GAUGE.bonus.v : 1), cx, cy, brk, 0.2, save.hand), q = qualityOf(r.m)
+  const p = makePitch(aim.type, pit.v * rnd(0.98, 1.03) * (gold ? GAUGE.bonus.v : 1), cx, cy, brk, 0.2, save.hand), q = qualityOf(r.m); p.slip = slip
   fl = { pitch: p, t: 0, mine: true, ai: drill ? { swing: false } : aiSwing(b, p, q, aim.rep, M.strikes, Math.random, pit), q, done: false, tx, ty, cls: r.cls, gold }
   landMark.position.set(cx, cy, -0.015); landRing.material.color.set(gold ? 0xffd84a : r.cls === 'good' ? 0x7dff8a : 0xff5a5a)
-  banner(t(drill && drill.key === 'spin' ? (gold ? 'sp_clean' : r.cls === 'good' ? 'sp_mixed' : 'sp_slip') : gold ? 'perfect' : r.cls === 'good' ? 'good' : 'miss'), (gold ? 'good' : r.cls === 'good' ? 'cool' : 'bad') + ' gw', '', 0.7) // under the gauge, away from the thumb
+  banner(t(slip ? 'slip' : drill && drill.key === 'spin' ? (gold ? 'sp_clean' : r.cls === 'good' ? 'sp_mixed' : 'sp_slip') : gold ? 'perfect' : r.cls === 'good' ? 'good' : 'miss'), (gold ? 'good' : r.cls === 'good' && !slip ? 'cool' : 'bad') + ' gw', '', 0.7) // under the gauge, away from the thumb
   if (gold) { audio.play('lock'); if (save.tutPitch < 9) { save.tutPitch++; writeSave() } }
   // wind-up: a short cut to my pitcher throwing, then back behind the ball
   const P = defSet.field.P; P.root.visible = true; P.w = 0.3; setMood(P, game.np[0] >= TIRED_N ? 'tired' : 'focus'); camMode('mound'); audio.play('whoosh', 0.5); game.np[0]++; setPhase('mywind')
@@ -492,16 +501,43 @@ function myRelease() { defSet.field.P.root.visible = false; reticle.visible = tr
 // ---- the rival pitches
 // the show cut lines (BALANCE.md '볼거리'): about one air out in ten is a dive, one deep fly out in ten a jump catch
 const SHOW = { leapGap: 6.4, diveRun: 0.745, diveLiner: 2.6 }
+// 12-14 the crowd laughs along (FEEDBACK 2026-12-14 웃음: people laugh when others laugh): a recorded laugh / groan + a big wobbling word.
+// Too often grates: funny ones at most `max` a match with `gap` s between, a big moment (walk-off, slam, side struck out) gets its own
+// `big` slot; never the same clip twice in a row. Values in BALANCE.md '볼거리'.
+const LOL = { max: 3, big: 1, gap: 40, dur: 1.0, vol: 0.9 }
+const LOL_CLIPS = { lol: ['crowd_laugh_1', 'crowd_laugh_2', 'crowd_laugh_3', 'giggle'], oops: ['aww_crowd', 'aww'], wow: ['crowd_laugh_1', 'laugh_man', 'crowd_laugh_2'] }
+function react(kind, big = false) {
+  const r = game.lol; if (!r || drill || !M) return false
+  if (big ? r.b >= LOL.big || game.time - r.at < 3 : r.n >= LOL.max || game.time - r.at < LOL.gap) return false
+  const pool = LOL_CLIPS[kind].filter((c) => c !== r.last), clip = pool[Math.floor(Math.random() * pool.length)]
+  if (big) r.b++; else r.n++
+  r.at = game.time; r.last = clip; r.log.push({ k: kind, c: clip, t: Math.round(game.time - game.t0), big })
+  audio.clip(clip, LOL.vol)
+  const e = $('lol'); $('lolText').textContent = t(kind); e.className = ''; e.style.top = ''
+  // 12-14 a third-out strikeout shows the inning card at the same moment: keep the word off the card (above it, or below if no room)
+  const c = $('card'), cr = c.classList.contains('hide') ? null : c.getBoundingClientRect(), h = Math.min(54, innerWidth * 0.13) * 1.35
+  if (cr && cr.height && cr.bottom > innerHeight * 0.18 && cr.top < innerHeight * 0.18 + h) e.style.top = (cr.top - h - 6 >= 4 ? cr.top - h - 6 : cr.bottom + 6) + 'px'
+  void e.offsetWidth; e.style.setProperty('--dur', LOL.dur + 's'); e.className = 'on ' + kind
+  return true
+}
 // 12-05 no pitching change, so a long day shows on the face: from this many pitches in a match the pitcher looks tired (BALANCE.md '볼거리')
 const TIRED_N = 30
+const MG_WAIT = 1.7 // s the wind-up waits for the 마구's name band the first time (BALANCE.md '마구')
 function startWindup() {
   let pitch
-  if (!drill) pitch = aiPitch(rv.pit, M.balls, M.strikes)
+  let wait = 0
+  if (!drill) { // 12-18 the ace's 마구 (sim.js MAGIC): the first one of a match comes with its name on a band, the wind-up waits for the band
+    const g = game.mg; pitch = g && g.kind ? magicPitch(g.kind, rv.pit, M.strikes, Math.random, g.force) : null; if (g) g.force = false
+    if (pitch && !g.n++) { wait = MG_WAIT; evBand(t('mg_' + g.kind), t('mgSub'), 'magic'); audio.play('charge'); stadium.cheer = Math.max(stadium.cheer, 0.6) }
+    pitch ||= aiPitch(rv.pit, M.balls, M.strikes)
+    if (!pitch.mg && slipNow()) slipOff(pitch) // 12-18 the wet ball slips out of his hand: a ball, wide
+  }
   else if (drill.key === 'track') { pitch = aiPitch(rv.pit, 0, 0); drill.dot = trackDot(drill.i); dotMark.material.color.set(inZone(pitch.cx, pitch.cy) ? 0x2fd06a : 0x3a7bff) }
   else { const q = drill.q = drill.key === 'bp' ? bpPitch(drill.i) : tossPitch(drill.i); pitch = makePitch('fb', q.v, q.cx, q.cy, 0.3) }
-  fl = { pitch, t: 0, mine: false, swung: false, done: false }; defSet.field.P.w = 0; if (!drill) setMood(defSet.field.P, game.np[1] >= TIRED_N ? 'tired' : 'focus'); setPhase('windup'); if (save.tutBat < 3) hint('hintBat') }
+  fl = { pitch, t: 0, mine: false, swung: false, done: false, wait }; defSet.field.P.w = 0; if (!drill) setMood(defSet.field.P, game.np[1] >= TIRED_N ? 'tired' : 'focus'); setPhase('windup'); if (save.tutBat < 3) hint('hintBat') }
 function release() {
   setPhase('flight'); audio.play('throw'); ballG.visible = true; game.np[1]++
+  if (fl.pitch.slip) { pitchPos(fl.pitch, 0.04, bp); burst(bp[0], bp[1], bp[2], 16, [0xbfe4ff, 0xffffff], 2.6, 1, 0.045, 0.45, 6); speedTag(fl.pitch) } // a splash off the wet ball
   if (game.auto) { const e = botSwing(fl.pitch, drill ? (drill.key === 'track' ? 0 : 2) : M.strikes, game.skill, Math.random, drill ? 0 : eyeOf(playP())); fl.autoAt = e === null ? -1 : fl.pitch.T + e }
 }
 function swing() {
@@ -517,6 +553,7 @@ function stepFlight(dt) {
   const u = fl.t / p.T; pitchPos(p, Math.min(u, U_END), bp); ball.set(bp[0], bp[1], bp[2])
   const C = defSet.field.C; C.mx = lerp(C.mx, p.cx, 0.2); C.my = lerp(C.my, p.cy - K.ZY, 0.2)
   // the tail: from behind my own pitcher it would sit between the eye and the ball, so there it is small and just under the ball (the seams stay readable)
+  if (p.mg && fl.t < p.T + 0.02) spark(ball.x, ball.y, ball.z, 0, 0, 0, 0.55, 0.05, MAGIC[p.mg].color, 0); if (p.mg === 'hover' && u > p.ma && u < p.ma + p.mh) burst(ball.x, ball.y, ball.z, 4, [MAGIC.hover.color, 0xffffff, 0xd9c4ff], 2.2, 0, 0.06, 0.4, 0) // the 마구 leaves a long coloured trail: its path stays on screen
   if (fl.t < p.T + 0.02 && Math.random() < 0.7) { if (fl.mine) spark(ball.x, ball.y - 0.07, ball.z, 0, 0, 0, 0.1, 0.018, 0xffffff, 0); else spark(ball.x, ball.y, ball.z, 0, 0, 0, 0.16, 0.035, 0xffffff, 0) }
   if (fl.mine) {
     const ai = fl.ai
@@ -540,8 +577,10 @@ function stepFlight(dt) {
       fl.done = true
       if (!drill || drill.key !== 'track') { // pitch tracking: only the swing / take counts, the ball goes on to the mitt
         const bt = batterOf(M), bm = drill ? null : batMod(save.perks.bat, M, p) // 12-13 my batter's traits at this count (perks.js)
-        const res = playerSwing(fl.e, p, bm && bm.pow ? { ...bt, pow: Math.min(1, bt.pow + bm.pow) } : bt, rv.win * (bm ? bm.win : 1))
+        const mo = moodNow(), pw = (bm ? bm.pow : 0) + (mo ? mo.pow : 0) // 12-18 the morale after the manager's ejection
+        const res = playerSwing(fl.e, p, pw ? { ...bt, pow: Math.max(0, Math.min(1, bt.pow + pw)) } : bt, rv.win * (bm ? bm.win : 1) * (mo ? mo.win : 1) * (p.mg ? MAGIC[p.mg].win : 1))
         fl.cls = res.cls
+        if (DEBUG && game.forceFoul) { res.cls = fl.cls = 'foul'; game.forceFoul-- } // tools/fan_shot.mjs
         if (res.cls === 'foul') return foulBall()
         if (res.cls !== 'miss') return startPlay(res.L, res.cls)
       }
@@ -559,7 +598,56 @@ function foulBall() {
   foul = { vx: s * rnd(9, 16), vy: rnd(5, 13), vz: rnd(-6, 5) }
   audio.play('tip'); burst(ball.x, ball.y, ball.z, 8, [0xffffff, 0xffe14a], 3, 1, 0.04, 0.3); game.shake = 0.03; ring.visible = false
   if (drill) return drillAdd(0, t('foul'))
-  callPitch('foul', true)
+  callPitch('foul', true); fanTry(s)
+}
+// 12-18 a foul into the stands (FEEDBACK 2026-12-18 "다 개발해서 올려"): a fan the camera can see reaches up bare-handed and catches it
+// (cheer + word) or fumbles it (groan + word). Only a show, the pitch is already called. At most `max` a match, `gap` s apart. BALANCE.md '볼거리'.
+const FAN = { p: 0.35, max: 4, gap: 20, T: 0.85, hold: 1.0, catchP: 0.45, sc: 1.3 }
+let fan = null
+function fanFigure() {
+  if (fan) return fan
+  const g = new THREE.Group(), S = new THREE.SphereGeometry(1, 9, 7), shirt = new THREE.MeshLambertMaterial({ color: 0xff6b6b }), skin = new THREE.MeshLambertMaterial({ color: 0xffdcc6 })
+  const body = new THREE.Mesh(S, shirt); body.scale.set(0.42, 0.5, 0.36); body.position.y = 0.5
+  const head = new THREE.Mesh(S, skin); head.scale.setScalar(0.3); head.position.y = 1.18
+  const arms = [-1, 1].map((k) => { const p = new THREE.Group(), a = new THREE.Mesh(S, shirt), h = new THREE.Mesh(S, skin); p.position.set(k * 0.36, 0.8, 0); a.scale.set(0.1, 0.34, 0.1); a.position.y = -0.3; h.scale.setScalar(0.13); h.position.y = -0.64; p.add(a, h); g.add(p); return p })
+  g.add(body, head); g.visible = false; scene.add(g)
+  return (fan = { g, head, arms, shirt, y0: 0 })
+}
+function fanHide() { if (fan) fan.g.visible = false; if (cam.mode === 'fan') camMode(cam.back || 'bat') }
+// at the rail in front of the first row on the ball's side (nobody in front of him), between the line and the backstop (the 'fan' camera then turns to him)
+function fanSpot(s) {
+  const ang = s * rnd(0.56, 0.84) * Math.PI, rr = 1.05, R = fenceR(ang) + rr
+  return { x: Math.sin(ang) * R, y: K.WALL_H + 0.25 + (rr - 0.7) / 12.8 * 8.75 - 0.1, z: -Math.cos(ang) * R }
+}
+function fanTry() {
+  const f = game.fan; if (!f || drill || !foul || f.n >= FAN.max || game.time - f.at < FAN.gap || !(f.force || Math.random() < FAN.p)) return false
+  const sp = fanSpot(foul.vx < 0 ? -1 : 1); if (!sp) return false
+  const o = fanFigure(), T = FAN.T, hy = sp.y + FAN.sc * 1.62
+  o.g.position.set(sp.x, sp.y, sp.z); o.g.rotation.y = Math.atan2(-sp.x, -sp.z); o.g.scale.setScalar(FAN.sc); o.g.visible = true; o.y0 = sp.y
+  o.shirt.color.set(Math.random() < 0.6 ? MINE.look.cap : rv.look.cap); o.head.rotation.set(0, 0, 0)
+  // aim the foul so it comes down into his hands T seconds from now (same gravity the call phase uses)
+  foul.vx = (sp.x - ball.x) / T; foul.vy = (hy - ball.y) / T + 0.5 * K.G * T; foul.vz = (sp.z - ball.z) / T
+  foul.fan = { t: 0, ok: f.force ? f.force === 'catch' : Math.random() < FAN.catchP, done: false, hy }
+  f.n++; f.at = game.time; f.force = null; game.callDur = T + FAN.hold
+  cam.back = cam.mode; cam.who = o.g; camMode('fan', false)
+  return true
+}
+function fanWord(key, cls) { const e = $('lol'); $('lolText').textContent = t(key); e.className = ''; void e.offsetWidth; e.style.setProperty('--dur', LOL.dur + 's'); e.className = 'on ' + cls }
+function stepFan(dt) {
+  const r = foul && foul.fan; if (!r || !fan) return
+  r.t += dt; const T = FAN.T, u = r.t - T
+  let lift = 2.75 * Math.min(1, Math.max(0, (r.t - T + 0.5) / 0.3)), bob = 0 // the arms go up as the ball comes
+  if (u >= 0 && !r.done) {
+    r.done = true; game.fan.log.push({ ok: r.ok, t: Math.round(game.time - game.t0) })
+    if (r.ok) { foul.held = true; stadium.cheer = 1; audio.play('cheer', 0.9); fanWord('fanCatch', 'catch') }
+    else { foul.vx = rnd(-2.5, 2.5); foul.vy = rnd(3, 4.5); foul.vz = rnd(-2.5, 2.5); stadium.cheer = 0.5; audio.play('bonk', 0.5); audio.clip(LOL_CLIPS.oops[Math.floor(Math.random() * 2)], LOL.vol); fanWord('fanDrop', 'oops') }
+  }
+  if (r.done) {
+    if (r.ok) { bob = Math.abs(Math.sin(u * 11)) * 0.3; lift = 3.22; ball.y = r.hy + bob; ball.x = fan.g.position.x; ball.z = fan.g.position.z } // holds it up, bouncing
+    else { lift = 2.75 - Math.min(1, u * 4) * 1.3 + Math.sin(u * 28) * 0.35; fan.head.rotation.z = Math.sin(u * 18) * 0.35 } // arms flail, head shakes
+  }
+  fan.arms.forEach((a, i) => { a.rotation.z = (i ? 1 : -1) * lift })
+  fan.g.position.y = fan.y0 + bob
 }
 function callPitch(what, swung) {
   const p = fl.pitch, before = M.strikes, res = countPitch(M, what), mine = M.half === 0
@@ -568,7 +656,8 @@ function callPitch(what, swung) {
     if (mine && !drill) save.st.ks++
     banner(t('k'), mine ? 'good' : 'bad', '', 1.4); audio.play('k'); game.callDur = 1.5; game.shake = 0.06; buzz(60)
     ump.call = 0.001; setMood(offSet.bat, 'sad'); offSet.bat.job = 'sad'
-    if (mine) { stadium.cheer = 0.9; audio.play('cheer'); if (M.halfK >= 3) later(0.5, () => banner(t('kside'), 'hr', '', 1.2)) } else { audio.play('aw'); setMood(defSet.field.P, 'happy') }
+    if (mine) { stadium.cheer = 0.9; audio.play('cheer'); if (M.halfK >= 3) later(0.5, () => { banner(t('kside'), 'hr', '', 1.2); react('wow', true) }); else if (swung) later(0.35, () => react('lol')) } // the rival swung through strike three
+    else { if (!(swung && react('oops'))) audio.play('aw'); setMood(defSet.field.P, 'happy') }
   } else if (res && res.ev === 'walk') {
     banner(t('walk'), mine ? 'bad' : 'cool', '', 1.1); audio.play(mine ? 'aw' : 'safe'); game.callDur = 1.3; applyMoves(res.moves); offSet.bat.root.visible = false
     if (res.runs) later(0.5, () => runsBanner(res.runs))
@@ -578,11 +667,48 @@ function callPitch(what, swung) {
   } else if (what === 'ball') { banner(t('ball'), mine ? 'bad' : 'cool', '', 0.7); audio.play('ball'); }
   else { banner(t('foul'), '', !mine ? t(fl.e < 0 ? 'early' : 'late') : '', 0.7); audio.play('foul') }
   updateHud(); if (before !== M.strikes || res) void 0
+  closeCall(what, swung, p)
   setPhase('call')
 }
+// 12-18 the manager is thrown out (FEEDBACK 2026-12-18 "다 개발해서 올려"): a close call against us is a called strike on the edge to my batter or a ball just off
+// the edge from my pitcher. From the `after`-th close call each one may (p) bring him out to argue and get ejected, once a match.
+// The next half we bat, the dugout is fired up or rattled: contact x win and power + pow for that half only. Values: BALANCE.md '감독 퇴장'.
+const MGR = { edgeIn: 0.9, edgeOut: 1.15, after: 2, p: 0.35, up: 0.5, win: [1.06, 0.95], pow: [0.04, -0.03] }
+function closeCall(what, swung, p) {
+  const g = game.mgr; if (!g || drill || g.out || swung || !p) return
+  const l = locOf(p.cx, p.cy), mine = M.half === 0
+  if (!(mine ? what === 'ball' && l <= MGR.edgeOut : what === 'strike' && l >= MGR.edgeIn)) return
+  g.close++
+  if (g.close < MGR.after || !(g.force || Math.random() < MGR.p)) return
+  g.out = true; g.pend = g.force === 'down' ? -1 : g.force === 'up' ? 1 : Math.random() < MGR.up ? 1 : -1; g.dir = g.pend; g.force = null; g.at = Math.round(game.time - game.t0)
+  game.callDur = Math.max(game.callDur, 2.6)
+  later(0.75, () => { evBand(t('mgrOut'), t('mgrOutSub'), 'risk'); ump.call = 0.001; audio.play('whistle', 1.2); audio.play('aw'); stadium.cheer = 0.8; game.shake = 0.04 })
+}
+// 12-18 rain games (FEEDBACK 2026-12-18 "다 개발해서 올려", BALANCE.md '비 오는 경기'): p = a match is rainy, slip = a pitch slips (both pitchers;
+// my gold release never does) and goes `push` m wide, out of the zone. From `from` of the game's innings done (a 9-inning game: after the 5th) the
+// rain may turn heavy (once, `heavy`), and while it is heavy and we are behind each half may be the one it is called (`call`): 우천 콜드, a loss.
+const RAIN = { p: 1 / 6, slip: 0.12, push: 0.3, from: 5 / 9, heavy: 0.5, call: 0.45 }
+function slipNow() { const r = game.rain; if (!r || !r.on || drill || !(r.force === 'slip' || Math.random() < RAIN.slip)) return false; if (r.force === 'slip') r.force = null; r.slips++; return true }
+function slipOff(p) {
+  let a = Math.atan2(p.cy - ZONE.y, p.cx) + rnd(-0.7, 0.7); if (Math.hypot(p.cx, p.cy - ZONE.y) < 0.05) a = rnd(6.283)
+  for (let k = 0; k < 4; k++) { p.cx += Math.cos(a) * RAIN.push / (k ? 3 : 1); p.cy = Math.max(0.18, p.cy + Math.sin(a) * RAIN.push / (k ? 3 : 1)); if (!inZone(p.cx, p.cy)) break }
+  p.slip = true
+}
+function rainCheck() {
+  const r = game.rain; if (!r || !r.on || drill || !M || M.over || M.inning - 1 < Math.ceil(M.reg * RAIN.from)) return false
+  const at = M.inning + (M.half ? 'b' : 't')
+  if (!r.heavy && (r.force === 'heavy' || r.force === 'call' || Math.random() < RAIN.heavy)) { r.heavy = r.news = true; stadium.setRain(2); r.log.push('heavy@' + at); audio.play('aw', 0.4) }
+  if (!r.heavy || M.score[1] >= M.score[0] || !(r.force === 'call' || Math.random() < RAIN.call)) return false
+  r.force = null; r.news = false; r.log.push('called@' + at); M.over = true; M.result = 'lose'; M.rain = true
+  updateHud(); hideCard(); hint(''); camMode('intro'); evBand(t('rainCold'), t('rainColdSub'), 'risk'); audio.play('whistle', 1.2); audio.play('aw'); stadium.cheer = 0.3; setPhase('rain')
+  return true
+}
+// the morale of the half we bat right after the ejection: { win, pow } for my swings, and the chip on the screen
+function moodNow() { const g = game.mgr, i = g && g.on ? (g.on > 0 ? 0 : 1) : -1; return i < 0 || M.half !== 1 ? null : { win: MGR.win[i], pow: MGR.pow[i] } }
+function moodShow() { const g = game.mgr, on = g && g.on && M && M.half === 1 && !drill; $('mood').classList.toggle('hide', !on); if (on) { $('mood').className = 'mood ' + (g.on > 0 ? 'up' : 'down'); $('moodText').textContent = t(g.on > 0 ? 'moodUp' : 'moodDown') } }
 function runsBanner(n) { updateHud(M.half); stadium.cheer = Math.max(stadium.cheer, M.half ? 0.9 : 0.3); if (M.half === 1) audio.play('cheer', 0.8) }
 function afterCall() {
-  foul = null; ballG.visible = false; landMark.visible = false
+  foul = null; fanHide(); ballG.visible = false; landMark.visible = false
   if (drill) return drillNext()
   if (game.callRes) return endPA()
   offSet.bat.sw = -1
@@ -592,14 +718,14 @@ function afterCall() {
 // ---- the ball is in play
 function startPlay(L, cls) {
   const b = batterOf(M), mineBat = M.half === 1
-  const play = resolvePlay(L, { def: drill ? NO_DEF : (mineBat ? rv : me).def, run: b.spd, first: !drill && !!M.bases[0], outs: drill ? 0 : M.outs, wet: rv.theme === 'rain' })
+  const play = resolvePlay(L, { def: drill ? NO_DEF : (mineBat ? rv : me).def, run: b.spd, first: !drill && !!M.bases[0], outs: drill ? 0 : M.outs, wet: rv.theme === 'rain' || !!(!drill && game.rain && game.rain.on) })
   const full = M.bases[0] && M.bases[1] && M.bases[2], halfWas = M.half, res = drill ? { runs: 0, moves: [] } : advance(M, play)
   let land = play.pts.length / 3 - 1
   for (let i = 3; i < play.pts.length / 3; i++) if (play.pts[i * 3 + 1] <= 0.06) { land = i; break }
   const F = play.fielder && !drill ? defSet.field[play.fielder] : null
   const coverKey = play.to && !drill ? ({ 1: 'B1', 2: 'B2', 3: 'B3' }[play.to] === play.fielder ? { 1: 'B2', 2: 'SS', 3: 'SS' }[play.to] : { 1: 'B1', 2: 'B2', 3: 'B3' }[play.to]) : null
   const tB = drill ? (play.kind === 'hr' ? play.hrIdx / 60 : land / 60 + 0.1) : play.kind === 'hr' ? play.hrIdx / 60 : play.kind === 'out' ? (play.to ? play.tThrow : play.tField) : play.sub === 'infield' ? play.tThrow : Math.min(play.tField, land / 60 + 0.12)
-  pl = { play, res, t: 0, cls, tB, shown: false, F, f0: F ? [F.root.position.x, F.root.position.z] : null, cover: coverKey ? defSet.field[coverKey] : null, c0: null, caught: false, slam: full && play.kind === 'hr', mineBat, last: 1, half: halfWas }
+  pl = { play, res, t: 0, cls, tB, shown: false, F, f0: F ? [F.root.position.x, F.root.position.z] : null, cover: coverKey ? defSet.field[coverKey] : null, c0: null, caught: false, slam: full && play.kind === 'hr', mineBat, last: 1, half: halfWas, mg: !drill && fl && !fl.mine ? fl.pitch.mg : '' }
   if (pl.cover) pl.c0 = [pl.cover.root.position.x, pl.cover.root.position.z]
   // the show: a catch on the fly that took a long run or a low liner is a dive, a deep fly at the fence a jump catch (BALANCE.md '볼거리')
   if (F && play.kind === 'out' && play.sub !== 'ground' && play.sub !== 'dp') {
@@ -655,17 +781,19 @@ function playBanner() {
   const p = pl.play, r = pl.res, mine = pl.mineBat, sub = r.runs ? t('runs', { n: r.runs }) : ''
   if (mine && (p.kind === 'hr' || p.kind === 'hit') && p.sub !== 'infield') { const e = $('speed'); e.textContent = bpScore(p).m + ' m'; e.classList.add('on'); clearTimeout(speedT); speedT = setTimeout(() => e.classList.remove('on'), 1800) } // 12-05 a stronger batter shows in metres, as the pitcher's km/h does
   if (mine && (p.kind === 'hr' || p.kind === 'hit')) { save.st.hits++; game.cyc?.add(p.kind === 'hr' ? 4 : p.n); if (p.kind === 'hr') { save.st.hr++; save.st.longHr = Math.max(save.st.longHr, bpScore(p).m) } }
-  if (p.kind === 'hr') { banner(t(pl.slam ? 'slam' : 'hr'), 'hr', sub, 1.3); if (!mine) { audio.play('aw') } }
+  if (p.kind === 'hr') { banner(t(pl.slam ? 'slam' : 'hr'), 'hr', sub, 1.3); if (!mine) { audio.play('aw') } else if (pl.slam) later(0.4, () => react('wow', true)) }
+  if (p.kind === 'hr' && mine && pl.mg) { const k = pl.mg; game.mg.hr++; later(1.35, () => { evBand(t('mgHr'), t('mgHrSub', { name: t('mg_' + k) }), 'ok'); fireworks(6); confetti(0, 3.2, 1.5, 70); stadium.cheer = 1.5; audio.play('roar'); game.shake = 0.06; buzz(120); react('wow', true) }) } // 12-18 the ace's 마구 out of the park
   else if (p.kind === 'hit') { banner(t(p.sub === 'infield' ? 'safe' : ['single', 'double', 'triple'][p.n - 1]), mine ? 'good' : 'bad', sub, 1); audio.play(mine ? 'hit' : 'aw'); if (mine) { stadium.cheer = 0.7 + p.n * 0.15; audio.play('cheer', 0.7) } }
   else {
     const sac = r.runs > 0 && p.sub === 'fly'
     banner(pl.show ? t('niceCatch') : t(p.sub === 'dp' ? 'dp' : sac ? 'sac' : p.sub === 'ground' ? 'groundout' : p.sub === 'liner' ? 'lineout' : 'flyout'), mine ? 'bad' : 'good', pl.show ? t(p.sub === 'liner' ? 'lineout' : 'flyout') : sub, pl.show ? 1.3 : 1); audio.play('out')
     if (!mine) { stadium.cheer = p.sub === 'dp' ? 0.9 : 0.5; audio.play('cheer', 0.5) }
+    if (p.sub === 'pop' && !pl.show) react(mine ? 'oops' : 'lol') // a sky-high pop-up caught: the crowd giggles (or groans for mine)
     for (const x of runners) if (x.out) { x.kid.job = 'sad'; setMood(x.kid, 'sad') }
     if (pl.F) setMood(pl.F, 'happy')
   }
   updateHud(r.runs ? pl.half : undefined)
-  if (M.over && M.gold.walkoff && pl.half === 1) later(0.9, () => { banner(t('walkoff'), 'hr', '', 1.6); fireworks(6); stadium.cheer = 1.3; audio.play('roar') })
+  if (M.over && M.gold.walkoff && pl.half === 1) later(0.9, () => { banner(t('walkoff'), 'hr', '', 1.6); fireworks(6); stadium.cheer = 1.3; audio.play('roar'); later(0.5, () => react('wow', true)) })
 }
 // home run: everyone who scored jumps at the plate, right in front of the camera
 function celebrate() {
@@ -791,12 +919,13 @@ function simulate(dt) {
     case 'aim': stepAim(dt); break
     case 'gauge': stepGauge(dt); break
     case 'mywind': defSet.field.P.w = 0.3 + game.pt / 0.3 * 0.42; if (game.pt >= 0.3) myRelease(); break
-    case 'windup': defSet.field.P.w = game.pt / 0.78 * 0.7; if (game.pt >= 0.78) release(); break
+    case 'windup': { const w = fl && fl.wait || 0; defSet.field.P.w = Math.max(0, game.pt - w) / 0.78 * 0.7; if (game.pt >= 0.78 + w) release(); break }
     case 'flight': stepFlight(dt); break
-    case 'call': if (foul) { foul.vy -= K.G * dt; ball.x += foul.vx * dt; ball.y = Math.max(0.05, ball.y + foul.vy * dt); ball.z += foul.vz * dt } stepRunners(dt, 1.6); if (game.pt > game.callDur || (skip && game.pt > 0.3)) afterCall(); break
+    case 'call': stepFan(dt); if (foul && !foul.held) { foul.vy -= K.G * dt; ball.x += foul.vx * dt; ball.y = Math.max(0.05, ball.y + foul.vy * dt); ball.z += foul.vz * dt } stepRunners(dt, 1.6); if (game.pt > game.callDur || (skip && game.pt > 0.3)) afterCall(); break
     case 'play': stepPlay(dt); break
     case 'post': stepRunners(dt, 3); if (game.pt > game.postDur || (skip && game.pt > 0.45)) endPA(); break
     case 'end': if (game.pt > 2.2 || (skip && game.pt > 0.6)) endRun(true); break
+    case 'rain': if (game.pt > 2.7 || (skip && game.pt > 0.8)) endMatch(); break
   }
   game.skip = false
 }
@@ -921,7 +1050,7 @@ $('tierRow').addEventListener('click', (e) => {
 })
 function renderSel() {
   const i = save.sel, tm = TEAMS[i], st = cs()[tm.id] || 0
-  $('sel').innerHTML = `<b>${teamName(i)}</b><div class="chips">${tm.traits.map((x) => `<span class="${x === 'tBoss' || x === 'tNight' || x === 'tRain' ? 'warn' : ''}">${t(x)}</span>`).join('')}<span>${tm.pit.v * 10 | 0} ${t('kmh')}</span>${tm.boss && meanF(save.train) > 0 ? `<span class="warn">${t('tKingsTr')}</span>` : ''}</div>`
+  $('sel').innerHTML = `<b>${teamName(i)}</b><div class="chips">${tm.traits.map((x) => `<span class="${x === 'tBoss' || x === 'tNight' || x === 'tRain' || x === 'tMagic' ? 'warn' : ''}">${t(x)}</span>`).join('')}<span>${tm.pit.v * 10 | 0} ${t('kmh')}</span>${tm.boss && meanF(save.train) > 0 ? `<span class="warn">${t('tKingsTr')}</span>` : ''}</div>`
   // 12-05 my player: pitcher Lv · batter Lv · both, and the xp bar of the one(s) I play (mock ②)
   const r = save.role, xpRow = (sd) => { const L = levelOf(save.xp[sd]); const pk = PERK_KEYS[sd].filter((k) => save.perks[sd][k]).map((k) => `<em title="${t('pk_' + sd + '_' + k)}">${PERKS[sd][k].ico}<sub>${save.perks[sd][k]}</sub></em>`).join('') || `<em class="none">${t('pkNone')}</em>`; return `<div class="xpRow ${sd}"><small>${t('xpOf', { r: t(sd === 'pit' ? 'roleP' : 'roleB') })} ${L.cur} / ${L.need}<b class="pks">${pk}</b></small><span><i style="width:${Math.round(L.cur / L.need * 100)}%"></i></span></div>` }
   $('sel').insertAdjacentHTML('beforeend', `<div class="me"><span class="mel">${t('myPl')}</span><div class="seg">${['pit', 'bat', 'both'].map((x) => `<button data-r="${x}" class="${x === r ? 'on' : ''}">${x === 'both' ? t('roleBoth') : t(x === 'pit' ? 'roleP' : 'roleB') + ` <small>Lv.${levelOf(save.xp[x]).lv}</small>`}</button>`).join('')}</div>${sidesOf(r).map(xpRow).join('')}</div>`)
@@ -1011,7 +1140,7 @@ function showResult(s, old, coins = 0) {
   hideAll(); $('result').classList.remove('hide')
   const win = M.result === 'win', n = M.line[0].length
   $('resTitle').textContent = t(M.result); $('resTitle').className = win ? '' : 'lose'
-  const note = M.mercy ? t('mercy') : M.gold.walkoff && win ? t('walkoff') : win && s.stars > old ? t('newBest') : ''
+  const note = M.rain ? t('rainCold') : M.mercy ? t('mercy') : M.gold.walkoff && win ? t('walkoff') : win && s.stars > old ? t('newBest') : ''
   $('resNote').textContent = note; $('resNote').classList.toggle('hide', !note)
   $('resA').textContent = rv.abbr; $('resA').style.background = hex(rv.look.cap); $('resB').textContent = MINE.abbr; $('resB').style.background = hex(MINE.look.cap)
   $('resSA').textContent = M.score[0]; $('resSB').textContent = M.score[1]
@@ -1033,7 +1162,7 @@ function showResult(s, old, coins = 0) {
   $('nxWin').textContent = unlockOf(nx)
   $('nextBtn').textContent = nx.fin ? t('finalGo') : t('nextGame')
   $('retryBtn').textContent = t('retry'); $('retryBtn').classList.toggle('hide', nx.i === game.team && !nx.fin); $('mapBtn').textContent = t('map'); $('mapBtn').classList.remove('hide')
-  const more = !win && M.inning < M.reg + K.EXTRA + 2 && !M.mercy && (platform.ready || game.freeMore)
+  const more = !win && M.inning < M.reg + K.EXTRA + 2 && !M.mercy && !M.rain && (platform.ready || game.freeMore)
   $('moreBtn').classList.toggle('hide', !more); $('moreBtn').textContent = t('oneMore')
   setTimeout(() => { if (game.state === 'over') perkCheck() }, 1700) // a new Lv: the trait cards after the stars
 }
@@ -1096,6 +1225,7 @@ function startDrill(key, force = false) {
   drill = { key, D, i: 0, score: 0, cost: force ? 0 : drillCost(key), ltD: LT.d0, d: LT.d0, tx: 0, ty: K.ZY, q: null, pend: null, toss: null, dot: 0, mate: null }
   M.half = D.side === 'bat' ? 1 : 0; M.at[1] = DRILL_BAT
   $('hud').classList.remove('hide'); $('hud').classList.add('drill'); setupHud(); hint('')
+  $('mood').classList.add('hide'); fanHide(); if (game.mgr) game.mgr.on = 0
   game.state = 'run'; game.np = [0, 0]; game.no = [0, 0]; game.gs = { perfect: 0, good: 0, miss: 0 }; game.prevOuts = 0; game.t0 = game.time; aim.last = ''; aim.rep = 0; timers.length = 0; fl = pl = foul = null
   if (key !== 'spin') aim.type = 'fb'
   $('drillTip').textContent = t('tip_' + key); drillHud()
@@ -1471,7 +1601,7 @@ if (DEBUG) window.__dbg = {
   pMesh, get M() { return M }, get fl() { return fl }, get pl() { return pl }, get rv() { return rv }, get rvSet() { return rvSet }, get runners() { return runners },
   startRun, endRun, toMap, showTitle, swing, throwPitch, startGauge, stopGauge, aimAt, startPlay, beginHalf, batterUp, setPhase, camMode, fireworks, banner, selectType,
   auto(on = true, skill = 0.7) { game.auto = on; game.skill = skill },
-  startDrill, showHub, tierTop, evCheck, evAfter, get drill() { return drill }, get myPit() { return myPit }, playP,
+  startDrill, showHub, tierTop, evCheck, evAfter, react, fanTry, fanSpot, closeCall, moodShow, rainCheck, get fan() { return fan }, get drill() { return drill }, get myPit() { return myPit }, playP,
   ranks, renderGoals, renderRank, goalsNews, showResult, renderer, numberTextures,
   // put the game into the player's at-bat right now (pictures)
   toBat() { M.half = 1; M.outs = 0; beginHalf() },

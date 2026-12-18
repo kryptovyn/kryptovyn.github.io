@@ -45,7 +45,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 .who { background: #2b2438; border: 2px solid #fff; border-radius: 12px; padding: 6px 10px; font-size: 13px; white-space: nowrap }
 .legend { position: absolute; top: calc(134px + var(--sat)); left: 8px; display: flex; align-items: center; gap: 5px; font-size: 12px; background: #2b2438; border: 2px solid #fff; border-radius: 12px; padding: 6px 10px }
 .legend i { width: 12px; height: 12px; border-radius: 3px } .legend i.hot { background: #ff5b4a } .legend i.cold { background: #4aa3ff; margin-left: 6px }
-.speed { position: absolute; top: calc(62px + var(--sat)); right: 8px; font-size: 13px; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 5px 10px; opacity: 0; transform: translateY(-6px); transition: opacity .15s, transform .15s; white-space: nowrap }
+.speed { position: absolute; top: calc(126px + var(--sat)); right: 8px; font-size: 13px; background: #fff; color: var(--ink); border: 3px solid var(--ink); border-radius: 14px; padding: 5px 10px; opacity: 0; transform: translateY(-6px); transition: opacity .15s, transform .15s; white-space: nowrap }
+.mood { position: absolute; top: calc(164px + var(--sat)); right: 8px; font-size: 13px; font-weight: 900; background: #2b2438; border: 3px solid #fff; border-radius: 14px; padding: 5px 10px; white-space: nowrap; max-width: calc(100vw - 150px); overflow: hidden; text-overflow: ellipsis; }
+.mood.up { border-color: #7dff8a; color: #7dff8a } .mood.down { border-color: #ff8f9c; color: #ff8f9c } .mood.hide { display: none }
 .speed.on { opacity: 1; transform: none }
 .hint { position: absolute; left: 50%; bottom: calc(118px + var(--sab)); transform: translateX(-50%); background: #2b2438; border: 2px solid #fff; border-radius: 16px; padding: 8px 14px; font-size: 15px; text-align: center; width: max-content; max-width: calc(100vw - 24px); animation: bob 1s ease-in-out infinite alternate }
 @keyframes bob { to { transform: translateX(-50%) translateY(-5px) } }
@@ -111,6 +113,13 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 #banner.good b { color: var(--go) } #banner.bad b { color: #ff7a7a } #banner.cool b { color: #8fe0ff }
 #banner.hr b { font-size: min(58px, 12vw); color: var(--go); background: linear-gradient(#fff6b0, #ffb400); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; -webkit-text-stroke: 0; text-shadow: none; filter: drop-shadow(0 0 0 var(--ink)) drop-shadow(3px 0 0 var(--ink)) drop-shadow(-3px 0 0 var(--ink)) drop-shadow(0 3px 0 var(--ink)) drop-shadow(0 -3px 0 var(--ink)) drop-shadow(0 6px 0 var(--ink)) }
 #banner.hr { top: 48% } #banner.top { top: 21% }
+/* 12-14 the crowd laughs along: a big word that pops, wobbles and floats off in about a second (game.js react) */
+#lol { position: fixed; left: 0; right: 0; top: 18%; z-index: 13; text-align: center; pointer-events: none; opacity: 0 }
+#lol b { display: inline-block; font-size: min(54px, 13vw); font-weight: 900; font-style: italic; letter-spacing: 2px; color: #ffe14a; -webkit-text-stroke: 9px var(--ink); paint-order: stroke fill; text-shadow: 0 5px 0 var(--ink) }
+#lol.oops b { color: #8fe0ff } #lol.wow b { color: #ff9ad8 } #lol.catch b { color: #7dff8a }
+#lol.on { animation: lolIn var(--dur, 1s) ease-out both } #lol.on b { animation: lolWob .2s ease-in-out 5 alternate }
+@keyframes lolIn { 0% { opacity: 0; transform: scale(.3) } 14% { opacity: 1; transform: scale(1.18) } 26% { transform: scale(1) } 78% { opacity: 1 } 100% { opacity: 0; transform: translateY(-28px) scale(1.04) } }
+@keyframes lolWob { from { transform: rotate(-8deg) translateX(-4px) } to { transform: rotate(8deg) translateX(4px) } }
 #banner.hr.show { animation: hr var(--dur, 2.4s) cubic-bezier(.2, 1.6, .4, 1) both }
 @keyframes hr { 0% { opacity: 0; transform: scale(.2) rotate(-10deg) } 10% { opacity: 1; transform: scale(1.25) rotate(-4deg) } 18% { transform: scale(1) rotate(-4deg) } 50% { transform: scale(1.08) rotate(-2deg) } 88% { opacity: 1; transform: scale(1) rotate(-4deg) } 100% { opacity: 0; transform: scale(1.1) rotate(-4deg) } }
 #card { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%); z-index: 12; background: var(--ink); border: 4px solid #fff; border-radius: 22px; padding: 14px 26px; text-align: center; display: flex; flex-direction: column; gap: 4px; box-shadow: 0 8px 0 rgba(0, 0, 0, .3); animation: cardIn .3s cubic-bezier(.2, 1.5, .4, 1); width: max-content; max-width: calc(100vw - 24px); pointer-events: none }
@@ -425,7 +434,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; padding: 0 }
 #evBand { position: fixed; left: 0; right: 0; top: 27%; z-index: 12; pointer-events: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 9px 12px 8px; background: linear-gradient(90deg, rgba(43,36,56,0), #2b2438 12%, #2b2438 88%, rgba(43,36,56,0)); border-top: 3px solid var(--go); border-bottom: 3px solid var(--go); opacity: 0 }
 #evBand b { font-size: min(36px, 9.5vw); font-weight: 900; font-style: italic; color: var(--go); line-height: 1.1; letter-spacing: .5px; text-align: center }
 #evBand small { font-size: 15px; font-weight: 800; color: #fff; text-align: center }
-#evBand.risk { border-color: #ff6b7d } #evBand.risk b { color: #ff8f9c } #evBand.ok b { color: #fff } #evBand.ok small { color: var(--go) }
+#evBand.magic { border-color: #b48cff } #evBand.magic b { color: #d9c4ff } #evBand.magic small { color: #8fe0ff } #evBand.risk { border-color: #ff6b7d } #evBand.risk b { color: #ff8f9c } #evBand.ok b { color: #fff } #evBand.ok small { color: var(--go) }
 #evBand.on { animation: evIn 2.3s ease both }
 @keyframes evIn { 0% { opacity: 0; transform: scaleY(0) } 9% { opacity: 1; transform: scaleY(1.12) } 15%, 84% { opacity: 1; transform: scaleY(1) } 100% { opacity: 0; transform: scaleY(1) } }
 /* landscape (the Playgama page's small frame, 928 x 460): the two role cards side by side, so both cards and 'both' fit without scrolling (2026-12-13 player_view frame.png) */

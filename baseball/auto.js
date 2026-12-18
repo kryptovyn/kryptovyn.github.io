@@ -1,13 +1,13 @@
 // Mochi Baseball: a plate appearance played with no pictures, by a stand-in of a given skill (the same loop tools/balance.mjs uses).
 // The game uses it for the half-innings the player did not pick (role 'pit' -> our batting is AUTO, role 'bat' -> our pitching is AUTO),
 // and keeps a short story of the half: hits, runs and the one play worth a line (BALANCE.md '역할').
-import { batterOf, countPitch, advance, nextBatter, aiPitch, aiSwing, playerSwing, resolvePlay, makePitch, throwAt, qualityOf, botPitch, gaugeResult, gaugeSweep, GAUGE, botSwing, inZone } from './sim.js?v=21a0b6a'
-import { batMod, pitMod } from './perks.js?v=21a0b6a'
+import { batterOf, countPitch, advance, nextBatter, aiPitch, aiSwing, playerSwing, resolvePlay, makePitch, throwAt, qualityOf, botPitch, gaugeResult, gaugeSweep, GAUGE, botSwing, inZone } from './sim.js?v=8e58e40'
+import { batMod, pitMod } from './perks.js?v=8e58e40'
 
 // the stand-in for the side the player did not pick: a little under a fair player (0.7), so playing it yourself still pays
 export const AUTO_SKILL = 0.6
 
-// one plate appearance. o = { skill, eye, winK, pit (the game's trained pitcher; balance uses the side's own), gauge?: {perfect, good, miss}, last, rep, rnd } (last / rep carry the pitch-type habit)
+// one plate appearance. o = { skill, eye, winK, pow (12-18 morale, added to power), pit (the game's trained pitcher; balance uses the side's own), gauge?: {perfect, good, miss}, last, rep, rnd } (last / rep carry the pitch-type habit)
 // -> { ev: 'k' | 'walk' | play kind, sub, runs, n (batting order 1..9), dist (play.pts) }
 export function autoPA(m, o) {
   const rnd = o.rnd || Math.random, rival = m.sides[0], mine = m.sides[1], bat = batterOf(m), n = bat.i + 1
@@ -18,7 +18,7 @@ export function autoPA(m, o) {
       if (e === null) res = countPitch(m, inZone(p.cx, p.cy) ? 'strike' : 'ball')
       else {
         const bm = batMod(o.perks && o.perks.bat, m, p) // traits (perks.js): only tools/balance.mjs passes them, the game's AUTO half has none
-        const s = playerSwing(e, p, bm.pow ? { ...bat, pow: Math.min(1, bat.pow + bm.pow) } : bat, rival.win * (o.winK || 1) * bm.win, rnd)
+        const pw = bm.pow + (o.pow || 0), s = playerSwing(e, p, pw ? { ...bat, pow: Math.max(0, Math.min(1, bat.pow + pw)) } : bat, rival.win * (o.winK || 1) * bm.win, rnd)
         if (s.cls === 'miss') res = countPitch(m, 'strike')
         else if (s.cls === 'foul') { countPitch(m, 'foul'); continue }
         else play = resolvePlay(s.L, { def: rival.def, run: bat.spd, first: !!m.bases[0], outs: m.outs, wet: rival.theme === 'rain' }, rnd)

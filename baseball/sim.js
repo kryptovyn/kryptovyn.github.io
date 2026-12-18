@@ -55,17 +55,41 @@ export function makePitch(type, v, cx, cy, brk = 1, x0 = 0.25, hand = 'R') {
   return o
 }
 // where the ball is at u = t / T (1 = over the plate; it runs on to the mitt after that)
+// 12-18 the aces' 마구 (FEEDBACK 2026-12-18 "다 개발해서 올려", values BALANCE.md '마구'). One ace on two teams of the map.
+// hover: flies `at` of the way, hangs in the air `hold` s (T gets longer by it, so the timing still ends over the plate), then dives `drop` m late.
+// zig: swings side to side `n` times, `amp` m each way, and still ends where it was aimed. win = the batter's timing windows x this (a bit tighter),
+// p = how often the ace throws it (two strikes: p2), sp = speed against his fastball, strike = how often it is aimed in the zone
+export const MAGIC = {
+  hover: { team: 'twisters', type: 'fk', at: 0.55, hold: 0.34, drop: 0.36, win: 0.86, p: 0.16, p2: 0.3, sp: 0.8, strike: 0.72, color: 0xb48cff },
+  zig: { team: 'magicians', type: 'sl', n: 3, amp: 0.3, win: 0.84, p: 0.16, p2: 0.3, sp: 0.9, strike: 0.72, color: 0x6be0ff },
+}
+export const magicOf = (teamId) => Object.keys(MAGIC).find((k) => MAGIC[k].team === teamId) || ''
+// the ace throws his 마구 now? -> the pitch, or null
+export function magicPitch(kind, pit, strikes, rnd = Math.random, force = false) {
+  const G = MAGIC[kind]; if (!G || !(force || rnd() < (strikes === 2 ? G.p2 : G.p))) return null
+  const hw = K.ZW / 2, hh = ZONE.h / 2, inz = rnd() < G.strike
+  const cx = (rnd() * 2 - 1) * hw * (inz ? 0.8 : 1.25), cy = inz ? ZONE.y + (rnd() * 2 - 1) * hh * 0.75 : ZONE.y - hh - 0.06 - rnd() * 0.12
+  const p = makePitch(G.type, pit.v * G.sp * (0.98 + 0.04 * rnd()), inz ? cx : Math.max(-hw * 0.9, Math.min(hw * 0.9, cx)), Math.max(0.2, cy), pit.brk, undefined, pit.hand)
+  p.mg = kind
+  if (kind === 'hover') { const T0 = p.T; p.T = T0 + G.hold; p.ma = G.at * T0 / p.T; p.mh = G.hold / p.T; p.by = -G.drop; p.bx *= 0.3; p.k = 7 }
+  else { p.zn = G.n; p.za = G.amp * (rnd() < 0.5 ? 1 : -1) }
+  return p
+}
+// how far along its path the ball is at u (a hovering ball stops for a while; everything else goes at an even pace)
+const warpU = (p, w) => { if (p.mg !== 'hover') return w; const a = p.ma, h = p.mh; return w < a ? w / a * MAGIC.hover.at : w < a + h ? MAGIC.hover.at : MAGIC.hover.at + (w - a - h) / (1 - a - h) * (1 - MAGIC.hover.at) }
 export function pitchPos(p, u, out = [0, 0, 0]) {
-  const k = p.k || 2.4, w = Math.min(u, 1), e = Math.pow(w, k), over = Math.max(0, u - 1)
+  const k = p.k || 2.4, w0 = Math.min(u, 1), w = warpU(p, w0), e = Math.pow(w, k), over = Math.max(0, u - 1)
   const ax = p.cx - p.bx - p.x0, ay = p.cy - p.by - K.REL_Y
   out[0] = p.x0 + ax * w + p.bx * e + (ax + k * p.bx) * over
   out[1] = Math.max(0.05, K.REL_Y + ay * w + p.by * e + p.arc * 4 * w * (1 - w) + (ay + k * p.by - 4 * p.arc) * over)
   if (p.wob) { const s = Math.sin(Math.PI * w) * p.wob; out[0] += s * Math.sin(w * p.wf + p.wp); out[1] += s * 0.7 * Math.sin(w * p.wf * 1.37 + p.wp * 2) }
-  out[2] = K.REL_Z * (1 - u)
+  if (p.zn) out[0] += p.za * Math.asin(Math.sin(Math.PI * p.zn * w)) * 2 / Math.PI // zigzag: sharp turns, back on line over the plate
+  if (p.mg === 'hover' && w0 > p.ma && w0 < p.ma + p.mh) out[1] += Math.sin((w0 - p.ma) / p.mh * Math.PI) * 0.06 // it bobs while it hangs
+  out[2] = K.REL_Z * (1 - (u <= 1 ? w : 1 + over))
   return out
 }
 // where the ball looks like it will cross the plate right now (the timing ring sits here: it slides on a breaking ball)
-export const crossNow = (p, u) => { const e = Math.pow(Math.min(1, u), p.k || 2.4); return [p.cx - p.bx + p.bx * e, p.cy - p.by + p.by * e] }
+export const crossNow = (p, u) => { const e = Math.pow(warpU(p, Math.min(1, u)), p.k || 2.4); return [p.cx - p.bx + p.bx * e, p.cy - p.by + p.by * e] }
 export const locOf = (cx, cy) => Math.max(Math.abs(cx) / (K.ZW / 2), Math.abs(cy - ZONE.y) / (ZONE.h / 2)) // 0 centre, 1 edge, more = outside
 export const inZone = (cx, cy) => Math.abs(cx) <= K.ZW / 2 + 0.037 && Math.abs(cy - ZONE.y) <= ZONE.h / 2 + 0.037
 export const cellOf = (cx, cy) => { const c = Math.min(2, Math.max(0, Math.floor((cx + K.ZW / 2) / (K.ZW / 3)))), r = Math.min(2, Math.max(0, Math.floor((ZONE.y + ZONE.h / 2 - cy) / (ZONE.h / 3)))); return r * 3 + c }

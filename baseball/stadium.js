@@ -1,7 +1,7 @@
 // Mochi Baseball: the ballpark. Field picture painted once on a canvas, chalk and bases as meshes, a wall all the way round,
 // stands with a crowd that jumps, a scoreboard that shows the real line score, light towers, and four kinds of weather.
-import { THREE, basic, lam, toon, tp, BOX, CYL, BALL_S } from './kid.js?v=21a0b6a'
-import { K, BASES, fenceR } from './sim.js?v=21a0b6a'
+import { THREE, basic, lam, toon, tp, BOX, CYL, BALL_S } from './kid.js?v=8e58e40'
+import { K, BASES, fenceR } from './sim.js?v=8e58e40'
 
 const THEMES = {
   day: { sky: ['#2f8ff0', '#9fdcff', '#e6f7ff'], hemi: [0xffffff, 0x8fbf7a, 1.55], sun: [0xfff4dc, 1.7], fog: [0xcfeeff, 120, 420], grass: 0xffffff, crowd: 1, glow: 0 },
@@ -117,13 +117,15 @@ export function buildStadium(scene) {
   const stars = new THREE.InstancedMesh(ICO, basic(0xffffff, { fog: false }), 140)
   for (let i = 0; i < 140; i++) { const a = Math.random() * 6.28, e = 0.15 + Math.random() * 1.1, r = 380; d.position.set(Math.cos(a) * Math.cos(e) * r, Math.sin(e) * r, Math.sin(a) * Math.cos(e) * r); d.rotation.set(0, 0, 0); d.scale.setScalar(0.5 + Math.random() * 0.9); d.updateMatrix(); stars.setMatrixAt(i, d.matrix) }
   stars.frustumCulled = false; scene.add(stars)
-  const RN = 260, rain = new THREE.InstancedMesh(BOX, basic(0xdbeaff, { transparent: true, opacity: 0.5, depthWrite: false, fog: false }), RN), drops = []
-  for (let i = 0; i < RN; i++) drops.push([Math.random() * 30 - 15, Math.random() * 14, Math.random() * 30 - 15])
-  rain.frustumCulled = false; scene.add(rain)
+  const RN = 520, rain = new THREE.InstancedMesh(BOX, basic(0xdbeaff, { transparent: true, opacity: 0.5, depthWrite: false, fog: false }), RN), drops = []
+  // 12-18 never right in front of the lens (a drop there is a big white bar): at least 3.5 m from the camera across the ground
+  const dropAt = (p) => { do { p[0] = Math.random() * 30 - 15; p[2] = Math.random() * 30 - 15 } while (Math.hypot(p[0], p[2] - 6) < 3.5); return p }
+  for (let i = 0; i < RN; i++) drops.push(dropAt([0, Math.random() * 14, 0]))
+  rain.frustumCulled = false; rain.count = 260; scene.add(rain)
 
   st.setTheme = (name, rival) => {
-    const T = THEMES[name] || THEMES.day; st.theme = name
-    const g = skyCv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, T.sky[0]); gr.addColorStop(0.5, T.sky[1]); gr.addColorStop(0.62, T.sky[2]); gr.addColorStop(1, T.sky[2]); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); skyTex.needsUpdate = true
+    const T = THEMES[name] || THEMES.day; st.theme = name; st.rainLv = 0; rain.count = 260
+    paintSky(T, 1)
     hemi.color.set(T.hemi[0]); hemi.groundColor.set(T.hemi[1]); hemi.intensity = T.hemi[2]; sun.color.set(T.sun[0]); sun.intensity = T.sun[1]
     scene.fog.color.set(T.fog[0]); scene.fog.near = T.fog[1]; scene.fog.far = T.fog[2]
     groundMat.color.set(T.grass); clouds.visible = name === 'day' || name === 'sunset'; stars.visible = name === 'night'; rain.visible = name === 'rain'
@@ -134,6 +136,16 @@ export function buildStadium(scene) {
     bodies.instanceColor.needsUpdate = true; heads.instanceColor.needsUpdate = true
     if (rival) { wallMat.map.dispose(); wallMat.map = wallTexture(hex(rival.trim), '#2a3350'); wallMat.needsUpdate = true }
   }
+  const paintSky = (T, k) => { const g = skyCv.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 256), c = (s) => '#' + new THREE.Color(s).multiplyScalar(k).getHexString(); gr.addColorStop(0, c(T.sky[0])); gr.addColorStop(0.5, c(T.sky[1])); gr.addColorStop(0.62, c(T.sky[2])); gr.addColorStop(1, c(T.sky[2])); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); skyTex.needsUpdate = true }
+  // 12-18 a rain game (game.js RAIN) over the theme of the day: 1 = rain, 2 = heavy rain (twice the drops, darker still). setTheme clears it.
+  const RAIN_LV = [null, { k: 0.72, light: 0.78, drops: 300, fog: 0.75 }, { k: 0.5, light: 0.6, drops: RN, fog: 0.55 }]
+  st.setRain = (lv) => {
+    const T = THEMES[st.theme] || THEMES.day, R = RAIN_LV[lv]; st.rainLv = lv
+    if (!R) return st.setTheme(st.theme)
+    paintSky(T, R.k); hemi.intensity = T.hemi[2] * R.light; sun.intensity = T.sun[1] * R.light
+    scene.fog.color.set(T.fog[0]).multiplyScalar(R.k); scene.fog.near = T.fog[1] * R.fog; scene.fog.far = T.fog[2] * R.fog
+    clouds.visible = false; rain.visible = true; rain.count = R.drops
+  }
   // crowd bounce (cheer 0..1) and rain; cam = where the rain should fall
   st.update = (dt, cam) => {
     st.t += dt; st.cheer = Math.max(0, st.cheer - dt * 0.45)
@@ -143,7 +155,7 @@ export function buildStadium(scene) {
       bodies.instanceMatrix.needsUpdate = true; heads.instanceMatrix.needsUpdate = true; st.moved = c > 0.01
     }
     if (rain.visible) {
-      for (let i = 0; i < RN; i++) { const p = drops[i]; p[1] -= dt * 26; if (p[1] < 0) { p[1] = 14; p[0] = Math.random() * 30 - 15; p[2] = Math.random() * 30 - 15 } d.position.set(cam.x + p[0], p[1], cam.z + p[2] - 6); d.rotation.set(0, 0, 0.12); d.scale.set(0.025, 0.9, 0.025); d.updateMatrix(); rain.setMatrixAt(i, d.matrix) }
+      for (let i = 0; i < rain.count; i++) { const p = drops[i]; p[1] -= dt * (st.rainLv > 1 ? 34 : 26); if (p[1] < 0) { p[1] = 14; dropAt(p) } d.position.set(cam.x + p[0], p[1], cam.z + p[2] - 6); d.rotation.set(0, 0, 0.12); d.scale.set(0.025, 0.9, 0.025); d.updateMatrix(); rain.setMatrixAt(i, d.matrix) }
       rain.instanceMatrix.needsUpdate = true
     }
     for (const g of clouds.children) { g.position.x += dt * 1.2; if (g.position.x > 240) g.position.x = -240 }

@@ -1,7 +1,9 @@
-// Mochi Baseball: every sound is made in code (WebAudio). No files, no voices, no lyrics. Music = a light ballpark organ loop.
+// Mochi Baseball: almost every sound is made in code (WebAudio), no lyrics. Music = a light ballpark organ loop. The only files are the
+// 12-14 recorded crowd laughs / groans (sfx/, CC0 from gamedev-kit/audio/laugh) for the 'laughs along' moments (game.js react()).
 // Noise is only used in short bursts (under 0.25 s): the crowd is many tiny claps plus a soft chord swell, never a long hiss.
+export const CLIPS = ['crowd_laugh_1', 'crowd_laugh_2', 'crowd_laugh_3', 'giggle', 'aww', 'aww_crowd', 'laugh_man']
 export const audio = {
-  ctx: null, master: null, musicGain: null, sfxGain: null, noise: null, log: [], musicOn: false, timer: 0, step: 0, nextT: 0, quiet: false,
+  ctx: null, master: null, musicGain: null, sfxGain: null, noise: null, log: [], buf: {}, musicOn: false, timer: 0, step: 0, nextT: 0, quiet: false,
   vol: { music: 0.6, sfx: 0.8, live: true },
   unlock() {
     if (this.ctx) { if (this.ctx.state === 'suspended') this.ctx.resume(); return }
@@ -14,8 +16,19 @@ export const audio = {
     const len = c.sampleRate * 0.5, buf = c.createBuffer(1, len, c.sampleRate), d = buf.getChannelData(0)
     for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1
     this.noise = buf
+    this.load()
     this.apply()
     if (this.musicOn) this.music(true)
+  },
+  // recorded clips: fetched once after the first tap; a clip that has not arrived yet is just skipped
+  load() {
+    for (const k of CLIPS) fetch('sfx/' + k + '.ogg').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((a) => new Promise((ok, no) => this.ctx.decodeAudioData(a, ok, no))).then((d) => { this.buf[k] = d }).catch(() => {})
+  },
+  clip(name, vol = 1) {
+    this.log.push(name); if (this.log.length > 80) this.log.shift()
+    const d = this.buf[name]; if (!this.ctx || !this.vol.live || !d) return false
+    const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = d; g.gain.value = vol; s.connect(g); g.connect(this.sfxGain); s.start()
+    return true
   },
   apply() {
     if (!this.ctx) return

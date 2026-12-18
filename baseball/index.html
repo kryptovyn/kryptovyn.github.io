@@ -3,24 +3,24 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta name="build" content="21a0b6a">
+<meta name="build" content="8e58e40">
 <title>Mochi Baseball</title>
 <link rel="icon" href="data:,">
-<link rel="stylesheet" href="style.css?v=21a0b6a">
-<link rel="modulepreload" href="vendor/three.module.min.js?v=21a0b6a">
-<link rel="modulepreload" href="game.js?v=21a0b6a">
-<link rel="modulepreload" href="kid.js?v=21a0b6a">
-<link rel="modulepreload" href="voxel.js?v=21a0b6a">
-<link rel="modulepreload" href="stadium.js?v=21a0b6a">
-<link rel="modulepreload" href="sim.js?v=21a0b6a">
-<link rel="modulepreload" href="teams.js?v=21a0b6a">
-<link rel="modulepreload" href="text.js?v=21a0b6a">
-<link rel="modulepreload" href="sound.js?v=21a0b6a">
-<link rel="modulepreload" href="grip.js?v=21a0b6a">
-<link rel="modulepreload" href="notes.js?v=21a0b6a">
-<link rel="modulepreload" href="train.js?v=21a0b6a">
-<link rel="modulepreload" href="goals.js?v=21a0b6a">
-<link rel="modulepreload" href="perks.js?v=21a0b6a">
+<link rel="stylesheet" href="style.css?v=8e58e40">
+<link rel="modulepreload" href="vendor/three.module.min.js?v=8e58e40">
+<link rel="modulepreload" href="game.js?v=8e58e40">
+<link rel="modulepreload" href="kid.js?v=8e58e40">
+<link rel="modulepreload" href="voxel.js?v=8e58e40">
+<link rel="modulepreload" href="stadium.js?v=8e58e40">
+<link rel="modulepreload" href="sim.js?v=8e58e40">
+<link rel="modulepreload" href="teams.js?v=8e58e40">
+<link rel="modulepreload" href="text.js?v=8e58e40">
+<link rel="modulepreload" href="sound.js?v=8e58e40">
+<link rel="modulepreload" href="grip.js?v=8e58e40">
+<link rel="modulepreload" href="notes.js?v=8e58e40">
+<link rel="modulepreload" href="train.js?v=8e58e40">
+<link rel="modulepreload" href="goals.js?v=8e58e40">
+<link rel="modulepreload" href="perks.js?v=8e58e40">
 <!-- kv-track:start --><meta name="kv-game" content="baseball"><script>(function(){try{var q=new URLSearchParams(location.search).get("kv_off");if(q==="1")localStorage.setItem("kv_off","1");if(q==="0")localStorage.removeItem("kv_off");if(localStorage.getItem("kv_off")==="1")return}catch(e){}var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id="+"G-4T5LH9291H";document.head.appendChild(g);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config","G-4T5LH9291H",{send_page_view:false,site:"game"});window.kvTrack=function(n,p){gtag("event",n,Object.assign({site:"game"},p))};})()</script><script src="/track.js" defer></script><!-- kv-track:end --></head>
 <body>
 <canvas id="view"></canvas>
@@ -40,6 +40,7 @@
     <div class="diamond"><i id="b2"></i><i id="b3"></i><i id="b1"></i></div>
     <div class="who" id="who"></div><button class="ib" id="whoInfo">i</button>
   </div>
+  <div class="mood hide" id="mood"><span id="moodText"></span></div>
   <div class="legend hide" id="legend"><i class="hot"></i><span id="hotT"></span><i class="cold"></i><span id="coldT"></span></div>
   <div class="speed" id="speed"></div>
   <div class="hint hide" id="hint"><span id="hintText"></span></div>
@@ -49,6 +50,7 @@
   <div class="gauge hide" id="gauge"><div class="gbar"><i id="gaugeGreen"></i><i id="gaugeGold"></i></div><b id="needle"></b></div>
 </div>
 <div id="banner"><b id="bannerText"></b><small id="bannerSub"></small></div>
+<div id="lol"><b id="lolText"></b></div>
 <div id="evBand"><b id="evText"></b><small id="evSub"></small></div>
 <div id="card" class="hide"><b id="cardTitle"></b><small id="cardSub"></small><span class="cline" id="cardLine"></span><span class="ckey" id="cardKey"></span><span class="ctap" id="cardTap"></span></div>
 
@@ -111,7 +113,7 @@
 <script>
 (function () {
   var started = false
-  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=21a0b6a'; document.body.appendChild(s) }
+  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js?v=8e58e40'; document.body.appendChild(s) }
   // The portal bridge is only loaded inside a portal (an iframe) or with ?bridge: a plain web address never reaches Playgama.
   var want = /[?&]bridge/.test(location.search) || (window.self !== window.top && !/[?&]nobridge/.test(location.search))
   if (!want) { window.__noBridge = true; go(); return }
