@@ -1,5 +1,5 @@
 // Buttons, menus and labels, Korean and English (words from gamedev-kit/GAME_WORDS.md).
-window.BUILD = '2026.12.13';   // shown at the bottom of the settings window and in bug reports
+window.BUILD = '2026.12.19b';   // shown at the bottom of the settings window and in bug reports
 window.UI = {
   title: { ko: '마지막 화장', en: 'Last Makeup' },
   titleSub: { ko: 'Last Makeup', en: 'a horror visual novel' },

@@ -1,8 +1,9 @@
 // 마지막 화장 / Last Makeup: names and lines shared by the three bodies. Each body's lines are in its own file
-// (grandmother.js, bride.js, stage.js), registered as STORY.bodies.<id> (the id in game.js BODIES).
+// (grandmother.js, bride.js, stage.js; night two: clown.js), registered as STORY.bodies.<id> (the id in game.js BODIES).
 // A line: { s: speaker, ko, en, inner: inner voice, bg, face, eyes, cloth, paper, tag, sfx, shake, cut,
 //           if: zone opened, ifnot: zone not opened, see: zone the viewers can see,
 //           prev / noprev: what the viewers of an earlier body saw ('grandma.neck', 'any.neck', 'any'),
+//           end / noend: the ending an earlier body got ('stage.face', 'stage.lovely'),
 //           atLeast / under: how many places were opened on this body }
 window.STORY = {
   names: {
@@ -21,6 +22,9 @@ window.STORY = {
     her: { ko: '그 여자', en: 'The woman' },
     han: { ko: '서경 쌤', en: 'Ms. Seo-kyung' },
     cop: { ko: '형사', en: 'Detective' },
+    min: { ko: '도민재', en: 'Do Min-jae' },
+    minmom: { ko: '민재 엄마', en: 'Min-jae\'s mother' },
+    hanmom: { ko: '서경 엄마', en: 'Seo-kyung\'s mother' },
   },
   // Yunseo's thoughts while wiping (stay on screen, no tap needed)
   hint: {

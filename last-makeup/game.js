@@ -5,7 +5,7 @@
 const $ = id => document.getElementById(id);
 const S = window.STORY, U = window.UI;
 
-// The three bodies of the night: one table drives every body (pictures, the five places, the clock).
+// The bodies (night one: three, night two: one so far): one table drives every body (pictures, the five places, the clock).
 // ZONES: the five places on each face, in the 1024 x 1024 face picture (tools/zones_check.py <body> draws them over the wounds).
 const ZONES = {
  "grandma": [
@@ -28,14 +28,24 @@ const ZONES = {
   {"id": "cheek", "x": 365, "y": 512, "rx": 64, "ry": 104},
   {"id": "lip", "x": 512, "y": 621, "rx": 96, "ry": 50},
   {"id": "neck", "x": 518, "y": 819, "rx": 150, "ry": 138}
+ ],
+ "clown": [
+  {"id": "forehead", "x": 512, "y": 292, "rx": 182, "ry": 76},
+  {"id": "eye", "x": 664, "y": 486, "rx": 70, "ry": 108},
+  {"id": "cheek", "x": 372, "y": 520, "rx": 70, "ry": 102},
+  {"id": "lip", "x": 512, "y": 612, "rx": 112, "ry": 50},
+  {"id": "neck", "x": 512, "y": 765, "rx": 188, "ry": 95}
  ]
 };
 // time: minutes after midnight. start = first look at the face, limit = last moment a new place can be opened, due = who looks at the face.
 const BODIES = [
-  { id: 'grandma', pics: { base: 'face_base', wound: 'face_wound', eyes: 'face_eyes' }, time: { start: 100, limit: 220, due: 240 }, tutorial: 'cheek', focus: { x: 512, y: 520 } },
-  { id: 'bride', pics: { base: 'bride_base', wound: 'bride_wound', eyes: 'bride_eyes' }, time: { start: 290, limit: 410, due: 420 }, focus: { x: 512, y: 520 } },
-  { id: 'stage', pics: { base: 'stage_base', wound: 'stage_wound', eyes: 'stage_eyes', cloth: 'stage_cloth' }, time: { start: 440, limit: 560, due: 570 }, focus: { x: 512, y: 520 } },
+  { id: 'grandma', pics: { base: 'face_base', wound: 'face_wound', eyes: 'face_eyes' }, time: { start: 100, limit: 220, due: 240 }, tutorial: 'cheek', focus: { x: 512, y: 520 }, lamp: [330, 470], eyes: [[433, 399], [621, 399]], tint: [150, 10, 14] },
+  { id: 'bride', pics: { base: 'bride_base', wound: 'bride_wound', eyes: 'bride_eyes' }, time: { start: 290, limit: 410, due: 420 }, focus: { x: 512, y: 520 }, lamp: [330, 450], eyes: [[433, 363], [634, 363]], tint: [104, 20, 150] },
+  { id: 'stage', pics: { base: 'stage_base', wound: 'stage_wound', eyes: 'stage_eyes', cloth: 'stage_cloth' }, time: { start: 440, limit: 560, due: 570 }, focus: { x: 512, y: 520 }, lamp: [300, 470], eyes: [[395, 416], [634, 416]], tint: [58, 30, 168] },
+  // night two (EXPANSION_04.md): the next night, from 01:20
+  { id: 'clown', pics: { base: 'clown_base', wound: 'clown_wound', eyes: 'clown_eyes' }, time: { start: 80, limit: 200, due: 210 }, focus: { x: 512, y: 520 }, lamp: [320, 480], eyes: [[418, 395], [640, 395]], tint: [168, 12, 8] },
 ];
+// eyes: their centres in the open-eyes picture, tint: the colour the room turns when they open (scare), lamp: where the lamp first stands
 const WIPE_COST = 40;
 const OPEN_AT = 0.62, COVERED_AT = 0.12, SCARE_AT = 0.45, SCARE_FORCE = 0.58, SPREAD_AT = 0.15, LIFT_PX = 520;
 const CLOTH_ALPHA = 0.1;
@@ -77,9 +87,9 @@ function reset(i) {
   useBody(i);
   Object.assign(st, { body: i, cloth: 0, lift: 0, phase: 'text', mode: 'scene', bg: null, min: START_MIN, tool: 'cloth', rubbed: 0, opened: new Set(),
     covered: new Set(), skip: false, spread: false, eyes: false, locked: false, tutorial: false, scared: false, line: null, typing: false, onOpen: null,
-    onEncoffin: null, busy: false, ending: null, run: (st.run || 0) + 1 });
-  Z.forEach(z => clearZone(z, 'clear'));
-  body.classList.remove('clock', 'tools');
+    onEncoffin: null, busy: false, ending: null, lit: false, run: (st.run || 0) + 1 });
+  Z.forEach(z => clearZone(z, 'clear')); cam.k = fx.black = fx.tint = fx.spot = 0; lampHome(); lamp.dim = DIM[0];
+  body.classList.remove('clock', 'tools', 'hush');
   setTag(null); showPaper(null); hideFinger();
 }
 
@@ -169,10 +179,77 @@ function fitFace() {
   view.oy = Math.min(0, Math.max(r.height - 1024 * s, r.height / 2 - FOCUS.y * s));
   dirty = true; placeFinger();
 }
+// ---------- light and camera over the face ----------
+// cam: k 0..1 = how far the camera has gone in to picture point (x, y) at zoom z. It only moves while the player can't wipe.
+const cam = { k: 0, x: 512, y: 520, z: 1 };
+// fx: black 0..1 = the room goes dark, tint 0..1 = only the open eyes are left in the body's colour, spot 0..1 = only place z is lit
+const fx = { black: 0, tint: 0, spot: 0, z: null };
+// the lamp: until the wiping is over the face lies in the dark and one lamp lights it. dim 0..1 = how dark, (x, y) = the lamp,
+// tx, ty, tdim = where they are going. The lamp goes where the hand goes; opened places keep a little light of their own.
+const lamp = { dim: 0, tdim: 0, x: 300, y: 430, tx: 300, ty: 430, flick: 1 };
+const DIM = [0.93, 0.85, 0.76, 0.66, 0.5, 0.3];            // by the number of opened places (BALANCE.md)
+function lampTo(x, y) { lamp.tx = Math.max(120, Math.min(904, x)); lamp.ty = Math.max(160, Math.min(930, y)); }
+function lampHome() { lampTo(B.lamp[0], B.lamp[1]); lamp.x = lamp.tx; lamp.y = lamp.ty; }
+let lampAt = 0;
+function lampStep(t) {   // every frame; redraws only when something moved
+  if (st.mode !== 'face') { lampAt = t; return; }
+  const dt = Math.min(0.1, (t - lampAt) / 1000); lampAt = t;
+  const go = (v, to, rate) => { const n = v + (to - v) * (1 - Math.exp(-rate * dt)); return Math.abs(to - n) < 0.002 ? to : n; };
+  lamp.tdim = st.lit ? 0 : DIM[Math.min(DIM.length - 1, st.opened.size)];
+  const b = [lamp.dim, lamp.x, lamp.y];
+  lamp.dim = go(lamp.dim, lamp.tdim, st.lit ? 1.3 : 2.5); lamp.x = go(lamp.x, lamp.tx, 11); lamp.y = go(lamp.y, lamp.ty, 11);
+  if (set.fx !== 'still' && lamp.dim > 0.02) lamp.flick = 1 + 0.035 * Math.sin(t / 210) + 0.025 * Math.sin(t / 77 + 1);   // a candle, not a blink
+  else lamp.flick = 1;
+  if (b[0] !== lamp.dim || Math.abs(b[1] - lamp.x) > 0.3 || Math.abs(b[2] - lamp.y) > 0.3 || lamp.flick !== 1) dirty = true;
+}
+function camView() {
+  if (!cam.k) return view;
+  const s = view.s * (1 + (cam.z - 1) * cam.k), px = view.ox + cam.x * view.s, py = view.oy + cam.y * view.s;
+  const ox = px + (view.w / 2 - px) * cam.k - cam.x * s, oy = py + (view.h * 0.46 - py) * cam.k - cam.y * s;
+  return { s, ox: Math.min(0, Math.max(view.w - 1024 * s, ox)), oy: Math.min(0, Math.max(view.h - 1024 * s, oy)) };
+}
+const ease = k => 1 - Math.pow(1 - k, 3);
+const tween = (ms, f) => new Promise(res => { const t0 = performance.now();
+  const go = t => { const k = Math.max(0, Math.min(1, (t - t0) / ms)); f(k); dirty = true; if (k < 1) requestAnimationFrame(go); else res(); }; requestAnimationFrame(go); });
+// the light map: one small picture multiplied over the face (white = as painted, black = dark)
+const LM = 256, lmap = canvas(LM), lm = lmap.getContext('2d'), smap = canvas(LM), sm = smap.getContext('2d');
+function glow(c, x, y, rx, ry, stops) {   // x, y, rx, ry in face picture pixels
+  const q = LM / 1024; c.save(); c.translate(x * q, y * q); c.scale(rx * q, ry * q);
+  const g = c.createRadialGradient(0, 0, 0, 0, 0, 1); stops.forEach(([p, col]) => g.addColorStop(p, col));
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, 1, 0, Math.PI * 2); c.fill(); c.restore();
+}
+function lightMap() {   // false = nothing to darken
+  if (!fx.black && !fx.tint && !fx.spot && !lamp.dim) return false;
+  lm.globalCompositeOperation = 'source-over'; lm.globalAlpha = 1; lm.fillStyle = '#fff'; lm.fillRect(0, 0, LM, LM);
+  if (lamp.dim) {
+    const d = lamp.dim, mix = c => Math.round(255 + (c - 255) * d);
+    lm.fillStyle = `rgb(${mix(14)},${mix(17)},${mix(27)})`; lm.fillRect(0, 0, LM, LM);   // what is left in the dark is cold
+    lm.globalCompositeOperation = 'lighter';
+    for (const z of Z) if (st.opened.has(z.id)) glow(lm, z.x, z.y, z.rx * 2, z.ry * 2, [[0, `rgba(150,140,135,${0.55 * d})`], [1, 'rgba(0,0,0,0)']]);
+    const r = 285 * lamp.flick, a = d * lamp.flick * 0.94;
+    glow(lm, lamp.x, lamp.y, r, r * 1.08, [[0, `rgba(255,232,196,${a})`], [0.32, `rgba(250,214,166,${a * 0.86})`], [0.66, `rgba(170,118,74,${a * 0.42})`], [1, 'rgba(60,34,20,0)']]);
+    lm.globalCompositeOperation = 'source-over';
+  }
+  if (fx.spot) {   // one place in plain white light, the rest of the face in the dark
+    sm.globalCompositeOperation = 'source-over'; sm.clearRect(0, 0, LM, LM); sm.fillStyle = 'rgba(10,9,14,.93)'; sm.fillRect(0, 0, LM, LM);
+    sm.globalCompositeOperation = 'destination-out'; const R = Math.max(fx.z.rx, fx.z.ry) * 0.8;   // round and soft, also for a flat place like the lips
+    glow(sm, fx.z.x, fx.z.y, Math.max(R, fx.z.rx) * 2.1, Math.max(R, fx.z.ry) * 2.1, [[0, '#000'], [0.36, '#000'], [0.6, 'rgba(0,0,0,.7)'], [0.82, 'rgba(0,0,0,.2)'], [1, 'rgba(0,0,0,0)']]);
+    lm.globalAlpha = fx.spot; lm.drawImage(smap, 0, 0); lm.globalAlpha = 1;
+  }
+  if (fx.black) { lm.fillStyle = `rgba(0,0,0,${fx.black})`; lm.fillRect(0, 0, LM, LM); }
+  if (fx.tint) {
+    const [a, b] = B.eyes, cx = (a[0] + b[0]) / 2, col = B.tint.join(',');
+    lm.globalAlpha = fx.tint; lm.fillStyle = `rgb(${col})`; lm.fillRect(0, 0, LM, LM);
+    glow(lm, cx, a[1] + 110, 330, 430, [[0, 'rgba(0,0,0,.97)'], [0.55, 'rgba(0,0,0,.94)'], [1, 'rgba(0,0,0,0)']]);   // the face goes black, the room keeps the colour
+    for (const [x, y] of B.eyes) glow(lm, x, y, 92, 66, [[0, '#fff'], [0.5, 'rgba(255,255,255,.95)'], [1, `rgba(${col},0)`]]);
+    lm.globalAlpha = 1;
+  }
+  return true;
+}
 function drawFace() {
   if (!dirty || st.mode !== 'face') return;
   dirty = false;
-  const { s, ox, oy, dpr } = view;
+  const { s, ox, oy } = camView(), dpr = view.dpr;
   fctx.setTransform(dpr, 0, 0, dpr, 0, 0); fctx.fillStyle = '#000'; fctx.fillRect(0, 0, view.w, view.h);
   const P = B.pics, base = st.eyes && PIC[P.eyes] ? PIC[P.eyes] : PIC[P.base];
   if (base) fctx.drawImage(base, ox, oy, 1024 * s, 1024 * s);
@@ -180,8 +257,9 @@ function drawFace() {
   fctx.globalAlpha = 0.72; fctx.drawImage(plyr, ox, oy, 1024 * s, 1024 * s); fctx.globalAlpha = 1;
   // the white cloth over the third face: dragging thins it until it comes off
   if (st.cloth > 0 && PIC[P.cloth]) { fctx.globalAlpha = st.cloth; fctx.drawImage(PIC[P.cloth], ox, oy, 1024 * s, 1024 * s); fctx.globalAlpha = 1; }
+  if (lightMap()) { fctx.globalCompositeOperation = 'multiply'; fctx.drawImage(lmap, ox, oy, 1024 * s, 1024 * s); fctx.globalCompositeOperation = 'source-over'; }
 }
-const toImg = e => { const r = face.getBoundingClientRect(); return { x: (e.clientX - r.left - view.ox) / view.s, y: (e.clientY - r.top - view.oy) / view.s }; };
+const toImg = e => { const r = face.getBoundingClientRect(), v = camView(); return { x: (e.clientX - r.left - v.ox) / v.s, y: (e.clientY - r.top - v.oy) / v.s }; };
 const toScreen = (x, y) => ({ x: view.ox + x * view.s, y: view.oy + y * view.s });
 function zoneAt(p) {
   let best = null, bd = 1.08;
@@ -208,6 +286,7 @@ face.addEventListener('pointerdown', e => {
   e.preventDefault(); Sound.resume();
   const p = toImg(e);
   if (st.phase === 'lift') { try { face.setPointerCapture(e.pointerId); } catch (err) { /* synthetic pointer */ } drag = { z: null, last: p, moved: performance.now(), id: e.pointerId }; return; }
+  if (st.phase === 'wipe') lampTo(p.x, p.y);
   const z = zoneAt(p);
   if (!z) return;
   if (st.tutorial && z.id !== B.tutorial) return;
@@ -217,7 +296,9 @@ face.addEventListener('pointerdown', e => {
   if (st.tutorial || fingerOn) hideFinger();
 });
 face.addEventListener('pointermove', e => {
-  if (!drag || !interactive()) return;
+  if (!interactive()) return;
+  if (st.phase === 'wipe') { const q = toImg(e); lampTo(q.x, q.y); }   // a mouse over the face or a finger on it carries the lamp
+  if (!drag) return;
   const p = toImg(e), d = Math.hypot(p.x - drag.last.x, p.y - drag.last.y);
   if (d < 1.5) return;
   const t = performance.now(), speed = Math.min(1, d / Math.max(8, t - drag.moved) / 1.2);
@@ -256,13 +337,37 @@ function openZone(z) {
   drag = null; Sound.rub(0); fillZone(z); st.opened.add(z.id);
   if (st.onOpen) { const f = st.onOpen; st.onOpen = null; f(z.id); }
 }
+// the eyes open, once per body: a beat of silence in the dark -> the room turns the body's colour and only the eyes are left -> the camera jumps in -> back.
+// soft / still: no jump, no shake, no cut, the light just changes
 async function scare() {
-  st.scared = true; st.locked = true; drag = null; Sound.rub(0); hideFinger();
-  Sound.cut(0.3); st.eyes = true; dirty = true; shake(true);
-  await wait(300); Sound.play('sting');
-  await wait(1200); await flash(140); st.eyes = false; dirty = true;
-  hint(SB.hint.scare1); await wait(1600); hint(SB.hint.scare2);
-  st.locked = false;
+  const run = st.run, hard = set.fx === 'all', left = () => run !== st.run;
+  st.scared = true; st.locked = true; drag = null; Sound.rub(0); hideFinger(); hint({ ko: '', en: '' }); body.classList.add('hush');
+  Sound.cut(hard ? 0.62 : 0.5);
+  await tween(hard ? 160 : 500, k => { fx.black = k * 0.94; });
+  await wait(hard ? 440 : 150); if (left()) return;
+  const [a, b] = B.eyes, span = Math.abs(b[0] - a[0]) + 170;
+  Object.assign(cam, { k: 0, x: (a[0] + b[0]) / 2, y: a[1] + 12, z: Math.min(2.4, Math.max(1.3, view.w / (span * view.s))) });
+  st.eyes = true; Sound.play('sting');
+  if (hard) { fx.tint = 1; shake(true); await tween(190, k => { cam.k = ease(k) * 0.9; }); await tween(1150, k => { cam.k = 0.9 + k * 0.1; }); }
+  else { await tween(700, k => { fx.tint = k; }); await wait(900); }
+  if (left()) return;
+  if (hard) { fx.tint = 0; fx.black = 1; } else await tween(600, k => { fx.tint = 1 - k; });
+  cam.k = 0; st.eyes = false; dirty = true; await wait(hard ? 200 : 0); if (left()) return;
+  body.classList.remove('hush');
+  hint(SB.hint.scare1); await tween(700, k => { fx.black = (hard ? 1 : 0.94) * (1 - ease(k)); });
+  await wait(900); if (left()) return;
+  hint(SB.hint.scare2); st.locked = false;
+}
+
+// a wound comes up: the light closes on it and the camera goes in, no words until it has been seen
+async function reveal(z) {
+  const run = st.run, hard = set.fx === 'all';
+  st.busy = true; hint({ ko: '', en: '' }); fx.z = z;
+  Object.assign(cam, { k: 0, x: z.x, y: z.y, z: Math.min(2, Math.max(1.2, Math.min(view.w / (z.rx * 3.2 * view.s), view.h / (z.ry * 3 * view.s)))) });
+  await tween(hard ? 900 : 1100, k => { fx.spot = ease(k); if (hard) cam.k = k * k * (3 - 2 * k); });
+  await wait(650);
+  if (run !== st.run) throw new Error('restart');
+  st.busy = false;
 }
 
 // ---------- screen helpers ----------
@@ -298,7 +403,7 @@ async function swap(fn) {
 async function showScene(bg) {
   if (st.mode === 'scene' && st.bg === bg) return;
   await swap(() => {
-    st.mode = 'scene'; st.bg = bg; body.classList.remove('mode-face'); body.classList.add('mode-scene');
+    cam.k = fx.spot = 0; st.mode = 'scene'; st.bg = bg; body.classList.remove('mode-face'); body.classList.add('mode-scene');
     const el = $('bg');
     el.style.backgroundImage = bg === 'black' || !PIC[bg] ? 'none' : `url(${PIC[bg].src})`;
     el.style.backgroundPosition = bg === 'yunseo' || bg === 'mirror_end' ? 'center 22%' : 'center';
@@ -343,12 +448,16 @@ function prevSeen(k) {
   const [b, z] = k.split('.'), done = Object.entries(save.done).filter(([id]) => id !== B.id && (b === 'any' || id === b));
   return done.some(([, r]) => z ? r.seen.includes(z) : r.seen.length > 0);
 }
+// the ending an earlier body got: 'stage.face'
+function ended(k) { const [b, e] = k.split('.'); return !!(save.done[b] && save.done[b].ending === e); }
 async function say(l) {
   if (l.if && !st.opened.has(l.if)) return;
   if (l.ifnot && st.opened.has(l.ifnot)) return;
   if (l.see && !visible(l.see)) return;
   if (l.prev && !prevSeen(l.prev)) return;
   if (l.noprev && prevSeen(l.noprev)) return;
+  if (l.end && !ended(l.end)) return;
+  if (l.noend && ended(l.noend)) return;
   if (l.atLeast && st.opened.size < l.atLeast) return;
   if (l.under && st.opened.size >= l.under) return;
   if ('cloth' in l) { st.cloth = l.cloth ? 1 : 0; st.lift = 0; dirty = true; }
@@ -408,7 +517,7 @@ let save = Object.assign({ next: 0, done: {} }, JSON.parse(localStorage.getItem(
 const writeSave = () => localStorage.setItem(SAVE_KEY, JSON.stringify(save));
 async function zoneOpened(id) {
   const z = SB.zones[id];
-  st.phase = 'text'; tools(false); hideFinger(); Sound.play('open');
+  st.phase = 'text'; tools(false); hideFinger(); Sound.play('open'); await reveal(zone(id));
   await say({ inner: 1, ko: z.found.ko, en: z.found.en });
   await addTime(WIPE_COST);
   setTag(z.tag); await lines(z.mem); setTag(null);
@@ -428,7 +537,7 @@ async function night(i) {
   }
   let r;
   if (B.tutorial) {
-    st.phase = 'wipe'; st.tutorial = true; setTool('cloth'); tools(true); hint({ ko: '', en: '' }); showFinger();
+    lampTo(zone(B.tutorial).x, zone(B.tutorial).y); st.phase = 'wipe'; st.tutorial = true; setTool('cloth'); tools(true); hint({ ko: '', en: '' }); showFinger();
     r = await waitOpen();
     st.tutorial = false; guideAgain = false; await zoneOpened(r);
   }
@@ -439,7 +548,7 @@ async function night(i) {
     if (r === 'finish') break;
     await zoneOpened(r);
   }
-  st.phase = 'text'; tools(false);
+  st.phase = 'text'; tools(false); st.lit = true;   // the wiping is over: the light comes up on the whole face
   if (SB.reveal) await lines(SB.reveal);
   if (st.min + WIPE_COST > LIMIT_MIN) await lines(SB.timeUp);
   await lines(SB.cover);
@@ -449,7 +558,7 @@ async function night(i) {
   Z.forEach(z => { if (!st.opened.has(z.id)) clearZone(z, 'clear'); });   // by the book: half-wiped places get powdered again
   await addTime(DUE_MIN - st.min);
   await lines(SB.viewing);
-  st.ending = SB.pick(visible, prevSeen);
+  st.ending = SB.pick(visible, prevSeen, ended);
   await lines(SB.endings[st.ending].lines);
   st.eyes = false;
   save.done[B.id] = { opened: [...st.opened], seen: [...st.opened].filter(visible), ending: st.ending };
@@ -598,13 +707,13 @@ $('bGo').onclick = () => { Sound.resume(); $('warn').classList.remove('on'); sta
 })();
 
 addEventListener('resize', layoutClass);
-function frame() {
+function frame(t) {
   if (fingerOn && st.phase === 'wipe' && !drag && !st.locked) { /* keeps showing */ }
   else if (st.tutorial && !drag && !st.locked && !fingerOn && st.phase === 'wipe' && zone(B.tutorial).cov < 0.1) {
     if (++fingerIdle > 300) { fingerIdle = 0; showFinger(); }
   }
   if (drag && drag.z && st.phase === 'wipe' && !st.scared && drag.z.cov >= SCARE_AT && performance.now() - drag.moved > 420) scare();
-  drawFace(); requestAnimationFrame(frame);
+  lampStep(t || 0); drawFace(); requestAnimationFrame(frame);
 }
 body.classList.add('mode-title');
 reset(0); layoutClass(); applyLang(); applyFx(); titleButtons(); requestAnimationFrame(frame);
