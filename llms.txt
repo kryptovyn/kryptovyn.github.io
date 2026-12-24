@@ -4,6 +4,7 @@
 
 ## 게임 (소개 · 조작 · 묻고 답하기)
 - [Unbeatable Stack](https://kryptovyn.github.io/games/unbeatablestack.html): 지지 않게 만든 AI와 쌓기 승부. 플레이 https://kryptovyn.github.io/unbeatable-stack/
+- [Unbeatable Dodge](https://kryptovyn.github.io/games/unbeatabledodge.html): 절대 못 이기는 AI와 피하기 승부. 플레이 https://kryptovyn.github.io/unbeatable-dodge/
 - [Mochi Baseball](https://kryptovyn.github.io/games/baseball.html): 던지고 쳐서 3이닝 승부. 플레이 https://playgama.ai/play/gfi4s3sqqbjl3c
 - [Bonk Golf](https://kryptovyn.github.io/games/golf.html): 한 번 휘둘러 홀컵까지. 플레이 https://kryptovyn.github.io/golf/
 - [Scrap Arena](https://kryptovyn.github.io/games/scrap.html): 움직이기만 해, 쏘는 건 로봇이. 플레이 https://playgama.ai/play/6u6ogy7vqqmuz2
