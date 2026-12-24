@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head><script>window.__noBridge=true;try{Object.defineProperty(window,'bridge',{get:function(){return undefined},set:function(){},configurable:false})}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Unbeatable Stack</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+<!-- kv-track:start --><meta name="kv-game" content="unbeatablestack"><script>(function(){try{var q=new URLSearchParams(location.search).get("kv_off");if(q==="1")localStorage.setItem("kv_off","1");if(q==="0")localStorage.removeItem("kv_off");if(localStorage.getItem("kv_off")==="1")return}catch(e){}var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id="+"G-4T5LH9291H";document.head.appendChild(g);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config","G-4T5LH9291H",{send_page_view:false,site:"game"});window.kvTrack=function(n,p){gtag("event",n,Object.assign({site:"game"},p))};})()</script><script src="/track.js" defer></script><!-- kv-track:end --></head>
+<body class="st1 boot">
+<div id="boot" aria-hidden="true"><i></i><i></i><i></i></div>
+<div id="bg"></div>
+<canvas id="view"></canvas>
+<div id="disLayer"></div>
+
+<section id="title" class="screen">
+  <div class="logo" id="logo" aria-label="Unbeatable Stack"></div>
+  <button class="net hide" id="netLine" aria-label="AI wins and human wins, top 10"></button>
+  <div class="vsAi"><span class="bot" data-mood="smug"></span><span class="say" id="tagline"></span></div>
+  <div class="best hide" id="bestLine"></div>
+  <button class="go big" id="playBtn"></button>
+  <button class="round corner" id="setBtn1" aria-label="Settings"><span class="ico-gear"></span></button>
+</section>
+
+<div id="hud" class="hide">
+  <div class="topbar">
+    <button class="round small" id="hudHome" aria-label="Home"><span class="ico-home"></span></button>
+    <div class="score"><b id="scoreNum">0</b><span class="lab" id="scoreLab"></span><span class="best" id="scoreBest"></span></div>
+    <button class="round small" id="setBtn3" aria-label="Settings"><span class="ico-gear"></span></button>
+  </div>
+  <div class="turn" id="turnLine"></div>
+  <div class="pop" id="pop"></div>
+  <div class="tray" id="tray">
+    <div class="trayTitle" id="trayTitle"></div>
+    <div class="cards" id="cards"></div>
+    <div class="acts hide" id="acts">
+      <button class="round rot" id="rotBtn" aria-label="Rotate"><span class="ico-rot"></span></button>
+      <button class="go drop" id="dropBtn"></button>
+    </div>
+  </div>
+</div>
+
+<section id="rules" class="screen hide">
+  <div class="panel">
+    <div class="step"><span class="pic" id="rulePic1"></span><span id="rule1"></span></div>
+    <div class="step"><span class="pic" id="rulePic2"></span><span id="rule2"></span></div>
+    <div class="step"><span class="pic" id="rulePic3"></span><span id="rule3"></span></div>
+    <button class="go" id="rulesGo"></button>
+  </div>
+</section>
+
+<section id="result" class="screen hide">
+  <div class="panel">
+    <div class="bot head" id="resBot"></div>
+    <h2 id="resTitle"></h2>
+    <div class="resBig"><span class="resNew hide" id="resNew"></span><b id="resNum"></b><span id="resHeld"></span></div>
+    <div class="resRow"><span class="lastPic" id="resPic"></span><span class="fellPic" id="resFell"></span><span class="tried"><span id="resTriedL"></span><b id="resTried"></b></span></div>
+    <div class="resSay" id="resSay"></div>
+    <button class="sub vid hide" id="vidBtn"></button>
+    <div class="row"><button class="round" id="homeBtn" aria-label="Home"><span class="ico-home"></span></button><button class="go" id="againBtn"></button><button class="round rank hide" id="rankBtn" aria-label="Top 10"></button></div>
+  </div>
+</section>
+
+<section id="ranks" class="screen hide">
+  <div class="panel">
+    <div class="head2" id="ranksHead"></div>
+    <ol id="ranksList"></ol>
+    <div class="row hide" id="nameRow"><input id="nameIn" maxlength="3" placeholder="AAA" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="Your three letters"><button class="go ok" id="nameOk" aria-label="OK"><svg viewBox="0 0 24 24"><path d="M4.5 12.5 10 18 19.5 7" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <button class="round" id="ranksClose" aria-label="Back"><svg viewBox="0 0 24 24" width="30"><path d="M15 4.5 7.5 12l7.5 7.5" fill="none" stroke="#2b2350" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+</section>
+
+<section id="settings" class="screen hide">
+  <div class="panel">
+    <h2 id="setTitle"></h2>
+    <label class="set"><span id="musicLabel"></span><input type="range" id="musicVol" min="0" max="100"></label>
+    <label class="set"><span id="sfxLabel"></span><input type="range" id="sfxVol" min="0" max="100"></label>
+    <label class="set"><span id="langLabel"></span><select id="langSel"></select></label>
+    <div class="set"><span id="fullLabel"></span><button class="sub" id="fullBtn"></button></div>
+    <button class="go" id="setClose"></button>
+  </div>
+</section>
+
+<link rel="modulepreload" href="vendor/three.module.min.js">
+<link rel="modulepreload" href="vendor/planck.js">
+<link rel="modulepreload" href="game.js">
+<link rel="modulepreload" href="look.js">
+<link rel="modulepreload" href="sim.js">
+<link rel="modulepreload" href="ai.js">
+<link rel="modulepreload" href="learn.js">
+<link rel="modulepreload" href="boss.js">
+<link rel="modulepreload" href="think.js">
+<link rel="modulepreload" href="lang.js">
+<link rel="modulepreload" href="net.js">
+<link rel="modulepreload" href="distract.js">
+<script type="module" src="game.js"></script>
+<script src="/count.js" defer></script></body>
+</html>
