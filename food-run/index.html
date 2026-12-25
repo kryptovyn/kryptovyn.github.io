@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>떨어지는 음식 피하기</title><meta name="description" content="하늘에서 떨어지는 음식을 피해 숲길 끝 결승선까지 달리는 무료 3D 게임이에요."><link rel="canonical" href="https://asak-kitchen.blogspot.com/p/food-run.html"><link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box;margin:0}html,body{height:100%;background:#1b2114;overflow:hidden;color:#fff;font-family:"Pretendard","Apple SD Gothic Neo","Malgun Gothic",sans-serif;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;word-break:keep-all}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}body.play canvas{touch-action:none}
+.vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 52%,rgba(8,12,4,.55))}.red{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 35%,rgba(190,20,0,.6));opacity:0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-height:48px}button:focus-visible{outline:3px solid #ffd35a;outline-offset:3px}
+.hud{position:fixed;top:calc(12px + env(safe-area-inset-top));left:14px;right:14px;display:grid;grid-template-columns:84px 1fr 84px;align-items:start;pointer-events:none;text-shadow:0 1px 6px rgba(0,0,0,.75)}
+.hud>*{visibility:hidden}.play .hud>*,.hud .snd{visibility:visible}.hearts{font-size:22px;letter-spacing:1px;padding-top:9px;color:#ff5a45}.hearts i{font-style:normal;opacity:.28;color:#fff}
+.dist{text-align:center}.dist b{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums}.dist span{font-size:14px;display:block;opacity:.92}.bar{height:6px;border-radius:9px;background:rgba(0,0,0,.4);margin:5px auto 0;max-width:240px;overflow:hidden}.bar i{display:block;height:100%;width:0;background:#ffd35a}
+.snd{pointer-events:auto;justify-self:end;width:48px;height:48px;border-radius:50%;background:rgba(0,0,0,.4);display:grid;place-items:center}.snd svg{width:24px;height:24px}
+.msg{position:fixed;left:0;right:0;top:17%;text-align:center;font-weight:800;font-size:26px;text-shadow:0 2px 10px rgba(0,0,0,.8);opacity:0;pointer-events:none}.msg.on{animation:p .9s}@keyframes p{0%{opacity:0;transform:scale(.7)}18%{opacity:1;transform:scale(1.06)}70%{opacity:1}100%{opacity:0;transform:translateY(-14px)}}
+.hint{position:fixed;left:0;right:0;bottom:11%;text-align:center;font-size:18px;font-weight:700;text-shadow:0 1px 8px #000;opacity:0;transition:opacity .3s;pointer-events:none}.hint.on{opacity:1}
+.pan{position:fixed;inset:0;display:none;flex-direction:column;align-items:center;justify-content:flex-end;padding:24px 22px calc(34px + env(safe-area-inset-bottom));text-align:center;background:linear-gradient(transparent 34%,rgba(10,14,5,.86) 78%)}.pan.on{display:flex}
+.pan h1{font-size:clamp(28px,8.4vw,44px);line-height:1.2;font-weight:800;letter-spacing:-.03em;text-shadow:0 2px 14px rgba(0,0,0,.7)}.pan p{font-size:17px;line-height:1.55;margin:10px 0 0;max-width:22em}.pan .n{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;margin-top:6px}
+.go{background:#ffd35a;color:#241a02;font-weight:800;font-size:19px;border-radius:14px;width:min(300px,100%);height:56px;margin-top:20px}.go:hover{background:#ffde80}.go:disabled{background:#6d6a55;color:#e9e6d3}
+.sub{font-size:16px;font-weight:700;padding:0 18px;margin-top:6px;text-decoration:underline;text-underline-offset:4px}ul{list-style:none;padding:0;margin-top:14px;text-align:left;max-width:20em;font-size:17px;line-height:1.5}li{margin-top:9px;padding-left:18px;position:relative}li:before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:50%;background:#ffd35a}
+#how{background:rgba(10,14,5,.82);justify-content:center}@media(min-aspect-ratio:11/10){#home,#end{align-items:flex-start;justify-content:center;text-align:left;padding-left:8%;background:linear-gradient(90deg,rgba(10,14,5,.82) 20%,transparent 62%)}#home .sub,#end .sub{padding:0;margin-left:2px}}@media(max-height:460px){.pan{padding-bottom:14px}.pan h1{font-size:26px}.go{height:48px;margin-top:10px}.pan p{margin-top:4px;font-size:15px}.pan .n{font-size:32px}}
+@media(prefers-reduced-motion:reduce){.msg.on{animation-duration:1.2s}}
+</style>
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script></head><body>
+<canvas id="c" aria-label="숲길을 달리는 캠핑카"></canvas><div class="vig"></div><div class="red" id="red"></div>
+<div class="hud"><div class="hearts" id="hearts" aria-label="남은 하트"></div><div class="dist"><span>결승선까지</span><b id="m"></b><div class="bar"><i id="bar"></i></div></div><button class="snd" id="snd" aria-label="소리 끄기"></button></div>
+<div class="msg" id="msg" role="status"></div><div class="hint" id="hint">좌우로 끌어 보세요</div>
+<div class="pan on" id="home"><h1>떨어지는 음식을<br>피해 보세요</h1><p id="best"></p><button class="go" id="start" disabled>불러오는 중 0%</button><button class="sub" id="howb">사용 방법</button></div>
+<div class="pan" id="how"><h1>사용 방법</h1><ul><li>화면을 좌우로 끌면 차가 움직여요. 컴퓨터에서는 ← → 키를 누르세요.</li><li>바닥에 빨간 원이 보이면 비켜 가세요. 그 자리에 음식이 떨어져요.</li><li>음식에 부딪히면 하트가 하나 줄어요. 하트 3개가 다 없어지면 끝나요.</li><li>음식 옆을 가까이 지나면 잠깐 빨라져요.</li></ul><button class="go" id="howx">닫기</button></div>
+<div class="pan" id="end"><h1 id="et"></h1><div class="n" id="en"></div><p id="ep"></p><button class="go" id="again">다시 하기</button><button class="sub" id="share">자랑하기</button></div>
+<script type="module" src="game.js"></script></body></html>
