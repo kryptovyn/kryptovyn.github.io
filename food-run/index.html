@@ -18,12 +18,14 @@ button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;min-he
 .sub{font-size:16px;font-weight:700;padding:0 18px;margin-top:6px;text-decoration:underline;text-underline-offset:4px}ul{list-style:none;padding:0;margin-top:14px;text-align:left;max-width:20em;font-size:17px;line-height:1.5}li{margin-top:9px;padding-left:18px;position:relative}li:before{content:"";position:absolute;left:0;top:.6em;width:7px;height:7px;border-radius:50%;background:#ffd35a}
 #how{background:rgba(28,17,8,.82);justify-content:center}@media(min-aspect-ratio:11/10){#home,#end{align-items:flex-start;justify-content:center;text-align:left;padding-left:8%;background:linear-gradient(90deg,rgba(28,17,8,.82) 20%,transparent 62%)}#home .sub,#end .sub{padding:0;margin-left:2px}}@media(max-height:460px){.pan{padding-bottom:14px}.pan h1{font-size:26px}.go{height:48px;margin-top:10px}.pan p{margin-top:4px;font-size:15px}.pan .n{font-size:32px}}
 @media(prefers-reduced-motion:reduce){.msg.on{animation-duration:1.2s}}
+#cover{position:fixed;inset:0;width:100%;height:100%;object-fit:cover;object-position:38% 50%;transition:opacity .5s;pointer-events:none}#cover.off{opacity:0}
 </style>
+<link rel="preload" as="image" href="cover.webp"><link rel="modulepreload" href="lib/three.core.min.js">
 <script type="importmap">{"imports":{"three":"./lib/three.module.min.js","three/addons/":"./lib/"}}</script></head><body>
-<canvas id="c" aria-label="식탁 위를 달리는 장보기 카트"></canvas><div class="vig"></div><div class="red" id="red"></div>
+<canvas id="c" aria-label="식탁 위를 달리는 장보기 카트"></canvas><img id="cover" src="cover.webp" alt=""><div class="vig"></div><div class="red" id="red"></div>
 <div class="hud"><div class="hearts" id="hearts" aria-label="남은 하트"></div><div class="dist"><span>결승선까지</span><b id="m"></b><div class="bar"><i id="bar"></i></div></div><button class="snd" id="snd" aria-label="소리 끄기"></button></div>
 <div class="msg" id="msg" role="status"></div><div class="hint" id="hint">좌우로 끌어 보세요</div>
 <div class="pan on" id="home"><h1>떨어지는 음식을<br>피해 보세요</h1><p id="best"></p><button class="go" id="start" disabled>불러오는 중 0%</button><button class="sub" id="howb">사용 방법</button></div>
 <div class="pan" id="how"><h1>사용 방법</h1><ul><li>화면을 좌우로 끌면 카트가 움직여요. 컴퓨터에서는 ← → 키를 누르세요.</li><li>식탁보에 빨간 원이 보이면 비켜 가세요. 그 자리에 음식이 떨어져요.</li><li>음식에 부딪히면 하트가 하나 줄어요. 하트 3개가 다 없어지면 끝나요.</li><li>음식 옆을 가까이 지나면 잠깐 빨라져요.</li></ul><button class="go" id="howx">닫기</button></div>
 <div class="pan" id="end"><h1 id="et"></h1><div class="n" id="en"></div><p id="ep"></p><button class="go" id="again">다시 하기</button><button class="sub" id="share">자랑하기</button></div>
-<script type="module" src="game.js"></script></body></html>
+<script type="module" src="game.js?v=12251706"></script></body></html>

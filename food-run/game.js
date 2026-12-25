@@ -10,9 +10,16 @@ const scene=new T.Scene(),cam=new T.PerspectiveCamera(50,1,.1,105),SUN=new T.Vec
 const FOG=`uniform vec3 uSun;uniform sampler2D env;vec3 room(vec3 d,float l){vec3 e=textureLod(env,vec2(atan(d.z,d.x)*.1591549+.5,asin(clamp(d.y,-1.,1.))*.3183099+.5),l).rgb;e*=e*9.;return e/(1.+1.7*max(e.r,max(e.g,e.b)))*vec3(1.08,.92,.72);}vec3 fogc(vec3 d){return room(normalize(vec3(d.x,max(d.y,-.02)+.03,d.z)),4.)*.92;}vec3 fog(vec3 c,vec3 w){vec3 d=w-cameraPosition;float l=length(d);return mix(c,fogc(d/l),1.-exp(-pow(l*.02,2.1)));}`,END=`\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n`,uSun={value:SUN},uT={value:0};
 // ── 재료
 const tl=new T.TextureLoader(),load=(u,o={})=>tl.loadAsync(u).then(t=>{t.wrapS=t.wrapT=T.RepeatWrapping;if(o.srgb)t.colorSpace=T.SRGBColorSpace;t.anisotropy=o.an??Math.min(8,R.capabilities.getMaxAnisotropy());return t});
-let done=0,all=7;const tick=p=>p.then(v=>{done++;$("start").textContent=`불러오는 중 ${Math.round(done/all*100)}%`;return v});
+// 받은 양(바이트)으로 %를 보여 준다. 12초 동안 한 조각도 안 오면 끊고 다시 받는다(세 번까지)
+const SIZE=2455298,got={};let shown=0;
+function prog(){let a=0;for(const k in got)a+=got[k];shown=Math.max(shown,Math.min(99,Math.floor(a/SIZE*100)));$("start").textContent=`불러오는 중 ${shown}%`}
+async function get(u){for(let n=1;;n++){const c=new AbortController();let t;const arm=()=>{clearTimeout(t);t=setTimeout(()=>c.abort(),12000)};
+ try{arm();const r=await fetch(u,{signal:c.signal,cache:n>1?"reload":"default"});if(!r.ok)throw new Error(u+" "+r.status);const rd=r.body.getReader(),a=[];got[u]=0;for(;;){const{done,value}=await rd.read();if(done)break;arm();a.push(value);got[u]+=value.length;prog()}clearTimeout(t);return new Blob(a)}
+ catch(e){clearTimeout(t);got[u]=0;if(n>=3)throw e;await new Promise(r=>setTimeout(r,600*n))}}}
+const pic=async(u,o)=>{const l=URL.createObjectURL(await get(u));try{return await load(l,o)}finally{URL.revokeObjectURL(l)}};
+const model=async()=>{const m=self.DecompressionStream?await new Response((await get("world.bin")).stream().pipeThrough(new DecompressionStream("gzip"))).arrayBuffer():await(await get("world.glb")).arrayBuffer();return new GLTFLoader().parseAsync(m,"")};
 let cloth,clothn,wood,light,env,glb,lay;
-try{[cloth,clothn,wood,light,env,glb,lay]=await Promise.all([load("cloth.webp",{srgb:1}),load("clothn.webp"),load("wood.webp",{srgb:1}),load("light.jpg"),load("env.jpg",{an:1}),new GLTFLoader().loadAsync("world.glb"),fetch("layout.json").then(r=>r.json())].map(tick))}
+try{[cloth,clothn,wood,light,env,glb,lay]=await Promise.all([pic("cloth.webp",{srgb:1}),pic("clothn.webp"),pic("wood.webp",{srgb:1}),pic("light.jpg"),pic("env.jpg",{an:1}),model(),get("layout.json").then(b=>b.text()).then(JSON.parse)]);$("start").textContent="거의 다 됐어요";await new Promise(r=>setTimeout(r,40))}
 catch(e){$("start").textContent="다시 불러오기";$("start").disabled=false;$("start").onclick=()=>location.reload();$("best").textContent="게임을 다 받지 못했어요. 인터넷 연결을 확인하고 다시 불러오세요.";throw e}
 light.wrapS=T.ClampToEdgeWrapping;
 function pix(t,w,h){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(t.image,0,0,w,h);return x.getImageData(0,0,w,h).data}
@@ -123,4 +130,4 @@ function tickGame(dt){uT.value+=dt;let s,u,vu,v;
  cam.position.set(cx+(Math.random()-.5)*shake*.16,y+ch+(Math.random()-.5)*shake*.16+Math.sin(uT.value*17)*.006*b,-cs);const ah=s+(mode==="home"?1.5:por?4.2:5);look.set(mix(C(ah)+camU*.95,x,mode==="home"?.8:won?.6:.1),y+(mode==="home"?(por?.15:.75):por?.75:.8),-ah);if(cam.aspect>1.1&&mode!=="play"&&mode!=="roll")look.x-=mode==="home"?1.5:1.2;cam.lookAt(look);cam.rotateZ(-vu*.004);sky.position.copy(cam.position);
  if(ac&&eng){const on=mode==="play"||mode==="roll",t=ac.currentTime,f=38+v*4.6;eng.o.frequency.setTargetAtTime(f,t,.08);eng.o2.frequency.setTargetAtTime(f*.502,t,.08);eng.gain.setTargetAtTime(on?.03:0,t,.12);gr.gain.setTargetAtTime(on?v*.011:0,t,.12);if(on&&Math.random()<v*.035)tone(1700+Math.random()*1500,1200,.05,.012+Math.random()*.022,"triangle")}}
 const mix=(a,b,t)=>a+(b-a)*t;window.__fr={get g(){return g},get mode(){return mode},R,step:n=>{for(let i=0;i<n;i++)tickGame(1/60);R.render(scene,cam)},info:()=>({tri:R.info.render.triangles,calls:R.info.render.calls,pr,lite})};
-setMute();bestTxt();R.compile(scene,cam);const b=$("start");b.disabled=false;b.textContent="출발하기";requestAnimationFrame(frame);
+setMute();bestTxt();R.compile(scene,cam);const b=$("start");b.disabled=false;b.textContent="출발하기";requestAnimationFrame(t=>{frame(t);$("cover")?.classList.add("off")});
