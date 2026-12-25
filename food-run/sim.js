@@ -21,7 +21,7 @@ export function step(g,dt,target){
   g.v+=clamp(want-g.v,-14*dt,6*dt);const ps=g.s;g.s+=g.v*dt;
   target=clamp(target,-EDGE,EDGE);const vu=clamp((target-g.u)*9,-5.4,5.4);g.vu+=(vu-g.vu)*Math.min(1,dt*14);g.u=clamp(g.u+g.vu*dt,-EDGE,EDGE);
   for(const w of g.rows)if(!w.on&&w.s-g.s<mix(25,22,p)){w.on=true;
-    // 첫 음식은 차가 지금 달리는 줄을 노린다(빠져나갈 길은 늘 남긴다)
+    // 첫 음식은 카트가 지금 달리는 줄을 노린다(빠져나갈 길은 늘 남긴다)
     if(w.items[0]&&Math.abs(g.u-w.safe)>VAN+w.items[0].r+.16&&w.items.every((q,i)=>!i||Math.abs(q.u-g.u)>q.r+w.items[0].r+.05))w.items[0].u=g.u;
     w.items.forEach((q,i)=>{g.foods.push({...q,s:w.s+q.ds,delay:i*.16,h:15,vh:-3,land:false,age:0,passed:false,hit:false,id:g.foods.length});});g.ev.push(["fall"])}
   for(const f of g.foods){
