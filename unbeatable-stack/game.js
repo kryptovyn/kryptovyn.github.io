@@ -6,7 +6,7 @@ import * as THREE from './vendor/three.module.min.js'
 import { stageOf, poolOf, newOf, TYPES, Sim, localBounds, dropRange, ANGLES, makeRng, DT } from './sim.js'
 import { bodyMat, dress, replaces, kitchen } from './look.js'
 import { offer, choosePlace, chooseGive } from './ai.js'
-import { BOSS, BOSS_STAGE, shelfAt } from './boss.js'
+import { BOSS, BOSS_STAGE, shelfAt, levelFor } from './boss.js'
 import { TEXT, LANGS, pickLang } from './lang.js'
 import { distractor } from './distract.js'
 import { Thinker } from './think.js'
@@ -627,7 +627,8 @@ function wait(dt, job, minT, maxT, onGhost, least = 0) {
 }
 
 // ---------------------------------------------------------------- match flow
-const think = (kind, more) => thinker.start({ kind, stage, objs: M.objs, turn: M.turn, level: BOSS, seed: M.rng.int(1e9) + 1, ...more })
+let rolls = 0 // what this device got through on the AI's last turn
+const think = (kind, more) => thinker.start({ kind, stage, objs: M.objs, turn: M.turn, level: levelFor(rolls), seed: M.rng.int(1e9) + 1, ...more })
 const poolAt = (turn) => poolOf({ id: shelfAt(turn) })
 function startMatch() {
   audioInit(); thinker.clear(); matchStart()
@@ -826,7 +827,7 @@ function update(dt) {
     const done = wait(dt, M.job, 1.3, 3.5, (g) => { M.aiX = g.x; M.aiAi = g.ai }, SLOW_LEAST)
     if (M.shown !== M.job.count) { M.shown = M.job.count; setTurn('ai', true, M.shown) }
     if (done) {
-      const o = M.job.out; M.tried += M.job.count
+      const o = M.job.out; M.tried += M.job.count; rolls = M.job.hurried ? M.job.count : 0
       phase = 'aiMove'; M.tw = 0; M.from = { x: held.group.position.x, a: held.group.rotation.z }
       M.drop = { by: 'ai', type: M.aiType, x: o.x, ai: o.ai, from: heldY(M.aiType, o.x, o.ai) }
       thinkGive({ type: M.aiType, x: o.x, ai: o.ai, by: 'ai' })

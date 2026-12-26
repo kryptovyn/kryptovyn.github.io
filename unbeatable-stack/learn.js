@@ -5,7 +5,7 @@
 import { TYPES, TYPE_KEYS, fixturePoints, localBounds, windAt } from './sim.js'
 
 export const FEAT_VERSION = 1
-const BIN = 0.04, X0 = -4.5, NB = 225 // height profile bins over [-4.5, 4.5]
+export const BIN = 0.04, X0 = -4.5, NB = 225 // height profile bins over [-4.5, 4.5]
 const binX = (i) => X0 + (i + 0.5) * BIN
 
 // ---------------------------------------------------------------- geometry
@@ -34,7 +34,7 @@ function edgeAt(sh, x, up) {
   }
   return v
 }
-function edgeOf(shapes, x, up) {
+export function edgeOf(shapes, x, up) {
   let v = NaN
   for (const sh of shapes) { const y = edgeAt(sh, x, up); if (y === y && (v !== v || (up ? y > v : y < v))) v = y }
   return v
@@ -56,7 +56,7 @@ export function massOf(type) {
 }
 // The object at angle index ai around (0, 0), as sim.add places its parts; plus its own flat-bottom width.
 const relCache = {}
-function relOf(type, ai) {
+export function relOf(type, ai) {
   const key = type + ai
   if (relCache[key]) return relCache[key]
   const t = TYPES[type], a = ai * Math.PI * 2 / 8, c = Math.cos(a), s = Math.sin(a)
@@ -69,7 +69,7 @@ function relOf(type, ai) {
 
 // ---------------------------------------------------------------- the tower, once per decision
 export function towerInfo(stage, objs, turn) {
-  const H = new Float64Array(NB), half = stage.baseW / 2
+  const H = new Float64Array(NB), O = new Array(NB).fill(''), half = stage.baseW / 2
   for (let i = 0; i < NB; i++) H[i] = Math.abs(binX(i)) <= half ? 0 : -Infinity
   let M = 0, MX = 0, top = 0, bL = Infinity, bR = -Infinity
   for (const o of objs) {
@@ -79,13 +79,13 @@ export function towerInfo(stage, objs, turn) {
       const [x0, x1] = xRange(sh)
       for (let i = Math.max(0, Math.ceil((x0 - X0) / BIN - 0.5)); i < NB && binX(i) <= x1; i++) {
         const y = edgeAt(sh, binX(i), true)
-        if (y === y && y > H[i]) H[i] = y
+        if (y === y && y > H[i]) { H[i] = y; O[i] = o.type }
       }
       if (minY(sh) < 0.05) { bL = Math.min(bL, x0); bR = Math.max(bR, x1) }
       top = Math.max(top, sh.c ? sh.y + sh.r : Math.max(...sh.pts.map((p) => p[1])))
     }
   }
-  return { stage, turn, H, M, MX, top, bL, bR, n: objs.length, wind: windAt(stage, turn) }
+  return { stage, turn, H, O, M, MX, top, bL, bR, n: objs.length, wind: windAt(stage, turn) }
 }
 
 // ---------------------------------------------------------------- features of one candidate drop

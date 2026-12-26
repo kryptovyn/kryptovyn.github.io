@@ -6,11 +6,21 @@
 import { trial, stageOf, ANGLES } from './sim.js'
 import { candidates, score } from './ai.js'
 
+// Trained networks can be plugged in here to measure them (tools/boss_duel.mjs); the game itself runs on physics alone.
+const nets = { spots: null, room: null }
+export const setNets = (n) => Object.assign(nets, n)
+const roomReady = () => !!nets.room, ballRoom = (...a) => nets.room(...a), spotsReady = () => !!nets.spots, pickSpots = (...a) => nets.spots(...a)
+
 // n: drops tested for itself · top: how many of the standing ones are looked at one turn further · m: drops per object there
 // h: how many spots the player is thought to try · w: weight of its own next turn · give: drops per offered object
 // risk: how many of the towers the player could leave are tried with a round thing · tip: how much a tower with no balance left counts against a spot
+// fair: rounds of the short look every standing spot gets first · ball: weight of 'no room left for a ball' as the network sees it (value.js)
 // all: it looks through every object in play for the one to hand over (not 3 random ones), so one object without a place is enough
-export const BOSS = { n: 48, top: 6, m: 6, h: 4, w: 3, give: 32, risk: 14, tip: 0, all: true, noise: 0 }
+export const BOSS = { n: 48, top: 6, m: 6, h: 4, w: 3, give: 32, risk: 14, tip: 0, all: true, fair: 0, ball: 0, noise: 0 }
+// A device that gets through only this many roll-outs before it has to answer compares its spots evenly first (fair):
+// 300 roll-outs 273 -> 286 of 300 won, 600 no difference, 1000 worse (BALANCE.md).
+export const SLOW_ROLLS = 450
+export const levelFor = (rolls) => rolls && rolls <= SLOW_ROLLS ? { ...BOSS, fair: 4 } : BOSS
 // The one place it is played on: fixed physics, only the scenery and the pool of objects change (game.js).
 export const BOSS_STAGE = { ...stageOf(6), g: -10, baseW: 3.0, wind: 0 }
 // Objects in play after `turn` drops: one more shelf of objects every two rounds.
@@ -27,10 +37,12 @@ export function worstOf3(list) {
   return e
 }
 // Yields {c} per roll-out ({c, look} for the player's side); enough() = answer now with the best so far. Returns {x, ai, best, tested}.
+// where to test: the spots the trained network trusts most out of ten times as many (prior.js), or anywhere when it is not loaded
+const spotsFor = (stage, objs, turn, type, n, rng, level) => level.spots !== false && spotsReady() ? pickSpots(stage, objs, turn, type, candidates(stage, objs, n * 10, rng), n, rng) : candidates(stage, objs, n, rng)
 export function* bossPlace(stage, objs, turn, type, pool, level, rng, by = 'ai', enough = () => false) {
   const mid = midOf(objs), cands = [], ahead = { ...stage, lite: true }
   const test = function* (n, near) {
-    for (const c of near || candidates(stage, objs, n, rng)) { c.res = trial(stage, objs, turn, type, c.x, c.ai, by); c.score = score(c.res, c, mid); cands.push(c); yield { c }; if (enough() && (cands.length >= 2 * level.n || cands.some((d) => !d.res.fallen))) return }
+    for (const c of near || spotsFor(stage, objs, turn, type, n, rng, level)) { c.res = trial(stage, objs, turn, type, c.x, c.ai, by); c.score = score(c.res, c, mid); cands.push(c); yield { c }; if (enough() && (cands.length >= 2 * level.n || cands.some((d) => !d.res.fallen))) return }
   }
   yield* test(level.n)
   // nothing stands yet: keep looking before giving up
@@ -44,6 +56,32 @@ export function* bossPlace(stage, objs, turn, type, pool, level, rng, by = 'ai',
   // the steadiest one, then spread over the rest so different kinds of spots get looked at
   const look = [], T = Math.min(level.top, ok.length)
   for (let i = 0; i < T; i++) look.push(ok[Math.floor(i * ok.length / T)])
+  // A slow phone runs out of time after one spot looked at closely, and then nothing was compared. So first every spot gets
+  // the same short look, one drop of each object at a time, and the worse half is dropped after two rounds.
+  let quickBest = null, deep = 0
+  if (level.fair) {
+    let live = look.map((c) => ({ c, falls: pool.map(() => 0), n: 0, all: 0, stood: [] }))
+    const rate = (l) => {
+      const mean = (l.all + 0.5) / (l.n * pool.length + 1), f = l.falls.map((q) => (q + 2 * mean) / (l.n + 2)), hard = Math.max(...f.map((q) => Math.pow(q, level.h)))
+      let lose = worstOf3(f.map((q) => Math.pow(q, level.h * 4)))
+      if (level.ball && roomReady() && l.stood.length) {
+        const room = l.stood.map((q) => q.room ??= ballRoom(q.objs, turn + 2, q.balance)).sort((a, b) => a - b), k = Math.max(1, Math.ceil(room.length / 3))
+        lose = Math.max(lose, level.ball * Math.max(0, 1 - room.slice(0, k).reduce((a, b) => a + b, 0) / k / 0.3))
+      }
+      return hard - level.w * (1 - hard) * lose + 0.02 * Math.max(-1, l.c.score)
+    }
+    quick: for (let q = 0; q < level.fair; q++) {
+      for (const l of live) {
+        const drops = candidates(stage, l.c.res.objs, pool.length, rng); for (let i = drops.length - 1; i > 0; i--) { const j = rng.int(i + 1);[drops[i], drops[j]] = [drops[j], drops[i]] }
+        const got = []
+        for (const [i, t] of pool.entries()) { got.push(trial(ahead, l.c.res.objs, turn + 1, t, drops[i].x, drops[i].ai, 'human')); yield { c: l.c, look: true }; if (enough()) break quick }
+        got.forEach((g, i) => { if (g.fallen) { l.falls[i]++; l.all++ } else l.stood.push(g) }); l.n++
+      }
+      if (q % 2 && live.length > 2) live = live.sort((a, b) => rate(b) - rate(a)).slice(0, Math.ceil(live.length / 2))
+    }
+    const seen = Math.max(...live.map((l) => l.n)), done = live.filter((l) => l.n === seen && seen)
+    for (const l of done) { l.v = rate(l); if (!quickBest || l.v > quickBest.v) quickBest = l }
+  }
   let best = null
   search: for (const c of look) {
     const hard = [], dead = [], stood = []
@@ -71,11 +109,18 @@ export function* bossPlace(stage, objs, turn, type, pool, level, rng, by = 'ai',
       }
       lose = (1 - win) * Math.max(worstOf3(dead), none)
     }
+    // Lost matches end with a ball and no place for it: a trained network looks at every tower the player could leave.
+    if (level.ball && roomReady() && stood.length) {
+      const room = stood.map((r) => ballRoom(r.objs, turn + 2, r.balance)).sort((a, b) => a - b), k = Math.max(1, Math.ceil(room.length / 3))
+      lose = Math.max(lose, (1 - win) * level.ball * Math.max(0, 1 - room.slice(0, k).reduce((a, b) => a + b, 0) / k / 0.3))
+    }
     // Standing is not enough: a pile whose weight sits at the edge of its support goes over with the next thing put on it.
     if (level.tip && stood.length) lose += (1 - win) * level.tip * stood.reduce((a, r) => a + Math.max(0, 1 - r.balance / 0.12), 0) / stood.length
     c.value = win - level.w * lose + 0.02 * Math.max(-1, c.score)
     if (!best || c.value > best.value) best = c
+    deep++
   }
+  if (quickBest && deep < Math.min(3, look.length)) best = quickBest.c
   if (!best) best = ok[0]
   return { x: best.x, ai: best.ai, best, tested: cands }
 }
