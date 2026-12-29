@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="build" content="8e58e40">
 <title>Mochi Baseball</title>
+<meta name="description" content="Mochi Baseball is a free 3D baseball game you play in the browser: three innings, tap in time to bat, then choose a pitch and aim it when you are on the mound.">
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css?v=8e58e40">
 <link rel="modulepreload" href="vendor/three.module.min.js?v=8e58e40">
@@ -55,7 +56,7 @@
 <div id="card" class="hide"><b id="cardTitle"></b><small id="cardSub"></small><span class="cline" id="cardLine"></span><span class="ckey" id="cardKey"></span><span class="ctap" id="cardTap"></span></div>
 
 <section id="title" class="screen hide">
-  <div class="mapTop"><div class="logo">MOCHI<br><span>BASEBALL</span></div><div class="starBox"><i class="starIco"></i><b id="starTotal">0</b><i class="starIco gold"></i><b id="goldTotal">0</b></div><button class="round" id="rankBtn" aria-label="Ranking"><svg class="ico" viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0z M7 5H3.5a3.5 3.5 0 0 0 4 4.4 M17 5h3.5a3.5 3.5 0 0 1-4 4.4 M12 13v4 M8 20.5h8 M9.5 17h5v3.5h-5z"/></svg></button><button class="round" id="goalBtn" aria-label="Goals"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z M8 8.5l1.6 1.6 3-3 M8 15l1.6 1.6 3-3 M14.5 9h2 M14.5 15.5h2"/></svg></button><button class="round" id="setBtn" aria-label="Settings"><span class="ico-gear"></span></button></div>
+  <div class="mapTop"><h1 class="logo" style="margin-block:0;font-weight:inherit">MOCHI<br><span>BASEBALL</span></h1><div class="starBox"><i class="starIco"></i><b id="starTotal">0</b><i class="starIco gold"></i><b id="goldTotal">0</b></div><button class="round" id="rankBtn" aria-label="Ranking"><svg class="ico" viewBox="0 0 24 24"><path d="M7 3h10v5a5 5 0 0 1-10 0z M7 5H3.5a3.5 3.5 0 0 0 4 4.4 M17 5h3.5a3.5 3.5 0 0 1-4 4.4 M12 13v4 M8 20.5h8 M9.5 17h5v3.5h-5z"/></svg></button><button class="round" id="goalBtn" aria-label="Goals"><svg class="ico" viewBox="0 0 24 24"><path d="M5 3.5h14v17H5z M8 8.5l1.6 1.6 3-3 M8 15l1.6 1.6 3-3 M14.5 9h2 M14.5 15.5h2"/></svg></button><button class="round" id="setBtn" aria-label="Settings"><span class="ico-gear"></span></button></div>
   <div class="tierRow" id="tierRow"></div>
   <div id="mapScroll"><div id="map"></div></div>
   <div class="mapBar"><div class="sel" id="sel"></div><div class="mbBtns"><button class="sub trGo" id="trBtn"><span id="trBtnT"></span><span class="cn"><i class="coin"></i><b id="trBtnC">0</b></span></button><button class="go" id="playBtn"></button></div></div>
