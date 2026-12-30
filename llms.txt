@@ -16,7 +16,7 @@
 - [Claw Pop](https://kryptovyn.github.io/games/claw.html): 새벽 3시, 뽑기방에 갇혔다. 플레이 https://playgama.ai/play/ny4y672bgn55pk
 - [Gulp Town](https://kryptovyn.github.io/games/gulp.html): 구멍 하나로 마을을 통째로. 플레이 https://playgama.ai/play/rp5hg7v2xbxrec
 - [Snowball Bear](https://kryptovyn.github.io/games/snow.html): 눈덩이 굴려 마을에서 제일 큰 눈사람. 플레이 https://playgama.ai/play/rdtskf6x3lowde
-- [Squeeze Lift](https://kryptovyn.github.io/games/squeeze.html): 문 닫히기 전에 다 태워. 플레이 https://playgama.ai/play/6ucj7qs4r2pgpw
+- [Squeeze Lift](https://kryptovyn.github.io/games/squeeze.html): 문 닫히기 전에 다 태워. 플레이 https://kryptovyn.github.io/squeeze-lift/
 - [AI Invasion](https://kryptovyn.github.io/games/melt.html): 레이저로 세계 도시를 녹여라. 플레이 https://playgama.ai/play/kkguhmxusq3gz5
 - [Night Market Tycoon: Baekho Pocha](https://kryptovyn.github.io/games/pocha.html): 백호가 밤 골목에서 포장마차를 연다. 플레이 https://playgama.ai/play/bgsvq4druc36jg
 - [+99 Sword Up](https://kryptovyn.github.io/games/sword.html): 버튼 하나로 칼을 +99까지. 플레이 https://playgama.ai/play/devc6h5w6yqknp
