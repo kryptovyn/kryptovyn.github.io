@@ -1,0 +1,35 @@
+// 프로필 · 저장 슬롯 3개 · 저장 옮기기 · 이 슬롯 저장 삭제(2D profiles.gd · save_move.gd · records.gd profile)
+import {lo} from './lang.js'
+const T={ko:{prof:'프로필',hint:'이름 입력',power:'장비 전투력',time:'최고 시간',kills:'최다 처치',stage:'최고 단계',runs:'플레이 횟수',title:'칭호',slots:'저장 슬롯',slot:'슬롯 %d',empty:'빈 슬롯',use:'선택',inuse:'사용 중',del:'삭제',sure:'정말 삭제?',items:'아이템 %d개',best:'최고 기록 %s',move:'저장 옮기기 (다른 기기)',mine:'내 저장 코드',copy:'복사',copied:'복사 완료',fsave:'파일로 저장',fload:'파일 불러오기',other:'다른 기기의 코드',paste:'여기에 붙여넣기',load:'불러오기',bad:'잘못된 저장 코드',bug:'버그 신고용 정보 복사',reset:'이 슬롯의 저장 데이터 삭제',close:'닫기'},
+en:{prof:'Profile',hint:'Pick a name',power:'Gear power',time:'Best time',kills:'Most kills',stage:'Top stage',runs:'Runs played',title:'Title',slots:'Save slots',slot:'Slot %d',empty:'Empty slot',use:'Select',inuse:'In use',del:'Delete',sure:'Really delete?',items:'Items: %d',best:'Best time %s',move:'Move save to another device',mine:'My save code',copy:'Copy',copied:'Copied',fsave:'Save to file',fload:'Load file',other:'Code from another device',paste:'Paste here',load:'Load',bad:'That is not a save code',bug:'Copy info for a bug report',reset:'Delete progress (this slot)',close:'Close'}}
+const HEAD='MD3SAVE1:',num=n=>Math.floor(n||0).toLocaleString('en-US'),mm=s=>`${String(s/60|0).padStart(2,'0')}:${String((s|0)%60).padStart(2,'0')}`,esc=s=>String(s).replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`)
+export const enc=o=>{let b='';for(const c of new TextEncoder().encode(JSON.stringify(o)))b+=String.fromCharCode(c);return HEAD+btoa(b)}
+export function dec(s){try{s=String(s).replace(/\s/g,'');if(!s.startsWith(HEAD))return null;const o=JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(s.slice(HEAD.length)),c=>c.charCodeAt(0)))),r={};for(const n of[1,2,3]){const d=o?.slots?.[n];if(!d||typeof d!=='object')continue;r[n]={};for(const k in d)if(typeof d[k]==='string')r[n][k]=d[k];if(r[n].save)JSON.parse(r[n].save);if(r[n].meta)JSON.parse(r[n].meta)}return Object.keys(r).length?r:null}catch{return null}}
+lo(T)
+export function makeProfile(o){const {P,GR,BG,au,L}=o,S=GR.S,t=k=>T[L()?'en':'ko'][k],f=(k,v)=>t(k).replace(/%[ds]/,v)
+const box=document.createElement('div');box.id='pf';box.innerHTML='<div class="pan"></div>';document.body.append(box);const pan=box.firstChild
+let view='',sure=0,msg=''
+const btn=(a,x,c='')=>`<button data-p="${a}" class="${c}">${x}</button>`
+const peek=n=>{const d=P.slotData(n);let s={},m={};try{s=JSON.parse(d.save||'{}');m=JSON.parse(d.meta||'{}')}catch{}return{has:!!(d.save||d.meta),gold:s.gold||0,items:Object.values(s.chars||s.c||{}).reduce((a,c)=>a+(c?.bag?.length||0),0)+(s.stash?.length||0),best:Math.max(0,...Object.values(m.best||{}).map(b=>b?.t||0)),runs:m.tot?.runs||0}}
+const V={main(){const own=o.faces(),cur=S.face&&own.includes(S.face)?S.face:o.form();return`<h3>${t('prof')}</h3><div class="pt"><canvas data-f="${cur}" width="128" height="128"></canvas><input id="pn" maxlength="14" placeholder="${t('hint')}" value="${esc(S.nick||'')}"></div><div class="pf">${own.map(k=>`<button data-p="face:${k}" class="${k===cur?'on':''}"><canvas data-f="${k}" width="128" height="128"></canvas></button>`).join('')}</div><dl>${[['power',num(o.power())],['time',mm(o.best.t())],['kills',num(o.best.k())],['stage',num(o.best.s())],['runs',num(S.tot.runs)],['title',o.title()||'-']].map(([k,v])=>`<dt>${t(k)}</dt><dd>${v}</dd>`).join('')}</dl><div class="row">${btn('slots',t('slots'))}${btn('close',t('close'),'go')}</div>`},
+slots(){return`<h3>${t('slots')}</h3><div class="sl">${[1,2,3].map(n=>{const d=peek(n),c=n===P.slot;return`<div class="${c?'on':''}"><b>${f('slot',n)}</b><p>${d.has?`${o.ic('ui_coin')}${num(d.gold)}<br>${f('items',d.items)}${d.best?`<br>${f('best',mm(d.best))}`:''}`:t('empty')}</p><div>${c?`<button disabled>${t('inuse')}</button>`:btn('use:'+n,t('use'),'go')}<button data-p="del:${n}" class="bad" ${d.has?'':'disabled'}>${sure===n?t('sure'):t('del')}</button></div></div>`}).join('')}</div><div class="row">${btn('close',t('close'),'go')}</div>`},
+move(){return`<h3>${t('move')}</h3><h4>${t('mine')}</h4><textarea readonly id="mc">${enc({slots:P.allSlots()})}</textarea><div class="row">${btn('copy',msg==='c'?t('copied'):t('copy'),'go')}${btn('fsave',t('fsave'))}</div><h4>${t('other')}</h4><textarea id="oc" placeholder="${t('paste')}"></textarea>${msg==='b'?`<p class="er">${t('bad')}</p>`:''}<div class="row">${btn('load',t('load'),'go')}${btn('fload',t('fload'))}</div><div class="row">${btn('close',t('close'))}</div>`}}
+function draw(){pan.className='pan '+view;pan.innerHTML=V[view]();pan.querySelectorAll('canvas').forEach(c=>{const s=o.pic(c.dataset.f);if(s)c.getContext('2d').drawImage(s,0,0,128,128)});const n=pan.querySelector('#pn');if(n)n.onchange=()=>{S.nick=n.value.trim().slice(0,14);GR.save()}}
+const copy=async s=>{try{await navigator.clipboard.writeText(s)}catch{const a=document.createElement('textarea');a.value=s;box.append(a);a.select();try{document.execCommand('copy')}catch{}a.remove()}}
+const bring=s=>{const d=dec(s);if(!d){msg='b';const v=s;draw();const q=pan.querySelector('#oc');if(q&&v.length<5e5)q.value=v;return}P.putSlots(d)}
+box.addEventListener('keydown',e=>e.stopPropagation());box.addEventListener('click',async e=>{const b=e.target.closest('[data-p]');if(!b||b.disabled)return;au.ui();const [a,v]=b.dataset.p.split(':');if(a!=='del')sure=0
+if(a==='close')return box.classList.remove('on');if(a==='slots')view='slots';if(a==='face'){S.face=v;GR.save()}
+if(a==='use')return P.useSlot(+v);if(a==='del'){if(sure!==+v)sure=+v;else{sure=0;P.dropSlot(+v);if(+v===P.slot)return}}
+if(a==='copy'){await copy(pan.querySelector('#mc').value);msg='c'}
+if(a==='fsave'){const u=URL.createObjectURL(new Blob([pan.querySelector('#mc').value],{type:'text/plain'})),l=document.createElement('a');l.href=u;l.download='mythic-drop-3d-save.txt';l.click();setTimeout(()=>URL.revokeObjectURL(u),4000);return}
+if(a==='load')return bring(pan.querySelector('#oc').value)
+if(a==='fload'){const i=document.createElement('input');i.type='file';i.accept='.txt,text/plain';i.onchange=async()=>i.files[0]&&bring(await i.files[0].text());i.click();return}
+draw()})
+// 설정 창의 줄: 프로필, 저장 옮기기, 버그 신고 정보, 맨 아래 저장 삭제(두 번 눌러야 지워짐)
+const host=document.querySelector('#tuta').parentElement,rows={};for(const k of['prof','move','bug','reset']){const p=document.createElement('p'),b=document.createElement('button');b.className='wide'+(k==='reset'?' bad':'');p.append(b);(rows.last||host).after(p);rows.last=p;rows[k]=b}
+let armed=0;const label=()=>{for(const k of['prof','move','bug','reset'])rows[k].textContent=t(k);armed=0}
+const open=v=>{view=v;msg='';sure=0;draw();box.classList.add('on')}
+rows.prof.onclick=()=>{au.ui();open('main')};rows.move.onclick=()=>{au.ui();GR.save();BG.save();open('move')}
+rows.bug.onclick=async()=>{au.ui();await copy(o.report());rows.bug.textContent=t('copied')}
+rows.reset.onclick=()=>{au.ui();if(!armed){armed=1;rows.reset.textContent=t('sure');return}P.dropSlot(P.slot)}
+return{open,label,close:()=>box.classList.remove('on'),get on(){return box.classList.contains('on')}}}
