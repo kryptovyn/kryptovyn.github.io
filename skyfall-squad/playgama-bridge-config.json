@@ -1,0 +1,32 @@
+{
+	"$schema": "https://bridge.playgama.com/v2/stable/schema.json",
+	"advertisement": {
+		"interstitial": {
+			"preloadOnStart": true
+		},
+		"rewarded": {
+			"preloadOnStart": false
+		},
+		"useBuiltInErrorPopup": true,
+		"backfillId": ""
+	},
+	"payments": [],
+	"saas": {
+		"publicToken": "cmw4chc9z0jjwha0hdfh1xuti",
+		"leaderboards": {
+			"platforms": [
+				"playgama",
+				"qa_tool"
+			]
+		}
+	},
+	"leaderboards": [
+		{
+			"id": "best_score"
+		},
+		{
+			"id": "sky_highest"
+		}
+	],
+	"sendAnalyticsEvents": true
+}

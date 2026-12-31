@@ -1,0 +1,176 @@
+html,body{margin:0;height:100%;overflow:hidden;background:#1a1636;touch-action:none;user-select:none;-webkit-user-select:none;font-family:'Segoe UI','Malgun Gothic','Apple SD Gothic Neo','Yu Gothic UI','Meiryo','Hiragino Sans','Microsoft YaHei','PingFang SC','Noto Sans CJK JP',system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.screen{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:auto;padding:16px;box-sizing:border-box;color:#fff;text-align:center}
+.hide{display:none!important}
+#cards,#over,#pause{background:rgba(26,18,60,.55)}
+#shop,#panel{background:rgba(26,18,60,.9)}
+h1{margin:0;font-size:clamp(40px,9vh,72px);line-height:1;color:#fff;-webkit-text-stroke:7px #2a1d55;paint-order:stroke fill;letter-spacing:1px;word-break:keep-all}
+h2{margin:0;font-size:clamp(30px,6vh,48px);-webkit-text-stroke:6px #2a1d55;paint-order:stroke fill}
+button{pointer-events:auto;font:inherit;font-weight:800;font-size:22px;min-height:56px;min-width:150px;padding:8px 24px;border:4px solid #2a1d55;border-radius:18px;background:#fff;color:#2a1d55;box-shadow:0 5px 0 #2a1d55;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 2px 0 #2a1d55}
+button.big{font-size:28px;min-width:220px;min-height:68px;background:#ffd34d}
+button.corner{position:absolute;top:max(12px,env(safe-area-inset-top));right:12px;min-width:56px;width:56px;height:56px;padding:0;font-size:24px;border-radius:50%}
+#pauseBtn{pointer-events:auto}
+#heroes{display:grid;grid-template-columns:repeat(3,96px);gap:10px}
+.hero{width:96px;height:104px;border:4px solid #2a1d55;border-radius:18px;background:rgba(255,255,255,.88);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer;box-sizing:border-box;padding-bottom:4px;font-size:13px;font-weight:800;color:#2a1d55}
+.hero img{width:70px;height:70px;object-fit:contain}
+.hero.on{background:#ffd34d;transform:scale(1.06)}
+#heroInfo{min-height:28px;font-size:19px;font-weight:700;-webkit-text-stroke:4px #2a1d55;paint-order:stroke fill}
+#cSub{font-size:20px;-webkit-text-stroke:4px #2a1d55;paint-order:stroke fill}
+#cardRow{display:flex;gap:12px;justify-content:center}
+.card{width:150px;min-height:200px;border:4px solid #2a1d55;border-radius:20px;background:#fff;color:#2a1d55;display:flex;flex-direction:column;align-items:center;gap:6px;padding:12px 8px;box-sizing:border-box;cursor:pointer;box-shadow:0 6px 0 #2a1d55;animation:pop .35s ease-out backwards}
+.card:nth-child(2){animation-delay:.08s}.card:nth-child(3){animation-delay:.16s}
+.card .ic{width:72px;height:72px}
+.card .ic img{width:72px;height:72px;object-fit:contain}
+.card b{font-size:20px}.card span{font-size:16px;line-height:1.2}.card i{font-style:normal;font-size:14px;font-weight:800;color:#8a5a00;background:#ffe9a8;border-radius:10px;padding:1px 8px}
+@keyframes pop{from{transform:scale(.6) translateY(30px);opacity:0}}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px 22px;font-size:20px;-webkit-text-stroke:4px #2a1d55;paint-order:stroke fill}
+.stats div{display:flex;flex-direction:column}.stats b{font-size:32px}
+#sRows,#pRows,.sCol{display:flex;flex-direction:column;gap:10px;min-width:280px}
+#pRows{margin-bottom:6px;background:rgba(26,18,60,.88);border:3px solid #2a1d55;border-radius:18px;padding:12px 16px;box-shadow:0 6px 0 rgba(0,0,0,.25)}
+.vol{display:flex;align-items:center;gap:8px}
+.vol input{width:150px;height:36px;accent-color:#ffcf3f;cursor:pointer}
+.vol b{min-width:34px;text-align:right;font-size:18px}
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.langs button{min-height:44px;font-size:17px;-webkit-text-stroke:0;padding:4px 6px}
+.langs button.on{background:#ffcf3f;color:#2a1d55;box-shadow:0 0 0 3px #fff inset}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:20px;font-weight:700;-webkit-text-stroke:4px #2a1d55;paint-order:stroke fill}
+.row button{min-width:110px;font-size:18px;min-height:48px;-webkit-text-stroke:0}
+@media (max-height:620px){#heroes{grid-template-columns:repeat(3,80px)}.hero{width:80px;height:86px}.hero img{width:56px;height:56px}.card{min-height:170px}}
+
+.card .tx{display:flex;flex-direction:column;gap:6px;align-items:center}
+/* phone portrait: three wide cards stacked, icon on the left */
+@media (max-aspect-ratio:3/4){
+#cardRow{flex-direction:column;width:min(100%,420px)}
+.card{width:100%;min-height:104px;flex-direction:row;text-align:left;gap:14px;padding:12px 16px}
+.card .ic{flex:none}.card .tx{display:flex;flex-direction:column;gap:4px;align-items:flex-start}
+.card b{font-size:23px}.card span{font-size:17px}
+}
+
+.btns{display:flex;gap:12px;align-items:center}
+#shopBtn{position:relative;white-space:nowrap;display:flex;align-items:center;gap:6px;min-width:0;min-height:68px;padding:6px 16px}
+#shopBtn img{width:44px;height:44px}
+#shopBtn.dot::after{content:'';position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;background:#ff4d5e;border:3px solid #2a1d55}
+.chip{display:flex;align-items:center;gap:6px;background:rgba(42,29,85,.85);border:3px solid #2a1d55;border-radius:30px;padding:4px 16px 4px 6px;color:#ffd34d;font-size:24px;font-weight:900}
+.chip img{width:40px;height:40px}
+#gold{position:absolute;top:max(14px,env(safe-area-inset-top));left:12px}
+.hero{position:relative}
+.hero.locked>img:first-child{filter:grayscale(1) brightness(.75)}
+.hero .lock{position:absolute;top:14px;width:40px!important;height:40px!important}
+.hero .price{display:flex;align-items:center;gap:2px;font-size:15px}
+.hero .price img{width:22px!important;height:22px!important}
+.hero.can{background:#fff3c4;animation:glow 1.2s ease-in-out infinite alternate}
+.hero.no{animation:no .3s}
+@keyframes glow{to{box-shadow:0 0 0 4px #ffd34d}}
+@keyframes no{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+#uRows{display:flex;flex-direction:column;gap:8px;width:min(100%,440px)}
+.urow{display:flex;align-items:center;gap:10px;background:#fff;border:4px solid #2a1d55;border-radius:18px;padding:6px 8px;color:#2a1d55;text-align:left}
+.urow>img{width:56px;height:56px;flex:none}
+.urow .ut{flex:1;display:flex;flex-direction:column;line-height:1.15}
+.urow .ut b{font-size:19px}.urow .ut span{font-size:15px}.urow .ut i{font-style:normal;font-size:13px;font-weight:800;color:#8a5a00}
+.urow .buy{min-width:96px;min-height:48px;padding:4px 10px;font-size:18px;display:flex;align-items:center;justify-content:center;gap:2px;background:#ddd}
+.urow .buy.can{background:#ffd34d}
+.urow .buy img{width:26px;height:26px}
+.earn{display:flex;flex-direction:column;align-items:center;font-size:20px;-webkit-text-stroke:4px #2a1d55;paint-order:stroke fill}
+.earn b{display:flex;align-items:center;gap:6px;font-size:40px;color:#ffd34d}.earn b img{width:44px;height:44px}
+.btns{max-width:100%}
+.btns button.big{min-width:0;flex:1 1 auto;padding:8px 22px}
+#shopBtn{font-size:20px;padding:6px 12px}
+#shopBtn img{width:38px;height:38px}
+.btns button.big{min-width:180px;flex:1 0 auto;font-size:30px}
+#shopBtn{font-size:17px;padding:6px 10px;gap:4px}
+#shopBtn img{width:34px;height:34px}
+body.adBanner .screen{padding-bottom:80px}
+body.fakeBanner::after{content:"BANNER 320x50";position:fixed;left:50%;bottom:0;transform:translateX(-50%);width:320px;height:50px;z-index:99;background:#888;color:#fff;display:flex;align-items:center;justify-content:center}
+/* landscape (body.wide): menus over the whole window */
+body.wide #heroes{grid-template-columns:repeat(6,86px)}
+body.wide .hero{width:86px;height:92px}.wide .hero img{width:60px;height:60px}
+body.wide h1{white-space:nowrap}
+body.wide #uRows{display:grid;grid-template-columns:1fr 1fr;width:min(100%,860px)}
+body.wide .stats{grid-template-columns:repeat(4,auto)}
+body.wide #cardRow{flex-direction:row;width:auto}
+body.wide .card{width:190px;flex-direction:column;text-align:center;min-height:0}
+body.wide .card .tx{align-items:center}
+@media (max-height:620px){
+.screen{gap:8px;padding:10px}
+h1{font-size:44px}h2{font-size:32px}
+button.big{min-height:54px;font-size:24px}
+button{min-height:48px}
+.row button{min-height:44px}
+#sRows{gap:6px}
+.urow{padding:4px 8px}.urow>img{width:44px;height:44px}
+.earn b{font-size:32px}.earn b img{width:36px;height:36px}
+}
+@media (max-height:620px){#shop .chip{position:absolute;top:10px;left:12px}
+#sRows{flex-direction:row;align-items:flex-start;gap:22px}.sCol{gap:6px;min-width:0}.langs{grid-template-columns:repeat(3,1fr)}.langs button{min-height:44px;font-size:15px}}
+
+#superBtn{position:absolute;right:12px;bottom:calc(46px + env(safe-area-inset-bottom));width:84px;height:84px;min-width:0;padding:0;border-radius:50%;background:#ffd34d;display:flex;align-items:center;justify-content:center;pointer-events:auto}
+#superBtn img{width:62px;height:62px}
+#superBtn b{position:absolute;right:-4px;top:-4px;min-width:30px;height:30px;border-radius:15px;background:#ff4d5e;color:#fff;border:3px solid #2a1d55;font-size:18px;line-height:24px;box-sizing:border-box}
+#superBtn.empty{filter:grayscale(1) brightness(.7)}
+#superBtn.empty b{background:#777}
+
+.card.r{border-color:#2f6fd6;box-shadow:0 6px 0 #2f6fd6;background:linear-gradient(#f2f7ff,#dceaff)}
+.card.r i{background:#cfe2ff;color:#1d4aa0}
+.card.l{border-color:#c98a00;box-shadow:0 6px 0 #c98a00,0 0 26px #ffd34d;background:linear-gradient(#fffbe6,#ffe9a8);animation:pop .35s ease-out backwards,legend 1s ease-in-out infinite alternate}
+.card.l i{background:#ffd34d;color:#5a3a00}
+@keyframes legend{to{box-shadow:0 6px 0 #c98a00,0 0 44px #ffd34d}}
+#skyRow{display:flex;align-items:center;gap:10px;font-size:24px;font-weight:900;color:#fff;-webkit-text-stroke:5px #2a1d55;paint-order:stroke fill}
+#skyRow button{min-width:56px;width:56px;padding:0;-webkit-text-stroke:0}
+#skyRow button:disabled{opacity:.35}
+#oSky{font-size:24px;font-weight:900;color:#ffd34d;-webkit-text-stroke:5px #2a1d55;paint-order:stroke fill;min-height:0}
+#oSky:empty{display:none}
+#helpBtn{position:absolute;left:12px;bottom:calc(46px + env(safe-area-inset-bottom));width:84px;height:84px;min-width:0;padding:0;border-radius:50%;background:#8fe3ff;display:flex;align-items:center;justify-content:center;pointer-events:auto;animation:helpPulse 1s ease-in-out infinite}
+#helpBtn img{width:46px;height:46px;margin:0 -9px}
+#helpBtn img+img{margin-top:14px}
+#helpBtn i{position:absolute;left:-4px;top:-4px;padding:0 6px;height:26px;border-radius:13px;background:#ffd34d;color:#2a1d55;border:3px solid #2a1d55;font:900 14px/20px sans-serif;font-style:normal;box-sizing:border-box}
+@keyframes helpPulse{50%{transform:scale(1.08)}}
+#helpBtn.gauge{animation:none;background:radial-gradient(circle,#4a3f80 63%,transparent 64%),conic-gradient(#8fe3ff var(--g,0deg),#2a1d55 0)}
+#helpBtn.gauge img{filter:grayscale(.8) brightness(.75)}
+#helpBtn.gauge i{display:none}
+#helpBtn.gauge.full{animation:helpPulse 1s ease-in-out infinite;box-shadow:0 0 18px 4px #8fe3ff}
+#helpBtn.gauge.full img{filter:none}
+/* lobby board on the title screen (PLAYBOOK 13): upright phone = under the title, 3 rows + mine, a button opens all 10;
+   wide screens = right side, all 10 + mine (Megabonk's first screen); the menu moves left so nothing sits under it */
+.lobby{width:min(100%,420px);box-sizing:border-box;padding:6px 8px 5px;border-radius:16px;background:rgba(42,29,85,.88);border:3px solid #2a1d55;color:#fff;text-align:left;pointer-events:auto}
+.lobbyHead{display:flex;align-items:center;gap:8px}
+.lobbyHead b{font-size:17px;color:#ffd34d;white-space:nowrap}
+.lobbyTabs{display:flex;gap:6px;flex:1;min-width:0}
+.lobbyTabs button{flex:1;min-width:0;min-height:44px;padding:2px 6px;font-size:15px;line-height:1.1;border-width:3px;border-radius:12px;box-shadow:0 3px 0 #2a1d55;background:#cfc8ee;overflow-wrap:normal;hyphens:auto;-webkit-hyphens:auto}
+.lobbyTabs button.on{background:#ffd34d}
+.lobbyMore{flex:none;min-width:44px;width:44px;min-height:44px;padding:0;border-radius:12px;background:rgba(255,255,255,.16);border:0;box-shadow:none}
+.lobbyMore i{display:inline-block;width:12px;height:12px;border-right:3px solid #fff;border-bottom:3px solid #fff;transform:translateY(-3px) rotate(45deg)}
+.lobby.open .lobbyMore i{transform:translateY(3px) rotate(-135deg)}
+.lobbyList{list-style:none;margin:4px 0 0;padding:0}
+.lobbyList li{display:flex;align-items:center;gap:8px;padding:1px 8px;font-size:15px;line-height:22px;font-weight:700;border-bottom:1px solid rgba(255,255,255,.12)}
+.lobbyList li i{width:24px;font-style:normal;color:#ffd34d;text-align:right}
+.lobbyList li span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lobbyList li.me{border:0;border-radius:10px;background:#ffd34d;color:#2a1d55}
+.lobbyList li.me i{color:#2a1d55}
+.lobbyList:not(.lobbyMe) li:nth-child(n+4){display:none}
+.lobby.open .lobbyList li:nth-child(n+4){display:flex}
+#rankBtn{right:80px}
+.lobby[data-me="3"] .lobbyMe,.lobby.open[data-me="10"] .lobbyMe,body.wide .lobby[data-me="10"] .lobbyMe{display:none}
+@media (max-height:700px){body:not(.wide) .lobby.open .lobbyList:not(.lobbyMe){max-height:118px;overflow-y:auto}body:not(.wide) #title:has(.lobby.open:not(.hide)) #heroInfo{display:none}}
+body.wide .lobby{position:absolute;right:14px;top:50%;transform:translateY(-50%);width:clamp(220px,25vw,330px)}
+body.wide .lobbyList:not(.lobbyMe) li:nth-child(n+4){display:flex}
+body.wide .lobbyMore{display:none}
+body.wide #title:has(#lobbyRank:not(.hide)){padding-right:calc(clamp(220px,25vw,330px) + 28px)}
+@media (max-height:500px){body.wide .lobby{top:calc(80px + env(safe-area-inset-top));transform:none;padding:4px 6px 3px}body.wide .lobbyList li{line-height:18px;font-size:13px}body.wide .lobbyHead b{display:none}body.wide .lobbyTabs button{font-size:13px}}
+/* upright phone with the board: a smaller title and hero cards; the open board folds the title and the weapon line away */
+body:not(.wide) #title:has(.lobby.open:not(.hide)) h1,body:not(.wide) #title:has(.lobby.open:not(.hide)) #heroInfo{display:none}
+@media (max-height:760px){body:not(.wide) #title:has(#lobbyRank:not(.hide)){gap:8px;padding-bottom:10px}body:not(.wide) #title:has(#lobbyRank:not(.hide)) h1{font-size:36px}body:not(.wide) #title:has(#lobbyRank:not(.hide)) #heroes{grid-template-columns:repeat(3,80px)}body:not(.wide) #title:has(#lobbyRank:not(.hide)) .hero{width:80px;height:86px}body:not(.wide) #title:has(#lobbyRank:not(.hide)) .hero img{width:56px;height:56px}}
+/* low, narrow landscape: six smaller hero cards fit left of the board */
+@media (max-height:500px) and (max-width:900px){body.wide #title:has(#lobbyRank:not(.hide)){padding-top:calc(66px + env(safe-area-inset-top));gap:6px}body.wide #title:has(#lobbyRank:not(.hide)) h1{font-size:38px}body.wide #title:has(#lobbyRank:not(.hide)) #heroes{grid-template-columns:repeat(6,58px);gap:6px}body.wide #title:has(#lobbyRank:not(.hide)) .hero{width:58px;height:66px;font-size:11px;border-width:3px;border-radius:14px}body.wide #title:has(#lobbyRank:not(.hide)) .hero img{width:42px;height:42px}body.wide #title:has(#lobbyRank:not(.hide)) .hero .lock{width:28px!important;height:28px!important;top:8px}body.wide #title:has(#lobbyRank:not(.hide)) .hero .price{font-size:12px}body.wide #title:has(#lobbyRank:not(.hide)) .hero .price img{width:16px!important;height:16px!important}}
+/* upright phone with the board: everything stays under the gold and settings chips; short screens drop the weapon line */
+body:not(.wide) #title:has(#lobbyRank:not(.hide)){padding-top:calc(76px + env(safe-area-inset-top))}
+@media (max-height:700px){body:not(.wide) #title:has(#lobbyRank:not(.hide)) #heroInfo{display:none}}
+@media (max-height:700px){body:not(.wide) #title:has(#lobbyRank:not(.hide)) #skyRow{font-size:19px;gap:6px;-webkit-text-stroke-width:4px}body:not(.wide) #title:has(#lobbyRank:not(.hide)) #skyRow button{min-width:48px;width:48px}}
+/* the red dot sits on the top-right corner: the label keeps clear of it (ru "Улучшения", fr, tr were under it) */
+#shopBtn{padding-right:22px}#shopTx{display:block;min-width:0;overflow:hidden;white-space:nowrap}
+@media (max-width:420px){#shopTx{font-size:15px}}
+@media (max-width:400px){body:not(.wide) .btns button.big{min-width:140px}body:not(.wide) .lobbyTabs button{font-size:13px;padding:2px 4px}}
+/* hero names stay inside their card (de "Feuermagier" on the small cards) */
+.hero>span:not(.price){max-width:calc(100% - 8px);line-height:1.05;overflow-wrap:normal}
+@media (max-height:760px){body:not(.wide) #title:has(#lobbyRank:not(.hide)) .hero>span:not(.price){font-size:12px}}
