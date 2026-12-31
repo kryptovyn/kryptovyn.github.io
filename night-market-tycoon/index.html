@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head><script>window.__noBridge=true;try{Object.defineProperty(window,'bridge',{get:function(){return undefined},set:function(){},configurable:false})}catch(e){}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Night Market Tycoon: Baekho Pocha</title>
+<link rel="stylesheet" href="style.css">
+<!-- kv-track:start --><meta name="kv-game" content="night-market-tycoon"><script>(function(){try{var q=new URLSearchParams(location.search).get("kv_off");if(q==="1")localStorage.setItem("kv_off","1");if(q==="0")localStorage.removeItem("kv_off");if(localStorage.getItem("kv_off")==="1")return}catch(e){}var g=document.createElement("script");g.async=true;g.src="https://www.googletagmanager.com/gtag/js?id="+"G-4T5LH9291H";document.head.appendChild(g);window.dataLayer=window.dataLayer||[];window.gtag=function(){dataLayer.push(arguments)};gtag("js",new Date());gtag("config","G-4T5LH9291H",{send_page_view:false,site:"game"});window.kvTrack=function(n,p){gtag("event",n,Object.assign({site:"game"},p))};})()</script><script src="/track.js" defer></script><!-- kv-track:end --></head>
+<body>
+<div id="loading"><div class="pic"></div><div class="band"><div class="bar"><i></i></div></div></div>
+<canvas id="c"></canvas>
+<div id="hud" class="hide">
+  <div class="top">
+    <div id="money" class="pill"><span class="coin"></span><b id="moneyTxt">0</b></div>
+    <div id="street" class="pill"><span id="lamps"></span><b id="streetTxt">1/8</b></div>
+  </div>
+  <div id="goal" class="pill"></div>
+  <div id="boost" class="pill hide"></div>
+  <div id="perks"></div>
+</div>
+<canvas id="map" class="hide"></canvas>
+<div id="edge" class="hide"></div>
+<button id="setBtn" class="iconBtn hide" aria-label="settings"><i></i></button>
+<button id="offerBtn" class="hide"><i class="tv"></i><span id="offerTxt"></span></button>
+<div id="banner"></div>
+<div id="stamp" class="hide"><b id="stampCity"></b><span id="stampSub"></span><small id="stampDate"></small></div>
+<div id="hint"></div>
+<div id="taste" class="hide"><img id="tasteImg" alt=""><div><b id="tasteName"></b><span id="tasteDesc"></span></div></div>
+<div id="pick" class="hide"><h3 id="pickTitle"></h3><div id="pickCards"></div></div>
+<div id="stick" class="hide"><div id="knob"></div></div>
+<section id="title" class="card">
+  <h1 id="titleTxt"></h1>
+  <p id="subTxt"></p>
+  <div id="bestRow" class="row hide"><span id="bestLbl"></span><b id="bestTxt"></b></div>
+  <div id="titleSide"><div id="cities" class="hide"></div>
+  <div id="rankBox" class="hide"><div id="rankHead"></div><ol id="rankList"></ol><ol id="rankMe"></ol></div></div>
+  <button id="startBtn"></button>
+</section>
+<section id="end" class="card postcard hide">
+  <div id="postTop"><span id="postFrom"></span><i id="postMark"></i></div>
+  <h2 id="endTitle"></h2>
+  <div class="row"><span id="timeLbl"></span><b id="timeTxt"></b></div>
+  <div class="row"><span id="earnedLbl"></span><b id="earnedTxt"></b></div>
+  <div class="row"><span id="servedLbl"></span><b id="servedTxt"></b></div>
+  <div class="row"><span id="lostLbl"></span><b id="lostTxt"></b></div>
+  <div id="records"><div><span id="recTimeLbl"></span><b id="recTimeTxt"></b><i id="recTimeNew"></i></div><div><span id="recServedLbl"></span><b id="recServedTxt"></b><i id="recServedNew"></i></div></div>
+  <div id="tasted"><span id="tastedLbl"></span><div id="tastedImgs"></div></div>
+  <div id="newBest" class="hide"></div>
+  <div id="fundRow" class="hide"><span id="fundLbl"></span><b id="fundTxt"></b><button id="fundBtn" class="hide"><i class="tv"></i><span id="fundBtnTxt"></span></button><small id="fundWhy"></small></div>
+  <button id="againBtn"></button>
+  <small id="ticket"></small>
+  <button id="homeBtn" class="sub"></button>
+</section>
+<section id="panel" class="card hide">
+  <h2 id="panelTitle"></h2>
+  <div id="panelBody"></div>
+  <button id="resumeBtn"></button>
+  <button id="quitBtn" class="sub"></button>
+</section>
+<script>
+// Playgama Bridge: the CDN first, the local copy if the CDN is slow or blocked, the game either way (?nobridge skips it)
+(function () {
+  var started = false
+  function go() { if (started) return; started = true; var s = document.createElement('script'); s.type = 'module'; s.src = 'game.js'; document.body.appendChild(s) }
+  if (/[?&]nobridge/.test(location.search)) { window.__noBridge = true; go(); return }
+  function local() { var s = document.createElement('script'); s.src = 'playgama-bridge.js'; s.onload = go; s.onerror = go; document.head.appendChild(s) }
+  var cdn = document.createElement('script'), done = false
+  var timer = setTimeout(function () { if (!done) { done = true; local() } }, 2000)
+  cdn.src = 'https://bridge.playgama.com/v2/stable/playgama-bridge.js'
+  cdn.onload = function () { if (!done) { done = true; clearTimeout(timer); go() } }
+  cdn.onerror = function () { if (!done) { done = true; clearTimeout(timer); local() } }
+  document.head.appendChild(cdn)
+})()
+</script>
+<script src="/count.js" defer></script></body>
+</html>

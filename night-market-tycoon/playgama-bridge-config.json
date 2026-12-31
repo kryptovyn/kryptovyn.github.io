@@ -1,0 +1,27 @@
+{
+	"$schema": "https://bridge.playgama.com/v2/stable/schema.json",
+	"advertisement": {
+		"interstitial": {
+			"preloadOnStart": true
+		},
+		"rewarded": {
+			"preloadOnStart": false
+		},
+		"useBuiltInErrorPopup": true,
+		"backfillId": ""
+	},
+	"payments": [],
+	"saas": {
+		"publicToken": "cmwghro270x98lk0hc5zybmeh",
+		"leaderboards": {
+			"platforms": ["playgama", "qa_tool"]
+		}
+	},
+	"leaderboards": [
+		{ "id": "served_seoul" },
+		{ "id": "served_tokyo" },
+		{ "id": "served_bangkok" },
+		{ "id": "served_taipei" }
+	],
+	"sendAnalyticsEvents": true
+}
