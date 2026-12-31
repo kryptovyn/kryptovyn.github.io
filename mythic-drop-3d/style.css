@@ -314,3 +314,5 @@ body:not(.touch) #ag:after{content:"R";display:inline-block;margin-left:9px;padd
 @media(max-height:520px){#say.bs{padding:3px 0 5px;top:92px}}
 @media(max-aspect-ratio:1/1) and (max-height:700px){#play{font-size:25px;line-height:1}#play:after{margin-top:1px;font-size:.54em}}
 @media(max-width:380px){#md button{font-size:13px}.pr .sv:is(:lang(ja),:lang(zh)){white-space:nowrap;padding:0 1px}}
+:is(.pau,.lvl,.over) #tut{visibility:hidden}
+@media(max-aspect-ratio:1/1) and (min-width:700px) and (min-height:800px){#lvl h1,#lvl #cards,#lvl #re{zoom:1.4}#pau h1,#pau .pan,#pau .row{zoom:1.2}#pau .pan{height:380px}#pau .row{width:min(600px,78vw)}#kl{right:calc(66px + var(--r));font-size:14px;top:calc(56px + var(--t))}#mm{top:calc(84px + var(--t))}body:not(.touch) #cmb{top:calc(228px + var(--t))}#tr{font-size:15px}}
