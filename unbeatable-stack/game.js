@@ -2,6 +2,7 @@
 // One opponent, no stages: how many of your drops stand is the score, and the place changes with every one of them.
 // Turn: the AI picks 1 of 3 objects for you -> you aim and drop it -> you pick 1 of 3 for the AI -> it tests drops and
 // drops one. Something falls after a drop settles = whoever dropped last loses.
+import './touch_lock.js'
 import * as THREE from './vendor/three.module.min.js'
 import { stageOf, poolOf, newOf, TYPES, Sim, localBounds, dropRange, ANGLES, makeRng, DT } from './sim.js'
 import { bodyMat, dress, replaces, kitchen } from './look.js'
@@ -669,7 +670,7 @@ function heldAt() {
 }
 const dis = distractor({ layer: $('disLayer'), bot: botSvg, says: () => [L().say1, L().say2, L().say3, L().say4], where: heldAt, sound: sfx })
 const heldY = (type, x, ai) => sim.dropPose(type, x, ai).y + 0.45
-function rotate() { if (phase !== 'aim') return; aimAi = (aimAi + 1) % ANGLES; sfx('rotate') }
+function rotate(dir = 1) { if (phase !== 'aim') return; aimAi = (aimAi + dir + ANGLES) % ANGLES; sfx('rotate') } // 1 = left (counterclockwise), -1 = right
 function moveAim(dx) { if (phase !== 'aim') return; const [lo, hi] = dropRange(stage); aimX = Math.max(lo, Math.min(hi, aimX + dx)) }
 function drop() {
   if (phase !== 'aim') return
@@ -953,14 +954,18 @@ canvas.addEventListener('pointermove', (e) => {
 })
 const endDrag = () => { drag = null; holdStop(); holdTurns = 0 }
 canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag)
+// A held key turns at the same pace as a held press, not at the keyboard's own repeat speed.
+let keyT = 0
+const keyTurn = (e, dir) => { const t = performance.now(); if (e.repeat && t - keyT < HOLD.every) return; keyT = t; rotate(dir) }
 addEventListener('keydown', (e) => {
-  if (current !== 'hud') return
-  // Space and Enter do nothing in a match (and must not press a focused button): drop is its own key.
-  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); return }
+  if (current !== 'hud' || e.ctrlKey || e.metaKey || e.altKey) return
+  // Space drops, one press for one drop (a key still held from the last turn does not). Enter does nothing; neither may press a focused button.
+  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (e.code === 'Space' && !e.repeat) drop(); return }
   if (e.code.startsWith('Arrow')) e.preventDefault() // the page around the game (itch) must not scroll
   if (e.code === 'ArrowLeft' || e.code === 'KeyA') moveAim(-0.08)
   else if (e.code === 'ArrowRight' || e.code === 'KeyD') moveAim(0.08)
-  else if (e.code === 'ArrowUp' || e.code === 'KeyR' || e.code === 'KeyW') rotate()
+  else if (e.code === 'ArrowUp' || e.code === 'KeyR' || e.code === 'KeyW' || e.code === 'KeyQ') keyTurn(e, 1)
+  else if (e.code === 'KeyE') keyTurn(e, -1)
   else if (e.code === 'ArrowDown' || e.code === 'KeyS') drop()
 })
 const tap = (id, fn) => $(id).addEventListener('click', (e) => { e.currentTarget.blur(); audioInit(); fn() })

@@ -16,15 +16,32 @@ export function initNet(g) {
   G = g
   $('netLine').addEventListener('click', () => open('title')); $('rankBtn').addEventListener('click', () => open('result'))
   $('ranksClose').addEventListener('click', close); $('nameOk').addEventListener('click', named)
-  $('nameIn').addEventListener('input', () => { $('nameIn').value = $('nameIn').value.toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3); $('nameOk').disabled = $('nameIn').value.length < 3 })
-  $('nameIn').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !$('nameOk').disabled) named() })
+  // Letters typed with the Korean keyboard on become the letters printed on the same keys. The box is left alone while a syllable is being put together.
+  const tidy = () => { $('nameIn').value = latin($('nameIn').value); okName() }
+  $('nameIn').addEventListener('input', (e) => { if (e.isComposing) okName(); else tidy() }); $('nameIn').addEventListener('compositionend', tidy)
+  // A name is already in the box: pressing it picks the whole name, so the next letter replaces it.
+  $('nameIn').addEventListener('focus', () => setTimeout(() => { if (document.activeElement === $('nameIn')) $('nameIn').select() }))
+  $('nameIn').addEventListener('keydown', (e) => { e.stopPropagation(); if (e.key === 'Enter' && !e.isComposing && !$('nameOk').disabled) named() })
   load()
 }
 async function load() { const d = await call('/top'); if (d && Array.isArray(d.top)) { data = d; draw() } }
 let from = 'title'
-function open(where) { from = where; draw(); G.show('ranks') }
+function open(where) { from = where; $('nameIn').value = G.save.name || ''; draw(); G.show('ranks') }
 function close() { if (my && !my.sent) post(); G.show(from) }
-function named() { G.save.name = $('nameIn').value; G.store(); $('nameIn').blur(); if (my && !my.sent) post(); draw() }
+// The name can be changed any time. Runs sent from this browser carry their tickets, so their names on the list change too.
+const HAN = ['r R s e E f a q Q t T d w W c z x v g', 'k o i O j p u P h hk ho hl y n nj np nl b m ml l', ' r R rt s sw sg e f fr fa fq ft fx fv fg a q qt t T d w c z x v g'].map((s) => s.split(' '))
+const JAMO = 'r R rt s sw sg e E f fr fa fq ft fx fv fg a q Q qt t T d w W c z x v g k o i O j p u P h hk ho hl y n nj np nl b m ml l'.split(' ')
+function latin(s) {
+  return [...s.normalize('NFC')].map((c) => { const k = c.charCodeAt(0), h = k - 0xac00
+    return h >= 0 && h < 11172 ? HAN[0][h / 588 | 0] + HAN[1][(h % 588) / 28 | 0] + HAN[2][h % 28] : k >= 0x3131 && k <= 0x3163 ? JAMO[k - 0x3131] : c }).join('').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 3)
+}
+function okName() { const v = latin($('nameIn').value); $('nameOk').disabled = v.length < 3 || v === G.save.name }
+function named() { const old = G.save.name; G.save.name = $('nameIn').value = latin($('nameIn').value); G.store(); $('nameIn').blur(); if (my && !my.sent) post(); if (old !== G.save.name) rename(); draw() }
+let sending = null
+async function rename() {
+  await sending; const tickets = G.save.tickets || []; if (!tickets.length) return
+  if (await call('/name', { name: G.save.name, tickets })) await load()
+}
 function draw() {
   $('netLine').classList.toggle('hide', !data); $('rankBtn').classList.toggle('hide', !data)
   if (!data) return
@@ -33,7 +50,7 @@ function draw() {
   mini.append(...data.top.map((r, i) => { const li = document.createElement('li'); if (!mine && G.save.name === r.name && G.save.best === r.kept) { mine = true; li.className = 'me' } for (const [tag, v] of [['i', i + 1], ['span', r.name], ['b', r.kept]]) { const e = document.createElement(tag); e.textContent = v; li.append(e) } return li }))
   if (data.top.length) $('netLine').append(mini)
   $('rankBtn').innerHTML = G.crown + (my?.rank ? `<b>${num(my.rank)}</b>` : '')
-  const ask = !!my && !my.sent && !G.save.name; $('nameRow').classList.toggle('hide', !ask); $('nameOk').disabled = $('nameIn').value.length < 3
+  okName()
   const rows = data.top.map((r) => ({ ...r })); let me = -1
   if (my && my.kept > 0) { // my run at its place, once: the server's list may or may not hold it yet
     const name = G.save.name || '???'; me = my.listed ? rows.findLastIndex((r) => r.kept === my.kept && r.name === (G.save.name || 'AAA')) : -1
@@ -42,9 +59,11 @@ function draw() {
   $('ranksList').replaceChildren(...rows.slice(0, 10).map((r, i) => { const li = document.createElement('li'); if (i === me) li.className = 'me'
     for (const [tag, v] of [['i', i + 1], ['span', r.name], ['b', r.kept]]) { const e = document.createElement(tag); e.textContent = v; li.append(e) } return li }))
 }
-async function post() {
-  const m = my; m.sent = true
-  const r = await call('/run', { kept: m.kept, won: m.won, name: G.save.name || 'AAA', log: m.log, ticket: await m.ticket })
+function post() { return (sending = send()) }
+async function send() {
+  const m = my; m.sent = true; const t0 = await m.ticket
+  if (t0 && m.kept > 0) { G.save.tickets = [...(G.save.tickets || []), t0].slice(-20); G.store() }
+  const r = await call('/run', { kept: m.kept, won: m.won, name: G.save.name || 'AAA', log: m.log, ticket: t0 })
   if (!r || !data) return
   data.plays = r.plays; data.wins = r.wins; if (my === m) my.rank = r.rank
   const t = await call('/top'); if (t && Array.isArray(t.top)) { data = t; m.listed = true }
