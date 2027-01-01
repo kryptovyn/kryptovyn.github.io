@@ -10,12 +10,12 @@ set(){if(!A)return;M.gain.setTargetAtTime(this.on?1.6*this.sv:0,A.currentTime,.0
 hush(v){hid=v;run()},
 // 포털이 소리를 끄라고 할 때 · 광고가 떠 있을 때
 mute(v){ext=v;run()}}
-const p=(k,db=0,ms=40,rate=1,t=0,ex=0)=>{const n=performance.now();if(!A||A.state!=='running'||n-(last[k]||0)<ms||on_>14||snd.quiet)return;const l=bufs[k];if(!l?.length)return;last[k]=n;let i=Math.random()*l.length|0;if(l.length>1&&i===lf[k])i=(i+1)%l.length;lf[k]=i;if(!l[i])return;const s=A.createBufferSource(),g=A.createGain();s.buffer=l[i];s.playbackRate.value=ex?rate:rate*R();g.gain.value=10**((db+3+Z[k][0]-on_*.6)/20);s.connect(g).connect(M);on_++;s.onended=()=>{on_--;g.disconnect()};s.start(A.currentTime+t)}
+const p=(k,db=0,ms=40,rate=1,t=0,ex=0,id=k)=>{const n=performance.now();if(!A||A.state!=='running'||n-(last[id]||0)<ms||on_>14||snd.quiet)return;const l=bufs[k];if(!l?.length)return;last[id]=n;let i=Math.random()*l.length|0;if(l.length>1&&i===lf[k])i=(i+1)%l.length;lf[k]=i;if(!l[i])return;const s=A.createBufferSource(),g=A.createGain();s.buffer=l[i];s.playbackRate.value=ex?rate:rate*R();g.gain.value=10**((db+3+Z[k][0]-on_*.6)/20);s.connect(g).connect(M);on_++;s.onended=()=>{on_--;g.disconnect()};s.start(A.currentTime+t)}
 // 연속 획득: 세 개마다 한 음씩 올라감(5음 음계)
 const ST=[0,2,4,7,9,12,14,16,19,21,24],up=k=>2**(ST[Math.min(k/3|0,10)]/12)
-export const fx={hit(){p('hit',-10,45)},die(){p('kill',-6,50)},gem(k){p('pickup',-10,55,.9*up(k),0,1)},coin(k=0){p('coin',-6,60,up(k)**.5,0,1)},beat(){p('beat',-6,0,.5,0,1);p('beat',-10,0,.44,.2,1)},
+export const fx={hit(c){c?(p('hit',-3,110,.72,0,0,'crit'),p('zap',-15,110,1.5,0,0,'crit2')):p('hit',-10,45)},die(v){v?(p('kill',v>1?0:-2,90,v>1?.5:.68,0,0,'big'),p('nova',v>1?-4:-10,90,v>1?.5:1,.03,0,'big2')):p('kill',-6,50)},gem(k){p('pickup',-10,55,.9*up(k),0,1)},coin(k=0){p('coin',-6,60,up(k)**.5,0,1)},beat(){p('beat',-6,0,.5,0,1);p('beat',-10,0,.44,.2,1)},
 shot(e){e==='fire'?p('nova',-14,90,1.25):e==='ice'?p('frost',-10,80):e==='lightning'?p('zap',-6,80):e==='poison'?p('shoot',-10,80,.75):p('whip',-9,80)},
-boom(k=1){p('nova',-7+3*k,70,.75)},dash(){p('whip',-3,60,.8)},hurt(){p('hurt',-4,250)},lvl(){p('lvl',-4)},pick(){p('chest',-2)},ui(){p('click',4,30)},
+skill(c){[()=>{p('whip',2,90,.55,0,0,'sk');p('bell',-14,90,1.5,.02,0,'sk2')},()=>{p('nova',1,90,1,0,0,'sk');p('zap',-10,90,.8,.03,0,'sk2')},()=>{p('frost',2,90,.7,0,0,'sk');p('drop',-10,90,1.4,.04,0,'sk2')},()=>{p('hit',2,90,.6,0,0,'sk');p('bell',-10,90,.9,.02,0,'sk2')},()=>{p('kill',1,90,.55,0,0,'sk');p('epic',-10,90,.7,.03,0,'sk2')},()=>{p('coin',2,90,1.2,0,0,'sk');p('chest',-6,90,1.2,.05,0,'sk2')}][c]?.()},boom(k=1){p('nova',-7+3*k,70,.75)},dash(){p('whip',-3,60,.8)},hurt(){p('hurt',-4,250)},lvl(){p('lvl',-4)},pick(){p('chest',-2)},ui(){p('click',4,30)},
 drop(r){r>3?(p('rare',2),p('legend',-2,40,1,.12)):r>2?p('rare'):r>1?p('epic',-2):p('drop',-4)},boss(){p('bell',0,40,.6);p('nova',-2,40,.6,.05)},win(){p('lvl',0,40);p('legend',0,40,1,.5)},lose(){p('bell',-2,40,.8)}}
 export const music={k:0}
 const T=['m_lobby','m_battle','m_boss'],song=[];let cur=-1,node=null

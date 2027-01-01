@@ -32,7 +32,7 @@ let op=1,cut=0
 return{digits,live,
 // 이펙트 투명도: 경고 · 체력 고리 빼고 옅게, 튀는 조각은 그만큼 덜
 set op(v){op=v;cut=(1-v)/.8*.9},
-dec(x,z,r,yaw,type,c,a=1,t=0,p=0,rz=r,y=.09){dec.add([x,y,z,yaw],[r,rz,type,p],[c[0],c[1],c[2],type===WARN||type===HP||type===SHD?a:a*op],[t,0])},
+dec(x,z,r,yaw,type,c,a=1,t=0,p=0,rz=r,y=.09){dec.add([x,y,z,yaw],[r,rz,type,p],[c[0],c[1],c[2],type===WARN||type===LINE||type===HP||type===SHD?a:a*op],[t,0])},
 beam(a,b,w,c,al=1,k=0){beam.add([a[0],a[1],a[2],w],[b[0],b[1],b[2],k],[c[0],c[1],c[2],al*op])},
 icon(x,y,z,s,i,b=1,a=1){ico.add([x,y,z,s],[i,0],[b,b,b,a])},
 num(x,y,z,v,s,c,a){const t=String(v);for(let i=0;i<t.length;i++)num.add([x,y,z,s],[(i-(t.length-1)/2)*.74,'0123456789+!'.indexOf(t[i]),0],[c[0],c[1],c[2],a])},
