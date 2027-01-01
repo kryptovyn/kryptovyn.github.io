@@ -1,8 +1,8 @@
 // Bonk Golf: the gallery and the animals on the course (2026-12-10 user picked, scenes for the videos). Round little fans behind a rope at the fairway and green
 // edges, drawn in code with instanced meshes (a few draw calls for all of them). They watch the ball, jump and cheer at a nice shot,
 // and one hit by the ball falls over backwards and gets up again (the ball bounces off, no penalty).
-import * as THREE from './vendor/three.module.min.js?v=7dd5104'
-import { R, WATER_Y, ellD } from './course.js?v=7dd5104'
+import * as THREE from './vendor/three.module.min.js?v=70a83da'
+import { R, WATER_Y, ellD } from './course.js?v=70a83da'
 
 // vendor/three.module.min.js only carries the classes game.js / life.js name; these two come with every Object3D
 const _o = new THREE.Object3D(), Quaternion = _o.quaternion.constructor, Matrix4 = _o.matrix.constructor

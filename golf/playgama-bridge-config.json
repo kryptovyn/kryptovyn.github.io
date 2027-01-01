@@ -12,5 +12,10 @@
 	},
 	"payments": [],
 	"leaderboards": [],
+	"social": {
+		"shares": [
+			{ "id": "round", "text": "I just finished a round of Bonk Golf. Can you beat me?" }
+		]
+	},
 	"sendAnalyticsEvents": true
 }

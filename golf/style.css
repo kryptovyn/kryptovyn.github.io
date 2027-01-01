@@ -22,7 +22,9 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .holeBox, .chip, .club, .bestBox, .hcBox { background: var(--paper); border: 3px solid var(--ink); border-radius: 14px; box-shadow: 0 4px 0 var(--ink); }
 .holeBox { padding: 4px 12px; display: flex; flex-direction: column; line-height: 1.1; white-space: nowrap; }
 .holeBox b { font-size: 1.15em; } .holeBox small { font-size: .78em; color: #5b6b7c; }
-.dots { flex: 1; display: flex; justify-content: center; gap: clamp(3px, 1vw, 7px); min-width: 0; }
+.dotBox { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+#dotN { font-size: .82em; line-height: 1; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; }
+.dots { display: flex; justify-content: center; gap: clamp(3px, 1vw, 7px); min-width: 0; }
 .dots i { width: clamp(11px, 3vw, 16px); height: clamp(11px, 3vw, 16px); border-radius: 50%; background: rgba(255,255,255,.55); border: 2.5px solid var(--ink); flex: none; }
 .dots i.now { background: #fff; transform: scale(1.35); box-shadow: 0 0 0 3px var(--sun); }
 .eagle { background: #b06aff !important; color: #fff; } .birdie { background: #ff6a8a !important; color: #fff; } .par { background: #7dde6a !important; } .bogey { background: #ffd23a !important; } .bad { background: #9aa6b4 !important; color: #fff; }
@@ -58,6 +60,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 #banner.on { opacity: 1; animation: bang .45s cubic-bezier(.2, 2.2, .4, 1); }
 #banner b { font-size: clamp(34px, 10.5vmin, 78px); line-height: 1; color: #fff; -webkit-text-stroke: clamp(6px, 1.2vmin, 10px) var(--ink); paint-order: stroke fill; text-shadow: 0 .09em 0 var(--ink); }
 #banner small { font-size: clamp(14px, 3.6vmin, 22px); background: var(--ink); color: #fff; padding: 4px 14px; border-radius: 16px; white-space: nowrap; }
+body:has(#pause:not(.hide)) :is(#banner, #skip, #tip, .dotBox) { visibility: hidden; } body:has(#holeCard:not(.hide)) .club { visibility: hidden; } /* the hole name showed through the pause menu */
 #banner.great b { color: var(--sun); } #banner.good b { color: #9dff7a; } #banner.meh b { color: #dfe6ee; } #banner.intro b { color: #fff; font-size: clamp(30px, 8.5vmin, 64px); }
 @keyframes bang { from { transform: scale(.3) rotate(-8deg); opacity: 0 } to { transform: scale(1) rotate(0); opacity: 1 } }
 #float { position: fixed; inset: 0; pointer-events: none; z-index: 6; overflow: hidden; }
@@ -77,7 +80,8 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
 .sub.small { min-height: 42px; min-width: 84px; font-size: 1em; } .sub:disabled { opacity: .5; }
 #title { justify-content: space-between; padding-top: calc(7vh + var(--sat)); padding-bottom: calc(5vh + var(--sab)); }
 #title .logo { margin-bottom: auto; }
-#title .round { position: absolute; right: 12px; top: calc(12px + var(--sat)); }
+/* the portal puts its own expand button over the top right corner: nothing of ours goes there */
+#title .round { position: absolute; left: 12px; top: calc(12px + var(--sat)); }
 .bestBox { padding: 8px 14px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
 .bestBox small { font-size: .78em; color: #5b6b7c; } .bestBox > b { font-size: 1.25em; }
 .mini { display: flex; gap: 4px; }
@@ -119,7 +123,7 @@ button { font: inherit; color: inherit; border: 0; cursor: pointer; }
   #holeCard { justify-content: center; align-items: flex-end; padding-right: 22px; padding-bottom: 14px; }
   .hcBox { padding: 8px 16px 10px; gap: 5px; }
   #banner { top: 12%; }
-  .power { height: 52vh; }
+  .power, .tipBar { height: 52vh; }
   .hint { left: 76%; bottom: 34%; }
   #result { flex-direction: row; flex-wrap: wrap; align-content: center; gap: 8px 18px; }
   #result h2, #result .table { width: 100%; text-align: center; } #result .table { width: auto; }
@@ -148,7 +152,8 @@ body:has(#pause:not(.hide)) #holeCard, body:has(#panel:not(.hide)) #holeCard { v
 .starIco { display: inline-block; width: 1em; height: 1em; background: var(--sun); clip-path: polygon(50% 0, 62% 35%, 100% 37%, 70% 60%, 80% 98%, 50% 76%, 20% 98%, 30% 60%, 0 37%, 38% 35%); vertical-align: -0.12em; }
 .lockIco { display: inline-block; width: .8em; height: .95em; position: relative; vertical-align: -0.1em; background: linear-gradient(var(--ink), var(--ink)) bottom / 100% 58% no-repeat; }
 .lockIco::before { content: ''; position: absolute; left: 18%; right: 18%; top: 0; height: 55%; border: .14em solid var(--ink); border-bottom: 0; border-radius: .4em .4em 0 0; }
-#mapScroll { width: 100%; flex: 1; overflow-y: auto; overflow-x: hidden; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 4px 14px 110px; overscroll-behavior: contain; }
+#mapScroll { width: 100%; flex: 1; overflow-y: auto; overflow-x: hidden; touch-action: pan-y; -webkit-overflow-scrolling: touch; padding: 4px 14px calc(100px + var(--sab)); overscroll-behavior: contain; container-type: size; scrollbar-width: none; -webkit-mask-image: linear-gradient(transparent, #000 5px); mask-image: linear-gradient(transparent, #000 5px); }
+#mapScroll::-webkit-scrollbar { display: none; }
 #regions { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
 .region { position: relative; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 5px 0 var(--ink); background: linear-gradient(170deg, var(--a), var(--b)); padding: 8px 8px 12px; }
 .region.lock { filter: saturate(.35) brightness(.85); }
@@ -158,11 +163,13 @@ body:has(#pause:not(.hide)) #holeCard, body:has(#panel:not(.hide)) #holeCard { v
 .rLock { margin: 6px auto 0; width: fit-content; max-width: 100%; background: var(--ink); color: #fff; border-radius: 14px; padding: 4px 12px; font-size: .88em; text-align: center; }
 .rLock .lockIco { background: linear-gradient(#fff, #fff) bottom / 100% 58% no-repeat; margin-right: 4px; }
 .rLock .lockIco::before { border-color: #fff; }
-.path { position: relative; height: 0; padding-bottom: min(118%, 600px); margin-top: 2px; }
+/* nine holes fill the window between the tabs and the button, whatever its height (100cqh = the free height of #mapScroll) */
+.path { --row: calc((100cqh - 66px) / 3); position: relative; height: clamp(204px, 100cqh - 66px, min(118cqw, 600px)); margin-top: 2px; }
+.region:has(.rLock) .path { height: clamp(204px, 100cqh - 102px, min(118cqw, 600px)); }
 .path svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .path polyline { fill: none; stroke: rgba(255, 255, 255, .85); stroke-width: 7; stroke-dasharray: 2 12; stroke-linecap: round; vector-effect: non-scaling-stroke; }
 .node { position: absolute; transform: translate(-50%, -32%); width: 31%; display: flex; flex-direction: column; align-items: center; gap: 2px; background: none; border: 0; padding: 0; }
-.node b { width: clamp(50px, 14vw, 64px); height: clamp(50px, 14vw, 64px); border-radius: 50%; display: grid; place-items: center; font-size: 1.45em; background: var(--paper); border: 3.5px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
+.node b { --d: clamp(36px, var(--row) - 44px, min(14vw, 64px)); width: var(--d); height: var(--d); border-radius: 50%; display: grid; place-items: center; font-size: 1.45em; background: var(--paper); border: 3.5px solid var(--ink); box-shadow: 0 5px 0 var(--ink); }
 .node.done b { background: #9dff7a; }
 .node.lock b { background: #b9c2cc; font-size: 1.05em; }
 .node.next b { background: var(--sun); animation: nodePulse 1.1s ease-in-out infinite; }
@@ -182,8 +189,24 @@ body:has(#pause:not(.hide)) #holeCard, body:has(#panel:not(.hide)) #holeCard { v
 @keyframes bstar { 0% { opacity: 0; transform: translate(-50%, -50%) scale(.2); } 14% { opacity: 1; transform: translate(-50%, -50%) scale(1.15); } 24% { transform: translate(-50%, -50%) scale(1); } 80% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -80%) scale(.95); } }
 @keyframes bspin { 0% { transform: rotate(-160deg) scale(.4); } 30% { transform: rotate(10deg) scale(1.1); } 45% { transform: rotate(0) scale(1); } }
 .node small { font-size: .74em; line-height: 1.1; color: #fff; text-align: center; -webkit-text-stroke: 3px var(--ink); paint-order: stroke fill; max-width: 100%; overflow-wrap: anywhere; }
-.mapBar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; padding: 10px 16px calc(12px + var(--sab)); background: linear-gradient(transparent, rgba(29, 42, 58, .45)); pointer-events: none; }
-.mapBar .go { pointer-events: auto; }
+.mapBar { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: center; align-items: center; gap: 10px; padding: 10px 16px calc(12px + var(--sab)); background: linear-gradient(transparent, rgba(29, 42, 58, .45)); pointer-events: none; }
+.mapBar button { pointer-events: auto; } .mapBar .go { min-width: min(62vw, 290px); }
+#rankBtn { gap: 7px; min-width: 54px; padding: 8px 13px; }
+#rankNo:empty { display: none; }
+.cupIco { width: 22px; height: 24px; background: #e39a00; clip-path: polygon(12% 0, 88% 0, 88% 10%, 100% 10%, 96% 42%, 76% 56%, 60% 64%, 60% 82%, 80% 86%, 80% 100%, 20% 100%, 20% 86%, 40% 82%, 40% 64%, 24% 56%, 4% 42%, 0 10%, 12% 10%); }
+.ranks { width: min(92vw, 380px); max-height: 66vh; overflow-y: auto; touch-action: pan-y; scrollbar-width: none; display: flex; flex-direction: column; gap: 5px; color: #fff; text-align: center; }
+.rank { display: flex; align-items: center; gap: 10px; flex: none; min-height: 36px; padding: 3px 12px; text-align: left; color: var(--ink); background: var(--paper); border: 3px solid var(--ink); border-radius: 12px; }
+.rank > i { width: 1.7em; font-style: normal; text-align: center; } .rank span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .rank u { text-decoration: none; margin-left: 4px; } .rank b { white-space: nowrap; }
+.rank.me { background: var(--sun); position: sticky; top: 0; bottom: 0; }
+/* first hole, first shot: what the pull does and what the yellow band is */
+.tip { position: absolute; inset: 0; }
+.tipTop { position: absolute; left: 50%; top: 13%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 5px; }
+.tip span, .tip b { background: var(--ink); color: #fff; padding: 5px 13px; border-radius: 16px; white-space: nowrap; }
+.tipBar { position: absolute; left: 54px; top: 50%; transform: translateY(-50%); height: min(42vh, 300px); }
+.tipBar b { position: absolute; left: 6px; transform: translateY(50%); background: var(--sun); color: var(--ink); border: 3px solid var(--ink); }
+.hint.calm .hand { display: none; }
+#glOver { z-index: 60; background: var(--ink); color: #fff; gap: 20px; text-align: center; font-size: 1.15em; }
+#glOver .go { color: var(--ink); }
 .rounds { display: flex; flex-direction: column; gap: 10px; width: min(92vw, 380px); }
 .course { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 2px 10px; text-align: left; background: var(--paper); border: 3px solid var(--ink); border-radius: 16px; box-shadow: 0 4px 0 var(--ink); padding: 8px 14px; }
 .course b { font-size: 1.2em; }
@@ -224,9 +247,8 @@ body:has(#pause:not(.hide)) #holeCard, body:has(#panel:not(.hide)) #holeCard { v
   #rTabs { max-width: 640px; padding-bottom: 4px; }
   .rTab { padding: 2px 6px 3px; }
   .rTab b { width: 20px; height: 20px; }
-  #mapScroll { padding-bottom: 76px; }
-  .path { padding-bottom: 40%; }
-  .node b { width: 42px; height: 42px; font-size: 1.1em; border-width: 3px; box-shadow: 0 3px 0 var(--ink); }
+  #mapScroll { padding-bottom: calc(80px + var(--sab)); }
+  .node b { font-size: 1.1em; border-width: 3px; box-shadow: 0 3px 0 var(--ink); }
   .node .st i { width: 13px; height: 13px; }
   .node small { font-size: .66em; }
   #regions { max-width: 600px; }
@@ -237,3 +259,11 @@ body:has(#pause:not(.hide)) #holeCard, body:has(#panel:not(.hide)) #holeCard { v
 .betBox { background: var(--paper); border: 4px solid var(--ink); border-radius: 20px; box-shadow: 0 6px 0 var(--ink); padding: 16px 20px 18px; display: flex; flex-direction: column; align-items: center; gap: 10px; max-width: 92vw; }
 .betBox > b { font-size: 1.5em; white-space: nowrap; } #betSub { font-size: 1.6em; color: #c98a00; -webkit-text-stroke: 1px var(--ink); white-space: nowrap; }
 .betBox .go { min-width: min(64vw, 240px); }
+
+/* wide but not tall (the portal's player in a browser window, 1200x603): a smaller title leaves the height to the map */
+@media (orientation: landscape) and (min-height: 561px) and (max-height: 760px) {
+  #title .logo { font-size: 34px; }
+  .rTab { padding-top: 3px; padding-bottom: 3px; }
+}
+/* phone upright: after the first shot the words sit above the club box and the lie tag */
+@media (orientation: portrait) { .hint.calm { bottom: calc(108px + var(--sab)); } .tipTop { top: 19%; } }
